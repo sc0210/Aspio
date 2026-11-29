@@ -569,6 +569,7 @@
   "trend": {
     "stripStart": "期初",
     "stripGain": "損益",
+    "stripGainTooltip": "期末 − 期初 − 本期投入：持股本身賺的錢，不含新投入的資金",
     "stripEnd": "期末",
     "stripHide": "隱藏",
     "stripShow": "顯示",

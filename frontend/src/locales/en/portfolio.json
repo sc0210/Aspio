@@ -573,6 +573,7 @@
   "trend": {
     "stripStart": "Start",
     "stripGain": "Gain",
+    "stripGainTooltip": "End − Start − Capital Added: what the holdings earned, not the money you put in",
     "stripEnd": "End",
     "stripHide": "Hide",
     "stripShow": "Show",

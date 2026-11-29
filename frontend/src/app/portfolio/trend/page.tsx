@@ -982,6 +982,8 @@ export default function TrendPage() {
         // capital is already baked into startValue, so we only count what came
         // after it. Prefer the backend cumulative costBasis delta; fall back to
         // summing per-day capitalAdded.
+        // The series is rebuilt from today's lot quantities, so a sale removes
+        // those shares from every day and cost basis never falls within it.
         const startCost = Number(first.costBasis) || 0;
         const endCost = Number(last.costBasis) || 0;
         let capitalAdded = (startCost > 0 && endCost >= startCost)
@@ -1191,12 +1193,14 @@ export default function TrendPage() {
                         <span
                             className={cn(
                                 'font-bold tabular-nums whitespace-nowrap flex-shrink-0',
-                                isPositivePeriod ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400',
+                                !isValueVisible
+                                    ? 'text-gray-900 dark:text-white'
+                                    : isPositivePeriod ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400',
                             )}
+                            title={t('trend.stripGainTooltip', 'End − Start − Capital Added: what the holdings earned, not the money you put in')}
                         >
                             {t('trend.stripGain', 'Gain')}:&nbsp;
-                            {isPositivePeriod ? '+' : ''}
-                            {isValueVisible ? formatMoney(periodStats.gain, currency) : '•••'}
+                            {isValueVisible ? `${isPositivePeriod ? '+' : ''}${formatMoney(periodStats.gain, currency)}` : '•••'}
                         </span>
                         {/* Capital-adjusted investment return (excludes deposits) */}
                         <span
