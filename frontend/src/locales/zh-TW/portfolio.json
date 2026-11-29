@@ -568,6 +568,7 @@
   "todayChange": "今日",
   "trend": {
     "stripStart": "期初",
+    "stripGain": "損益",
     "stripEnd": "期末",
     "stripHide": "隱藏",
     "stripShow": "顯示",

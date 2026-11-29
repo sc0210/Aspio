@@ -572,6 +572,7 @@
   "todayChange": "Today",
   "trend": {
     "stripStart": "Start",
+    "stripGain": "Gain",
     "stripEnd": "End",
     "stripHide": "Hide",
     "stripShow": "Show",
