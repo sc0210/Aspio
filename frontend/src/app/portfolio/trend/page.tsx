@@ -982,6 +982,8 @@ export default function TrendPage() {
         // capital is already baked into startValue, so we only count what came
         // after it. Prefer the backend cumulative costBasis delta; fall back to
         // summing per-day capitalAdded.
+        // The series is rebuilt from today's lot quantities, so a sale removes
+        // those shares from every day and cost basis never falls within it.
         const startCost = Number(first.costBasis) || 0;
         const endCost = Number(last.costBasis) || 0;
         let capitalAdded = (startCost > 0 && endCost >= startCost)
@@ -1000,13 +1002,12 @@ export default function TrendPage() {
         const base = startValue + capitalAdded / 2;
         const changePct = base > 1 ? (gain / base) * 100 : null;
 
-        return { startDate, endDate, startValue, endValue, change, capitalAdded, gain, changePct };
+        return { startDate, endDate, startValue, endValue, capitalAdded, gain, changePct };
     }, [filteredTrend]);
 
     const currency = portfolioData?.currency || 'TWD';
     // Color/sign reflect investment performance (gain), not raw value movement.
     const isPositivePeriod = (periodStats?.gain ?? 0) >= 0;
-    const isPositiveChange = (periodStats?.change ?? 0) >= 0;
 
     // ─── Render ──────────────────────────────────────────────────────────────────
 
@@ -1180,16 +1181,26 @@ export default function TrendPage() {
                                 {isValueVisible ? formatMoney(periodStats.endValue, currency) : '•••'}
                             </span>
                         </span>
-                        {/* Total value movement (includes deposits) */}
+                        {periodStats.capitalAdded > 0 && (
+                            <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap flex-shrink-0 hidden sm:inline">
+                                {t('trend.summaryCapitalAdded', 'Capital Added')}:&nbsp;
+                                <span className="font-semibold text-gray-900 dark:text-white tabular-nums">
+                                    {isValueVisible ? `+${formatMoney(periodStats.capitalAdded, currency)}` : '•••'}
+                                </span>
+                            </span>
+                        )}
+                        {/* Gain net of new money: End − Start − Capital Added */}
                         <span
                             className={cn(
                                 'font-bold tabular-nums whitespace-nowrap flex-shrink-0',
-                                isPositiveChange ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400',
+                                !isValueVisible
+                                    ? 'text-gray-900 dark:text-white'
+                                    : isPositivePeriod ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400',
                             )}
-                            title="Total change in asset value over the period (includes deposits/withdrawals)"
+                            title={t('trend.stripGainTooltip', 'End − Start − Capital Added: what the holdings earned, not the money you put in')}
                         >
-                            {isPositiveChange ? '+' : ''}
-                            {isValueVisible ? formatMoney(periodStats.change, currency) : '•••'}
+                            {t('trend.stripGain', 'Gain')}:&nbsp;
+                            {isValueVisible ? `${isPositivePeriod ? '+' : ''}${formatMoney(periodStats.gain, currency)}` : '•••'}
                         </span>
                         {/* Capital-adjusted investment return (excludes deposits) */}
                         <span
