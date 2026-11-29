@@ -178,8 +178,21 @@ export const DateRangePicker = ({
                     role="dialog"
                     aria-label="Select Date Range"
                     tabIndex={-1}
+                    onKeyDown={(e) => {
+                        // Tabbing out of the dialog (it sits at the end of the page)
+                        // closes it and returns to the button, not to unrelated content.
+                        if (e.key !== 'Tab') return;
+                        const els = e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input');
+                        const leaving = e.shiftKey
+                            ? e.target === els[0] || e.target === e.currentTarget
+                            : e.target === els[els.length - 1];
+                        if (leaving) {
+                            e.preventDefault();
+                            close(true);
+                        }
+                    }}
                     style={pos ?? { top: 0, left: 0, visibility: 'hidden' }}
-                    className="fixed z-50 outline-none bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 w-[min(320px,calc(100vw-16px))] max-h-[calc(100vh-16px)] overflow-y-auto animate-slide-down">
+                    className="fixed z-50 outline-none bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 w-[min(320px,calc(100vw-16px))] max-h-[calc(100dvh-16px)] overflow-y-auto animate-slide-down">
                     <div className="space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-700">
                             <h3 className="text-sm font-bold text-gray-900 dark:text-white">Select Date Range</h3>

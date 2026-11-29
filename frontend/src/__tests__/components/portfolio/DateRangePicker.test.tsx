@@ -53,4 +53,17 @@ describe('DateRangePicker', () => {
         fireEvent.click(trigger);
         expect(screen.getByLabelText('Start Date')).toHaveValue('');
     });
+
+    it('closes and returns to the button when Tab leaves the dialog', () => {
+        renderInScrollingRow();
+        const trigger = screen.getByRole('button', { name: 'Select custom date range' });
+        fireEvent.click(trigger);
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Tab', shiftKey: true });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(trigger).toHaveFocus();
+
+        fireEvent.click(trigger);
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Last 6 months' }), { key: 'Tab' });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
 });
