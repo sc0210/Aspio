@@ -574,6 +574,8 @@
     "stripStart": "Start",
     "stripGain": "Gain",
     "stripGainTooltip": "End − Start − Capital Added: what the holdings earned, not the money you put in",
+    "stripBestDay": "Best day",
+    "stripWorstDay": "Worst day",
     "stripEnd": "End",
     "stripHide": "Hide",
     "stripShow": "Show",

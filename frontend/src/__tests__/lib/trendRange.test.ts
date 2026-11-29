@@ -1,5 +1,6 @@
 import {
     allTimeReturnPercent,
+    bestAndWorstDay,
     businessToday,
     filterTrendByPreset,
     presetStartDay,
@@ -139,5 +140,28 @@ describe('allTimeReturnPercent', () => {
     it('is null with no data or no cost', () => {
         expect(allTimeReturnPercent([])).toBeNull();
         expect(allTimeReturnPercent([{ value: 0 }])).toBeNull();
+    });
+});
+
+describe('bestAndWorstDay', () => {
+    const pt = (date: string, change: number) => ({ date, change });
+
+    it('picks the biggest gain and the biggest loss, skipping the first point', () => {
+        const { best, worst } = bestAndWorstDay([
+            pt('2026-01-02', -9000), // vs the day before the period: not counted
+            pt('2026-01-05', 1200),
+            pt('2026-01-06', -300),
+            pt('2026-01-07', 4500),
+            pt('2026-01-08', -2100),
+            pt('2026-01-09', 0),
+        ]);
+        expect(best).toEqual(pt('2026-01-07', 4500));
+        expect(worst).toEqual(pt('2026-01-08', -2100));
+    });
+
+    it('returns null when no day went that way', () => {
+        expect(bestAndWorstDay([pt('2026-01-02', 0), pt('2026-01-05', 50), pt('2026-01-06', 0)]))
+            .toEqual({ best: pt('2026-01-05', 50), worst: null });
+        expect(bestAndWorstDay([])).toEqual({ best: null, worst: null });
     });
 });

@@ -124,3 +124,23 @@ export function allTimeReturnPercent(data: TrendReturnPoint[]): number | null {
     if (!(cost > 0)) return null;
     return ((lastValue - cost) / cost) * 100;
 }
+
+/**
+ * The period's biggest one-day gain and biggest one-day loss, read from each
+ * point's `change` — the backend already takes that day's new buys out of it,
+ * as the calendar cells show. The first point is skipped: its change is against
+ * the day before the period, which the period's own gain does not count either.
+ */
+export function bestAndWorstDay<T extends { date: string; change: number }>(
+    points: T[],
+): { best: T | null; worst: T | null } {
+    let best: T | null = null;
+    let worst: T | null = null;
+    for (const p of points.slice(1)) {
+        const c = Number(p.change);
+        if (!Number.isFinite(c)) continue;
+        if (c > 0 && (best === null || c > Number(best.change))) best = p;
+        if (c < 0 && (worst === null || c < Number(worst.change))) worst = p;
+    }
+    return { best, worst };
+}
