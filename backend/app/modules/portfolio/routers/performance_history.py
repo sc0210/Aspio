@@ -317,6 +317,9 @@ async def get_daily_performance(
 
         # Track previous day's holding values for calculating individual holding changes
         prev_day_holding_values = {}
+        # Lots bought on a weekend, waiting for the next weekday's point.
+        weekend_purchase_values = {}
+        weekend_purchase_costs = {}
 
         for day_offset in range(days + 1):
             current_day = start_date + timedelta(days=day_offset)
@@ -455,6 +458,26 @@ async def get_daily_performance(
                     else:
                         current_day_holding_values[holding.symbol] = holding_value
 
+            # Weekend points are not sent, so a lot bought on Saturday or Sunday
+            # joins the next weekday's purchases; otherwise that day counts the
+            # new money as a gain. Its weekend value is what is subtracted, so
+            # its own move since then still counts.
+            if current_day.weekday() < 5:
+                for bucket, carried in (
+                    (new_purchase_values, weekend_purchase_values),
+                    (new_purchase_costs, weekend_purchase_costs),
+                ):
+                    for sym, amount in carried.items():
+                        bucket[sym] = bucket.get(sym, Decimal("0")) + amount
+                    carried.clear()
+            else:
+                for carried, bucket in (
+                    (weekend_purchase_values, new_purchase_values),
+                    (weekend_purchase_costs, new_purchase_costs),
+                ):
+                    for sym, amount in bucket.items():
+                        carried[sym] = carried.get(sym, Decimal("0")) + amount
+
             # Calculate holding changes after all lots are aggregated
             # Subtract new purchase value from change calculation
             for symbol, total_value in current_day_holding_values.items():
@@ -578,10 +601,6 @@ async def get_daily_performance(
                 # Update previous day values for next iteration (only on trading days)
                 # This ensures Monday's change is calculated from Friday's value, not Saturday/Sunday
                 prev_day_holding_values = current_day_holding_values.copy()
-            else:
-                # On weekends, still carry forward the values but don't reset the previous day reference
-                # This prevents incorrect zero-change calculations on Mondays
-                pass
 
         logger.info(f"Calculated {len(daily_data)} days of portfolio performance")
 
