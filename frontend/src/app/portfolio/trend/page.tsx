@@ -658,7 +658,7 @@ export default function TrendPage() {
     const { isDemo, isAuthenticated, user } = useAppMode();
     const { isValueVisible, toggleValueVisibility } = usePrivacy();
     const queryClient = useQueryClient();
-    const { t } = useTranslation(['portfolio']);
+    const { t, i18n } = useTranslation(['portfolio']);
     const searchParams = useSearchParams();
 
     const [preset, setPreset] = useState<DateRangePreset>(365);
@@ -969,8 +969,11 @@ export default function TrendPage() {
         if (filteredTrend.length < 2) return null;
         const first = filteredTrend[0];
         const last = filteredTrend[filteredTrend.length - 1];
-        const startDate = new Date(first.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-        const endDate = new Date(last.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        // Points are 'YYYY-MM-DD' (UTC midnight), so format them in UTC and in the app's language.
+        const fmt = (day: string, opts: Intl.DateTimeFormatOptions) =>
+            new Date(day).toLocaleDateString(i18n.language, { ...opts, timeZone: 'UTC' });
+        const startDate = fmt(first.date, { month: 'short', day: 'numeric', year: 'numeric' });
+        const endDate = fmt(last.date, { month: 'short', day: 'numeric', year: 'numeric' });
 
         const startValue = first.value;
         const endValue = last.value;
@@ -1002,10 +1005,13 @@ export default function TrendPage() {
         const base = startValue + capitalAdded / 2;
         const changePct = base > 1 ? (gain / base) * 100 : null;
 
-        const { best: bestDay, worst: worstDay } = bestAndWorstDay(filteredTrend);
+        const { best, worst } = bestAndWorstDay(filteredTrend);
+        const asDay = (p: typeof best) => p && { change: p.change, date: fmt(p.date, { month: 'short', day: 'numeric' }) };
+        const bestDay = asDay(best);
+        const worstDay = asDay(worst);
 
         return { startDate, endDate, startValue, endValue, capitalAdded, gain, changePct, bestDay, worstDay };
-    }, [filteredTrend]);
+    }, [filteredTrend, i18n.language]);
 
     const currency = portfolioData?.currency || 'TWD';
     // Color/sign reflect investment performance (gain), not raw value movement.
@@ -1237,7 +1243,7 @@ export default function TrendPage() {
                                 >
                                     {isValueVisible ? `${key === 'best' ? '+' : ''}${formatMoney(day.change, currency)}` : '•••'}
                                 </span>
-                                {' '}({new Date(day.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })})
+                                {' '}({day.date})
                             </span>
                         ))}
                         <button

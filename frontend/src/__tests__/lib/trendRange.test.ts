@@ -159,6 +159,15 @@ describe('bestAndWorstDay', () => {
         expect(worst).toEqual(pt('2026-01-08', -2100));
     });
 
+    it('skips a provisional point, whose price is still moving', () => {
+        const { worst } = bestAndWorstDay([
+            pt('2026-01-02', 0),
+            pt('2026-01-05', -100),
+            { date: '2026-01-06', change: -5000, provisional: true },
+        ]);
+        expect(worst).toEqual(pt('2026-01-05', -100));
+    });
+
     it('returns null when no day went that way', () => {
         expect(bestAndWorstDay([pt('2026-01-02', 0), pt('2026-01-05', 50), pt('2026-01-06', 0)]))
             .toEqual({ best: pt('2026-01-05', 50), worst: null });

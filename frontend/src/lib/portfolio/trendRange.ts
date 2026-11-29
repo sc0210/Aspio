@@ -130,13 +130,15 @@ export function allTimeReturnPercent(data: TrendReturnPoint[]): number | null {
  * point's `change` — the backend already takes that day's new buys out of it,
  * as the calendar cells show. The first point is skipped: its change is against
  * the day before the period, which the period's own gain does not count either.
+ * A provisional point (today, priced from a live quote) is skipped until it closes.
  */
-export function bestAndWorstDay<T extends { date: string; change: number }>(
+export function bestAndWorstDay<T extends { date: string; change: number; provisional?: boolean }>(
     points: T[],
 ): { best: T | null; worst: T | null } {
     let best: T | null = null;
     let worst: T | null = null;
     for (const p of points.slice(1)) {
+        if (p.provisional) continue; // priced from a live quote: still moving
         const c = Number(p.change);
         if (!Number.isFinite(c)) continue;
         if (c > 0 && (best === null || c > Number(best.change))) best = p;
