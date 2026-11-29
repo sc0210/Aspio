@@ -28,4 +28,29 @@ describe('DateRangePicker', () => {
         fireEvent.mouseDown(document.body);
         expect(screen.queryByText('Select Date Range')).not.toBeInTheDocument();
     });
+
+    it('focuses the first date on open, stays open on scroll, and Escape returns focus', () => {
+        renderInScrollingRow();
+        const trigger = screen.getByRole('button', { name: 'Select custom date range' });
+        fireEvent.click(trigger);
+        expect(screen.getByLabelText('Start Date')).toHaveFocus();
+
+        fireEvent.scroll(window);
+        expect(screen.getByText('Select Date Range')).toBeInTheDocument();
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByText('Select Date Range')).not.toBeInTheDocument();
+        expect(trigger).toHaveFocus();
+    });
+
+    it('reopens on the applied range, not a discarded draft', () => {
+        renderInScrollingRow();
+        const trigger = screen.getByRole('button', { name: 'Select custom date range' });
+        fireEvent.click(trigger);
+        fireEvent.change(screen.getByLabelText('Start Date'), { target: { value: '2026-01-05' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+        fireEvent.click(trigger);
+        expect(screen.getByLabelText('Start Date')).toHaveValue('');
+    });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/utils/cn';
@@ -41,44 +41,69 @@ export const DateRangePicker = ({
     // cannot hide it.
     const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
+
+    const close = (returnFocus = false) => {
+        setIsOpen(false);
+        setPos(null);
+        if (returnFocus) triggerRef.current?.focus();
+    };
 
     const toggle = () => {
         if (isOpen) {
-            setIsOpen(false);
+            close();
             return;
         }
-        const rect = containerRef.current?.getBoundingClientRect();
-        if (rect) {
-            setPos({
-                top: rect.bottom + 8,
-                left: Math.max(8, Math.min(rect.left, window.innerWidth - 336)),
-            });
-        }
+        setTempRange(value);
         setIsOpen(true);
     };
 
-    // Close on a click outside, or when the page scrolls or resizes under the
-    // fixed-position popover.
+    // Below the button, or above it when there is no room below; kept on screen.
+    const place = () => {
+        const r = containerRef.current?.getBoundingClientRect();
+        const pop = popoverRef.current;
+        if (!r || !pop) return;
+        const { innerWidth: vw, innerHeight: vh } = window;
+        const h = pop.offsetHeight;
+        const top = r.bottom + 8 + h <= vh - 8 ? r.bottom + 8
+            : r.top - 8 - h >= 8 ? r.top - 8 - h
+            : Math.max(8, vh - h - 8);
+        setPos({ top, left: Math.max(8, Math.min(r.left, vw - pop.offsetWidth - 8)) });
+    };
+
+    // Measure once the popover is in the DOM, before paint.
+    useLayoutEffect(() => {
+        if (isOpen) place();
+    }, [isOpen]);
+
+    // Focus it once placed (a hidden element cannot take focus), so keyboard
+    // users land inside it rather than at the end of the page.
+    const placed = pos !== null;
+    useEffect(() => {
+        if (placed) popoverRef.current?.querySelector<HTMLInputElement>('input')?.focus();
+    }, [placed]);
+
+    // While open: follow the button on scroll/resize, close on a click outside
+    // or on Escape.
     useEffect(() => {
         if (!isOpen) return;
-        const inside = (target: EventTarget | null) =>
-            target instanceof Node &&
-            (containerRef.current?.contains(target) || popoverRef.current?.contains(target));
         const handleClickOutside = (event: MouseEvent) => {
-            if (!inside(event.target)) setIsOpen(false);
+            const t = event.target;
+            if (t instanceof Node && !containerRef.current?.contains(t) && !popoverRef.current?.contains(t)) close();
         };
-        const handleScroll = (event: Event) => {
-            if (!inside(event.target)) setIsOpen(false);
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') close(true);
         };
-        const close = () => setIsOpen(false);
         document.addEventListener('mousedown', handleClickOutside);
-        window.addEventListener('scroll', handleScroll, true);
-        window.addEventListener('resize', close);
+        document.addEventListener('keydown', handleKey);
+        window.addEventListener('scroll', place, true);
+        window.addEventListener('resize', place);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
-            window.removeEventListener('scroll', handleScroll, true);
-            window.removeEventListener('resize', close);
+            document.removeEventListener('keydown', handleKey);
+            window.removeEventListener('scroll', place, true);
+            window.removeEventListener('resize', place);
         };
     }, [isOpen]);
 
@@ -93,14 +118,14 @@ export const DateRangePicker = ({
 
     const handleApply = () => {
         onChange(tempRange);
-        setIsOpen(false);
+        close(true);
     };
 
     const handleClear = () => {
         const clearedRange = { startDate: null, endDate: null };
         setTempRange(clearedRange);
         onChange(clearedRange);
-        setIsOpen(false);
+        close(true);
     };
 
     const formatDateForInput = (date: Date | null) => {
@@ -125,6 +150,7 @@ export const DateRangePicker = ({
     return (
         <div ref={containerRef} className={cn('relative', className)}>
             <button
+                ref={triggerRef}
                 onClick={toggle}
                 className={cn(
                     'flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-200 min-h-[36px]',
@@ -139,16 +165,16 @@ export const DateRangePicker = ({
                 <span className="whitespace-nowrap">{displayText}</span>
             </button>
 
-            {isOpen && pos && createPortal(
+            {isOpen && createPortal(
                 <div
                     ref={popoverRef}
-                    style={{ top: pos.top, left: pos.left }}
-                    className="fixed z-50 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 min-w-[320px] animate-slide-down">
+                    style={pos ?? { top: 0, left: 0, visibility: 'hidden' }}
+                    className="fixed z-50 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 w-[min(320px,calc(100vw-16px))] max-h-[calc(100vh-16px)] overflow-y-auto animate-slide-down">
                     <div className="space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-700">
                             <h3 className="text-sm font-bold text-gray-900 dark:text-white">Select Date Range</h3>
                             <button
-                                onClick={() => setIsOpen(false)}
+                                onClick={() => close(true)}
                                 className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                                 aria-label="Close"
                             >
