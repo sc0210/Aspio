@@ -69,7 +69,8 @@ export const DateRangePicker = ({
         const top = r.bottom + 8 + h <= vh - 8 ? r.bottom + 8
             : r.top - 8 - h >= 8 ? r.top - 8 - h
             : Math.max(8, vh - h - 8);
-        setPos({ top, left: Math.max(8, Math.min(r.left, vw - pop.offsetWidth - 8)) });
+        const left = Math.max(8, Math.min(r.left, vw - pop.offsetWidth - 8));
+        setPos((prev) => (prev?.top === top && prev?.left === left ? prev : { top, left }));
     };
 
     // Measure once the popover is in the DOM, before paint.
@@ -78,10 +79,11 @@ export const DateRangePicker = ({
     }, [isOpen]);
 
     // Focus it once placed (a hidden element cannot take focus), so keyboard
-    // users land inside it rather than at the end of the page.
+    // users land inside it rather than at the end of the page. The container,
+    // not the date input: focusing that on a tap opens the phone's date wheel.
     const placed = pos !== null;
     useEffect(() => {
-        if (placed) popoverRef.current?.querySelector<HTMLInputElement>('input')?.focus();
+        if (placed) popoverRef.current?.focus();
     }, [placed]);
 
     // While open: follow the button on scroll/resize, close on a click outside
@@ -93,16 +95,19 @@ export const DateRangePicker = ({
             if (t instanceof Node && !containerRef.current?.contains(t) && !popoverRef.current?.contains(t)) close();
         };
         const handleKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') close(true);
+            if (event.key === 'Escape' && !event.defaultPrevented) close(true);
         };
         document.addEventListener('mousedown', handleClickOutside);
         document.addEventListener('keydown', handleKey);
-        window.addEventListener('scroll', place, true);
+        const handleScroll = (event: Event) => {
+            if (!(event.target instanceof Node && popoverRef.current?.contains(event.target))) place();
+        };
+        window.addEventListener('scroll', handleScroll, true);
         window.addEventListener('resize', place);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
             document.removeEventListener('keydown', handleKey);
-            window.removeEventListener('scroll', place, true);
+            window.removeEventListener('scroll', handleScroll, true);
             window.removeEventListener('resize', place);
         };
     }, [isOpen]);
@@ -152,6 +157,8 @@ export const DateRangePicker = ({
             <button
                 ref={triggerRef}
                 onClick={toggle}
+                aria-expanded={isOpen}
+                aria-haspopup="dialog"
                 className={cn(
                     'flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-200 min-h-[36px]',
                     'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800',
@@ -168,8 +175,11 @@ export const DateRangePicker = ({
             {isOpen && createPortal(
                 <div
                     ref={popoverRef}
+                    role="dialog"
+                    aria-label="Select Date Range"
+                    tabIndex={-1}
                     style={pos ?? { top: 0, left: 0, visibility: 'hidden' }}
-                    className="fixed z-50 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 w-[min(320px,calc(100vw-16px))] max-h-[calc(100vh-16px)] overflow-y-auto animate-slide-down">
+                    className="fixed z-50 outline-none bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 w-[min(320px,calc(100vw-16px))] max-h-[calc(100vh-16px)] overflow-y-auto animate-slide-down">
                     <div className="space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-700">
                             <h3 className="text-sm font-bold text-gray-900 dark:text-white">Select Date Range</h3>

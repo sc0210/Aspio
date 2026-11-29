@@ -29,11 +29,11 @@ describe('DateRangePicker', () => {
         expect(screen.queryByText('Select Date Range')).not.toBeInTheDocument();
     });
 
-    it('focuses the first date on open, stays open on scroll, and Escape returns focus', () => {
+    it('focuses the popover on open, stays open on scroll, and Escape returns focus', () => {
         renderInScrollingRow();
         const trigger = screen.getByRole('button', { name: 'Select custom date range' });
         fireEvent.click(trigger);
-        expect(screen.getByLabelText('Start Date')).toHaveFocus();
+        expect(screen.getByRole('dialog', { name: 'Select Date Range' })).toHaveFocus();
 
         fireEvent.scroll(window);
         expect(screen.getByText('Select Date Range')).toBeInTheDocument();
