@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CalendarIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/utils/cn';
 import { businessToday } from '@/lib/portfolio/businessDate';
@@ -35,22 +36,49 @@ export const DateRangePicker = ({
 }: DateRangePickerProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [tempRange, setTempRange] = useState<DateRange>(value);
+    // Where the popover sits on screen. It renders into document.body so a
+    // scrolling (and so clipping) parent such as the trend page's period row
+    // cannot hide it.
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
 
-    // Close picker when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
+    const toggle = () => {
         if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
+            setIsOpen(false);
+            return;
         }
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (rect) {
+            setPos({
+                top: rect.bottom + 8,
+                left: Math.max(8, Math.min(rect.left, window.innerWidth - 336)),
+            });
+        }
+        setIsOpen(true);
+    };
 
+    // Close on a click outside, or when the page scrolls or resizes under the
+    // fixed-position popover.
+    useEffect(() => {
+        if (!isOpen) return;
+        const inside = (target: EventTarget | null) =>
+            target instanceof Node &&
+            (containerRef.current?.contains(target) || popoverRef.current?.contains(target));
+        const handleClickOutside = (event: MouseEvent) => {
+            if (!inside(event.target)) setIsOpen(false);
+        };
+        const handleScroll = (event: Event) => {
+            if (!inside(event.target)) setIsOpen(false);
+        };
+        const close = () => setIsOpen(false);
+        document.addEventListener('mousedown', handleClickOutside);
+        window.addEventListener('scroll', handleScroll, true);
+        window.addEventListener('resize', close);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
+            window.removeEventListener('scroll', handleScroll, true);
+            window.removeEventListener('resize', close);
         };
     }, [isOpen]);
 
@@ -97,7 +125,7 @@ export const DateRangePicker = ({
     return (
         <div ref={containerRef} className={cn('relative', className)}>
             <button
-                onClick={() => setIsOpen(!isOpen)}
+                onClick={toggle}
                 className={cn(
                     'flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-200 min-h-[36px]',
                     'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800',
@@ -111,8 +139,11 @@ export const DateRangePicker = ({
                 <span className="whitespace-nowrap">{displayText}</span>
             </button>
 
-            {isOpen && (
-                <div className="absolute top-full mt-2 left-0 z-50 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 min-w-[320px] animate-slide-down">
+            {isOpen && pos && createPortal(
+                <div
+                    ref={popoverRef}
+                    style={{ top: pos.top, left: pos.left }}
+                    className="fixed z-50 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 min-w-[320px] animate-slide-down">
                     <div className="space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-700">
                             <h3 className="text-sm font-bold text-gray-900 dark:text-white">Select Date Range</h3>
@@ -224,7 +255,8 @@ export const DateRangePicker = ({
                             </div>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
         </div>
     );
