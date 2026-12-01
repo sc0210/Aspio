@@ -1,4 +1,4 @@
-import { lastSessionWeekday, marketSummaries, sessionMarket } from '@/utils/marketStatus';
+import { fxInUse, lastSessionWeekday, marketSummaries, sessionMarket } from '@/utils/marketStatus';
 import type { PortfolioHolding } from '@/shared/types';
 
 jest.mock('@/utils/formatters', () => ({
@@ -46,5 +46,12 @@ describe('marketStatus', () => {
     // The same session seen once New York is in Saturday too.
     const saturdayNY = new Date('2026-05-16T15:00:00Z');
     expect(lastSessionWeekday([h({ market: 'US', marketState: 'closed', priceSession: '2026-05-15' })], 'en', saturdayNY)).toBe('Fri');
+  });
+
+  it("uses the fetched rates over toTWD's table, which only takes them after this render", () => {
+    const usd = [h({ currency: 'USD', market: 'US' })];
+    // Before: the table's 32 (the mocked toTWD). After: what the server sent.
+    expect(fxInUse(usd)).toEqual([{ currency: 'USD', rate: 32, live: true }]);
+    expect(fxInUse(usd, { USD: 32.97 })).toEqual([{ currency: 'USD', rate: 32.97, live: true }]);
   });
 });
