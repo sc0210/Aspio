@@ -844,6 +844,13 @@
         "actionFailed": "That didn’t work",
         "shareTooBig": "Your share has to be between 0 and the total."
       },
+      "paidBack": {
+        "done": "Paid back",
+        "part": "Part paid · {{amount}} left",
+        "owesYou": "Owes you {{amount}}",
+        "youOwe": "You owe {{amount}}"
+      },
+      "showMore": "Show {{count}} more ({{left}} left)",
       "settle": {
         "button": "Settle up",
         "receivedTitle": "{{name}} paid you back",
