@@ -17,6 +17,7 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import select
 
 from app.modules.portfolio.historical_price_repository import _hist_cache
 from app.modules.portfolio.models import (
@@ -115,8 +116,10 @@ async def test_values_cost_basis_and_capital_added(authenticated_client, portfol
         assert {h["symbol"] for h in p["topHoldings"]} <= {"0050", "AAPL", "2330"}
 
     buy_day = points[bought]
-    # Money put in is not a gain: the day's change excludes the new lot.
+    # Money put in is not a gain: the day's change excludes the new lot,
+    # which is still listed among the day's holdings.
     assert buy_day["change"] == pytest.approx(0)
+    assert {h["symbol"]: h["change"] for h in buy_day["topHoldings"]}["2330"] == pytest.approx(0)
     assert buy_day["capitalAdded"] == pytest.approx(500)
     assert buy_day["purchases"] == [{"symbol": "2330", "name": "2330 name", "cost": 500.0}]
     assert all(p["capitalAdded"] == 0 for d, p in points.items() if d != bought)
@@ -204,3 +207,44 @@ async def test_foreign_holdings_use_each_days_fx_and_cost_keeps_the_purchase_rat
         assert p["value"] == pytest.approx(1000 + aapl + (600 if d >= bought else 0)), d
         # 0050 cost 800 + AAPL 2 × 40 at the purchase-day rate (30) + 2330 once bought.
         assert p["costBasis"] == pytest.approx(800 + 2400 + (500 if d >= bought else 0)), d
+
+
+async def test_a_weekend_buy_is_the_next_weekdays_purchase_not_its_gain(
+    authenticated_client, async_session, test_user, portfolio
+):
+    """Weekend points are not sent. A lot bought on a Saturday used to land in
+    Monday's value with nothing subtracting it, so the calendar showed the money
+    put in as Monday's gain (and as the period's best day)."""
+    today = business_today()
+    saturday = today - timedelta(days=(today.weekday() - 5) % 7 or 7)
+    monday = saturday + timedelta(days=2)
+    if monday > today:
+        saturday -= timedelta(days=7)
+        monday -= timedelta(days=7)
+    pf = (await async_session.execute(select(Portfolio).where(Portfolio.user_id == test_user.id))).scalar_one()
+    async_session.add(
+        PortfolioHolding(
+            id=uuid4(), portfolio_id=pf.id, user_id=test_user.id, symbol="2454", name="2454 name",
+            type="stock", exchange="X", currency="TWD", market="TW", wallet_type=HoldingWalletType.PORTFOLIO,
+            quantity=Decimal("1"), average_cost=Decimal("900"), current_price=Decimal("1000"),
+            total_cost=Decimal("900"), total_value=Decimal("1000"), gain_loss=Decimal("0"),
+            gain_loss_percentage=Decimal("0"), is_active=True,
+            purchase_date=datetime.combine(saturday, time.min, tzinfo=timezone.utc),
+        )
+    )
+    day = saturday
+    while day <= today:
+        async_session.add(HistoricalPrice(symbol="2454", market="TW", date=day, close=Decimal("1000"), source="t", currency="TWD"))
+        day += timedelta(days=1)
+    await async_session.commit()
+    _hist_cache.clear()
+
+    points = {p["date"]: p for p in _series(authenticated_client)}
+    mon = points[monday.isoformat()]
+    fixture_buy = 500 if portfolio == monday.isoformat() else 0  # the fixture's 2330 lot
+    assert mon["change"] == pytest.approx(0)
+    assert mon["capitalAdded"] == pytest.approx(900 + fixture_buy)
+    assert "2454" in {p["symbol"] for p in mon["purchases"]}
+    movers = {h["symbol"]: h for h in mon["topHoldings"]}
+    assert movers["2454"]["change"] == pytest.approx(0)
+    assert movers["2454"]["value"] == pytest.approx(1000)
