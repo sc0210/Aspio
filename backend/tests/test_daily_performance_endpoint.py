@@ -116,8 +116,10 @@ async def test_values_cost_basis_and_capital_added(authenticated_client, portfol
         assert {h["symbol"] for h in p["topHoldings"]} <= {"0050", "AAPL", "2330"}
 
     buy_day = points[bought]
-    # Money put in is not a gain: the day's change excludes the new lot.
+    # Money put in is not a gain: the day's change excludes the new lot,
+    # which is still listed among the day's holdings.
     assert buy_day["change"] == pytest.approx(0)
+    assert {h["symbol"]: h["change"] for h in buy_day["topHoldings"]}["2330"] == pytest.approx(0)
     assert buy_day["capitalAdded"] == pytest.approx(500)
     assert buy_day["purchases"] == [{"symbol": "2330", "name": "2330 name", "cost": 500.0}]
     assert all(p["capitalAdded"] == 0 for d, p in points.items() if d != bought)
@@ -243,4 +245,6 @@ async def test_a_weekend_buy_is_the_next_weekdays_purchase_not_its_gain(
     assert mon["change"] == pytest.approx(0)
     assert mon["capitalAdded"] == pytest.approx(900 + fixture_buy)
     assert "2454" in {p["symbol"] for p in mon["purchases"]}
-    assert all(h["change"] == pytest.approx(0) for h in mon["topHoldings"] if h["symbol"] == "2454")
+    movers = {h["symbol"]: h for h in mon["topHoldings"]}
+    assert movers["2454"]["change"] == pytest.approx(0)
+    assert movers["2454"]["value"] == pytest.approx(1000)

@@ -478,35 +478,23 @@ async def get_daily_performance(
                     for sym, amount in bucket.items():
                         carried[sym] = carried.get(sym, Decimal("0")) + amount
 
-            # Calculate holding changes after all lots are aggregated
-            # Subtract new purchase value from change calculation
+            # Each holding's change excludes lots bought today (and weekend lots
+            # carried here). A symbol new today is listed too: bought, its change
+            # is its move since purchase; otherwise (split, spin-off, data fix)
+            # its whole value.
             for symbol, total_value in current_day_holding_values.items():
-                if symbol in prev_day_holding_values:
-                    # Calculate change, excluding new purchases made today
-                    prev_value = prev_day_holding_values[symbol]
-                    new_purchase_value = new_purchase_values.get(symbol, Decimal("0"))
-
-                    # True change = (today's total - new purchases) - yesterday's total
-                    holding_change = (total_value - new_purchase_value) - prev_value
-
-                    holding_changes.append(
-                        {
-                            "symbol": symbol,
-                            "change": safe_float(holding_change) or 0,
-                            "value": safe_float(total_value) or 0,
-                        }
-                    )
-                elif symbol not in new_purchase_values:
-                    # This symbol appeared today but not from a purchase
-                    # (Could be from a stock split, spin-off, or data correction)
-                    # Include it with its full value as change
-                    holding_changes.append(
-                        {
-                            "symbol": symbol,
-                            "change": safe_float(total_value) or 0,
-                            "value": safe_float(total_value) or 0,
-                        }
-                    )
+                holding_change = (
+                    total_value
+                    - new_purchase_values.get(symbol, Decimal("0"))
+                    - prev_day_holding_values.get(symbol, Decimal("0"))
+                )
+                holding_changes.append(
+                    {
+                        "symbol": symbol,
+                        "change": safe_float(holding_change) or 0,
+                        "value": safe_float(total_value) or 0,
+                    }
+                )
 
             # Calculate change from previous day
             # Exclude value of new purchases from change calculation
