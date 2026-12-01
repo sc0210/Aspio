@@ -87,6 +87,28 @@ beforeEach(() => {
 });
 
 describe('SharedSpendingTab', () => {
+  it('marks bills paid back oldest first and shows ten at a time', async () => {
+    // Twelve bills Bob owes 500 on; 800 still outstanding, so 5,200 was paid back.
+    const bills = Array.from({ length: 12 }, (_, i) => split({
+      id: `b${i + 1}`, description: `Bill ${i + 1}`, split_date: `2026-11-${String(i + 1).padStart(2, '0')}`,
+    })).reverse();
+    api.listSplits.mockResolvedValue({ data: bills });
+    api.getSplitBalances.mockResolvedValue({ data: [
+      { connection_id: 'conn-1', partner_name: 'Bob', balances: [{ currency: 'TWD', net: 800 }] },
+    ] });
+    renderTab();
+
+    const row = async (name: string) => (await screen.findByText(name)).closest('p') as HTMLElement;
+    expect(within(await row('Bill 12')).getByText(/Owes you .*500/)).toBeInTheDocument();
+    expect(within(await row('Bill 11')).getByText(/Part paid · .*300 left/)).toBeInTheDocument();
+    expect(within(await row('Bill 10')).getByText('Paid back')).toBeInTheDocument();
+    expect(screen.queryByText('Bill 2')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 2 more (2 left)' }));
+    expect(within(await row('Bill 1')).getByText('Paid back')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Show \d+ more/ })).not.toBeInTheDocument();
+  });
+
   it('shows what the partner owes', async () => {
     api.listSplits.mockResolvedValue({ data: [split({})] });
     renderTab();

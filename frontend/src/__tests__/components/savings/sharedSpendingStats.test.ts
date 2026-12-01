@@ -1,7 +1,7 @@
 import type { SplitOut } from '@/shared/types';
 import {
   EMPTY_FILTER, NO_CATEGORY, byCategory, isFiltered, byMonth, currenciesByUse, filterOptions, filterSplits, frontedByPartner, partnerLabels, shiftMonth,
-  monthLabel, splitsCsv, summarize,
+  monthLabel, owedByBill, splitsCsv, summarize,
 } from '@/components/savings/sharedSpendingStats';
 
 let n = 0;
@@ -172,3 +172,46 @@ describe('sharedSpendingStats', () => {
     });
   });
 });
+
+describe('owedByBill', () => {
+  const bal = (net: number, currency = 'TWD', connection_id = 'c1') => ({ connection_id, partner_name: 'Bob', balances: [{ currency, net }] });
+  // Bob owes me 500 on each of these (I paid, equal split), oldest first.
+  const oct = split({ split_date: '2026-10-01' });
+  const nov = split({ split_date: '2026-11-01' });
+  const dec = split({ split_date: '2026-12-01' });
+
+  it('puts the balance on the newest bills, so repayments pay off the oldest', () => {
+    // 1,500 owed, 700 paid back: October is clear, November part paid, December untouched.
+    const owed = owedByBill([dec, nov, oct], [bal(800)]);
+    expect(owed.get(oct.id)).toBe(0);
+    expect(owed.get(nov.id)).toBe(300);
+    expect(owed.get(dec.id)).toBe(500);
+  });
+
+  it('clears every bill once the balance is square, and lists only accepted bills that owe something', () => {
+    const proposed = split({ status: 'proposed' });
+    const nothingOwed = split({ my_share: 1000, partner_share: 0 });
+    // Square: the partner is listed with no balance in that currency.
+    const owed = owedByBill([dec, nov, oct, proposed, nothingOwed], [{ connection_id: 'c1', partner_name: 'Bob', balances: [] }]);
+    expect([...owed.values()]).toEqual([0, 0, 0]);
+    expect(owed.has(proposed.id)).toBe(false);
+    expect(owed.has(nothingOwed.id)).toBe(false);
+  });
+
+  it('says nothing about a partner the balances leave out, rather than "paid back"', () => {
+    expect(owedByBill([dec, nov, oct], []).size).toBe(0);
+  });
+
+  it('counts bills the other way as paid off, and keeps partners and currencies apart', () => {
+    const iOwe = split({ split_date: '2026-11-15', payer_is_me: false, my_share: 200, partner_share: 200 });
+    const usd = split({ currency: 'USD', my_share: 20, partner_share: 20 });
+    const otherPartner = split({ connection_id: 'c2' });
+    const owed = owedByBill([dec, iOwe, nov, usd, otherPartner], [bal(800), bal(20, 'USD'), bal(-100, 'TWD', 'c2')]);
+    expect(owed.get(iOwe.id)).toBe(0);        // the balance runs Bob's way
+    expect(owed.get(dec.id)).toBe(500);
+    expect(owed.get(nov.id)).toBe(300);
+    expect(owed.get(usd.id)).toBe(20);
+    expect(owed.get(otherPartner.id)).toBe(0); // with c2 I'm the one who owes
+  });
+});
+

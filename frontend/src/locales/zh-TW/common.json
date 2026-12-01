@@ -844,6 +844,13 @@
         "actionFailed": "操作失敗",
         "shareTooBig": "你的部分必須介於 0 與總額之間。"
       },
+      "paidBack": {
+        "done": "已還清",
+        "part": "已還部分・尚欠 {{amount}}",
+        "owesYou": "對方欠你 {{amount}}",
+        "youOwe": "你欠 {{amount}}"
+      },
+      "showMore": "再顯示 {{count}} 筆（還有 {{left}} 筆）",
       "settle": {
         "button": "結清",
         "receivedTitle": "{{name}} 已還款給你",

@@ -1,4 +1,4 @@
-import type { SplitOut, SplitStatus } from '@/shared/types';
+import type { PeerBalanceOut, SplitOut, SplitStatus } from '@/shared/types';
 import { csvCell } from '@/utils/csvCell';
 
 /**
@@ -38,6 +38,42 @@ export function currenciesByUse(splits: SplitOut[]): string[] {
 }
 
 const cents = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * What each accepted bill still has owing on it once repayments count, as
+ * id -> amount (0: paid back). Left out: a bill nobody owes anything on, and
+ * one with a partner the balances don't list.
+ *
+ * No repayment is tied to a bill, so this takes the balance the server reports
+ * for each partner and currency and puts it on the newest bills owed that way:
+ * repayments, and bills owed the other way, pay off the oldest first. The
+ * amounts left therefore always add up to the balance shown above the list.
+ */
+export function owedByBill(splits: SplitOut[], balances: PeerBalanceOut[]): Map<string, number> {
+  const net = new Map<string, number>();
+  // A listed partner leaves out a currency that is square; an unlisted one is unknown,
+  // so its bills get no answer rather than a wrong "Paid back".
+  const listed = new Set(balances.map((b) => b.connection_id));
+  for (const b of balances) for (const x of b.balances) net.set(`${b.connection_id}|${x.currency}`, x.net);
+
+  const out = new Map<string, number>();
+  const left = new Map<string, number>();
+  // Newest first; a stable sort keeps the server's order within a day.
+  const newestFirst = [...accepted(splits)].sort((a, b) => b.split_date.localeCompare(a.split_date));
+  for (const s of newestFirst) {
+    const share = s.payer_is_me ? s.partner_share : s.my_share;
+    if (!(share > 0) || !listed.has(s.connection_id)) continue;
+    const key = `${s.connection_id}|${s.currency}`;
+    const balance = net.get(key) ?? 0;
+    // Owed the way the balance runs (> 0: the partner owes me, as when I paid).
+    const sameWay = balance !== 0 && (balance > 0) === s.payer_is_me;
+    const remaining = left.get(key) ?? Math.abs(balance);
+    const owed = sameWay ? cents(Math.min(share, remaining)) : 0;
+    if (sameWay) left.set(key, cents(remaining - owed));
+    out.set(s.id, owed);
+  }
+  return out;
+}
 
 export interface SharedSummary {
   count: number;

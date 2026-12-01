@@ -14,7 +14,7 @@ import SettleUpModal, { type SettleTarget } from './SettleUpModal';
 import AmendSplitModal from './AmendSplitModal';
 import SplitInsights from './SplitInsights';
 import SharedBillsFilter from './SharedBillsFilter';
-import { EMPTY_FILTER, filterSplits, monthLabel, monthOf, type SplitFilter, partnerLabels } from './sharedSpendingStats';
+import { EMPTY_FILTER, filterSplits, monthLabel, monthOf, owedByBill, type SplitFilter, partnerLabels } from './sharedSpendingStats';
 import type { PeerBalanceOut, PeerConnectionOut, RecurringSplitOut, SettlementOut, SplitOut, SplitPolicy } from '@/shared/types';
 import { EVERY, perMonth, type RepeatFrequency } from '@/lib/savings/nextMonth';
 
@@ -36,6 +36,9 @@ const STATUS_STYLE: Record<SplitOut['status'], string> = {
   declined: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
   voided: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
 };
+
+/** Rows each history list shows before "Show more". */
+const PAGE = 10;
 
 const SETTLEMENT_STYLE: Record<SettlementOut['status'], string> = {
   proposed: STATUS_STYLE.proposed,
@@ -77,6 +80,8 @@ export default function SharedSpendingTab({ connections, demo }: { connections: 
   // Cancelling, directly (the payer) or by accepting the partner's request: both ask first.
   const [confirmCancel, setConfirmCancel] = useState<{ split: SplitOut; viaRequest: boolean } | null>(null);
   const [billFilter, setBillFilter] = useState<SplitFilter>(EMPTY_FILTER);
+  const [billLimit, setBillLimit] = useState(PAGE);
+  const [repaymentLimit, setRepaymentLimit] = useState(PAGE);
   const [settlements, setSettlements] = useState<SettlementOut[]>([]);
   const [settleTarget, setSettleTarget] = useState<SettleTarget | null>(null);
   const [amendTarget, setAmendTarget] = useState<SplitOut | null>(null);
@@ -210,6 +215,9 @@ export default function SharedSpendingTab({ connections, demo }: { connections: 
   const toConfirm = settlements.filter((p) => p.status === 'proposed' && !p.created_by_me);
   const repayments = settlements.filter((p) => !(p.status === 'proposed' && !p.created_by_me));
   const shownBills = useMemo(() => filterSplits(others, billFilter), [others, billFilter]);
+  const visibleBills = shownBills.slice(0, billLimit);
+  // What each accepted bill still has owing once repayments count (oldest paid first).
+  const owed = useMemo(() => owedByBill(splits, balances), [splits, balances]);
   // One naming for partners everywhere on the tab, from every bill (see partnerLabels).
   const labels = useMemo(() => partnerLabels(splits), [splits]);
   // Insights follow the partner choice (only that one: month and the rest have their own controls there).
@@ -415,7 +423,7 @@ export default function SharedSpendingTab({ connections, demo }: { connections: 
       {repayments.length > 0 && (
         <section aria-label={t('savings.splits.settle.history', 'Repayments')} className="space-y-2">
           <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{t('savings.splits.settle.history', 'Repayments')}</h3>
-          {repayments.map((p) => (
+          {repayments.slice(0, repaymentLimit).map((p) => (
             <Card key={p.id} padding="sm" className="flex flex-col sm:flex-row sm:items-center gap-2">
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
@@ -442,6 +450,7 @@ export default function SharedSpendingTab({ connections, demo }: { connections: 
               )}
             </Card>
           ))}
+          <ShowMore total={repayments.length} limit={repaymentLimit} onMore={() => setRepaymentLimit((n) => n + PAGE)} />
         </section>
       )}
 
@@ -508,26 +517,43 @@ export default function SharedSpendingTab({ connections, demo }: { connections: 
           <p className="text-sm text-gray-600 dark:text-gray-400">{t('savings.splits.empty', 'No shared bills yet.')}</p>
         )}
         {others.length > 0 && (
-          <SharedBillsFilter splits={others} shown={shownBills} filter={billFilter} onChange={setBillFilter} partnerLabels={labels} />
+          <SharedBillsFilter splits={others} shown={shownBills} filter={billFilter}
+            onChange={(f) => { setBillFilter(f); setBillLimit(PAGE); }} partnerLabels={labels} />
         )}
         {others.length > 0 && shownBills.length === 0 && (
           <p className="text-sm text-gray-600 dark:text-gray-400">{t('savings.splits.filter.noMatch', 'No bills match these filters.')}</p>
         )}
-        {shownBills.map((s, i) => (
+        {visibleBills.map((s, i) => {
+          const left = owed.get(s.id);
+          const share = s.payer_is_me ? s.partner_share : s.my_share;
+          return (
           <Fragment key={s.id}>
           {/* A month heading wherever the month changes: the list runs back a year or more. */}
-          {(i === 0 || monthOf(shownBills[i - 1].split_date) !== monthOf(s.split_date)) && (
+          {(i === 0 || monthOf(visibleBills[i - 1].split_date) !== monthOf(s.split_date)) && (
             <h4 className="pt-2 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
               {monthLabel(monthOf(s.split_date), i18n?.language || 'en')}
             </h4>
           )}
-          <Card padding="sm" className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <Card padding="sm" className={`flex flex-col sm:flex-row sm:items-center gap-2 ${left === 0 ? 'bg-gray-50 dark:bg-gray-800/60' : ''}`}>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                {s.description}
-                <span className={`ml-2 text-xs font-medium px-1.5 py-0.5 rounded-full ${STATUS_STYLE[s.status]}`}>
-                  {t(`savings.splits.status.${s.status}`, s.status)}
-                </span>
+              {/* Wraps rather than truncates: the chip carries an amount on a phone too. */}
+              <p className="text-sm font-semibold text-gray-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="truncate min-w-0">{s.description}</span>
+                {left === undefined ? (
+                  <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${STATUS_STYLE[s.status]}`}>
+                    {t(`savings.splits.status.${s.status}`, s.status)}
+                  </span>
+                ) : (
+                  <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${left === 0 ? STATUS_STYLE.voided : STATUS_STYLE.proposed}`}>
+                    {left === 0
+                      ? t('savings.splits.paidBack.done', 'Paid back')
+                      : left < share
+                        ? t('savings.splits.paidBack.part', 'Part paid · {{amount}} left', { amount: money(left, s.currency) })
+                        : s.payer_is_me
+                          ? t('savings.splits.paidBack.owesYou', 'Owes you {{amount}}', { amount: money(left, s.currency) })
+                          : t('savings.splits.paidBack.youOwe', 'You owe {{amount}}', { amount: money(left, s.currency) })}
+                  </span>
+                )}
               </p>
               <p className="text-xs text-gray-600 dark:text-gray-400">
                 {s.split_date}{s.category_name ? ` · ${t(`transactions:form.categories.${s.category_name}`, s.category_name)}` : ''} · {money(s.total_amount, s.currency)} · {t('savings.splits.shares', 'you {{mine}} / {{name}} {{theirs}}', {
@@ -583,7 +609,9 @@ export default function SharedSpendingTab({ connections, demo }: { connections: 
             )}
           </Card>
           </Fragment>
-        ))}
+          );
+        })}
+        <ShowMore total={shownBills.length} limit={billLimit} onMore={() => setBillLimit((n) => n + PAGE)} />
       </section>
 
       <NewSplitModal isOpen={isNewOpen} onClose={() => setIsNewOpen(false)} onSuccess={() => void changed()} connections={connections} />
@@ -616,5 +644,18 @@ export default function SharedSpendingTab({ connections, demo }: { connections: 
         }}
       />
     </div>
+  );
+}
+
+/** "Show 10 more (23 left)" under a list cut at `limit` rows; nothing when all are shown. */
+function ShowMore({ total, limit, onMore }: { total: number; limit: number; onMore: () => void }) {
+  const { t } = useTranslation('common');
+  const left = total - limit;
+  if (left <= 0) return null;
+  return (
+    <button type="button" onClick={onMore}
+      className="w-full min-h-[44px] rounded-lg text-sm font-medium text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500">
+      {t('savings.splits.showMore', 'Show {{count}} more ({{left}} left)', { count: Math.min(PAGE, left), left })}
+    </button>
   );
 }
