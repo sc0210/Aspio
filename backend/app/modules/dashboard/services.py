@@ -523,6 +523,10 @@ class DashboardService:
 
             bases = await resolve_day_change(self.db, holdings, business_today())
 
+            from app.modules.portfolio.daily_valuation import load_purchase_fx, purchase_day
+
+            purchase_fx = await load_purchase_fx(self.db, exchange_service, holdings)
+
             for holding, base in zip(holdings, bases):
                 # A stale price's last move is not today's (see priceStale).
                 prev_close = None if base.price_stale else base.previous_close
@@ -541,8 +545,10 @@ class DashboardService:
                 if holding.currency and holding.currency != "TWD" and h_value > 0:
                     rate = await exchange_service.get_exchange_rate(holding.currency, "TWD")
                 if rate:
+                    # Cost at the purchase day's rate: what was paid.
+                    cost_rate = await purchase_fx.rate(holding.currency, purchase_day(holding))
                     h_value = h_value * rate
-                    h_cost = h_cost * rate
+                    h_cost = h_cost * (cost_rate or rate)
                     h_day_change = h_day_change * rate
                     h_prev_value = h_prev_value * rate
 

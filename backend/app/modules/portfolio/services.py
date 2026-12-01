@@ -987,6 +987,12 @@ class PortfolioService:
 
             exchange_service = get_exchange_rate_service(self.session)
 
+            from .daily_valuation import load_purchase_fx, purchase_day
+
+            purchase_fx = await load_purchase_fx(
+                self.session, exchange_service, holdings, portfolio_currency or "TWD"
+            )
+
             rates: dict[str, Decimal] = {}  # one lookup per currency, not per lot
             for holding in holdings:
                 # Convert holding values to portfolio currency
@@ -1039,7 +1045,9 @@ class PortfolioService:
                         rates[holding.currency] = conversion_rate
 
                     converted_value = holding.total_value * conversion_rate
-                    converted_cost = holding.total_cost * conversion_rate
+                    # Cost at the purchase day's rate: what was paid.
+                    cost_rate = await purchase_fx.rate(holding.currency, purchase_day(holding))
+                    converted_cost = holding.total_cost * (cost_rate or conversion_rate)
                     total_value += converted_value
                     total_cost += converted_cost
                 else:

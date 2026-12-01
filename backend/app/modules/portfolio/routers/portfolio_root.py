@@ -424,6 +424,12 @@ async def get_portfolio(
                     logger.warning(f"Exchange rate lookup failed for {_currency}: {_fx_err}")
                     _prefetched_rates[_currency] = None
 
+            # Cost converts at each lot's purchase-day rate (what was paid), value
+            # at today's, as the trend chart does. See load_purchase_fx.
+            from ..daily_valuation import load_purchase_fx, purchase_day
+
+            purchase_fx = await load_purchase_fx(session, exchange_service, filtered_holdings)
+
             # Calculate totals with currency conversion to TWD
             filtered_total_value = Decimal("0")
             filtered_total_cost = Decimal("0")
@@ -457,10 +463,11 @@ async def get_portfolio(
                     try:
                         # Synchronous dict lookup — cache is warm from pre-fetch above
                         exchange_rate = _prefetched_rates.get(holding_currency)
+                        cost_rate = await purchase_fx.rate(holding_currency, purchase_day(h))
 
                         if exchange_rate:
                             total_value_twd = total_value * exchange_rate
-                            total_cost_twd = total_cost * exchange_rate
+                            total_cost_twd = total_cost * (cost_rate or exchange_rate)
                             logger.debug(
                                 f"💱 Converting {holding_currency} to TWD: "
                                 f"Value {total_value} -> {total_value_twd}, "
@@ -484,7 +491,7 @@ async def get_portfolio(
                                 holding_currency, Decimal("1.0")
                             )
                             total_value_twd = total_value * exchange_rate
-                            total_cost_twd = total_cost * exchange_rate
+                            total_cost_twd = total_cost * (cost_rate or exchange_rate)
                     except Exception as e:
                         logger.error(
                             f"❌ Currency conversion error for {holding_currency}: {e}"

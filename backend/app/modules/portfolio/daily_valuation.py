@@ -18,7 +18,7 @@ all three:
 
 import logging
 from bisect import bisect_right
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Dict, Optional, Tuple
 
@@ -140,3 +140,50 @@ class DailyFx:
                 logger.error(f"Error fetching {cur}->{self._base} rate: {e}")
                 self._live[cur] = None
         return self._live[cur]
+
+
+def purchase_day(holding) -> Optional[date]:
+    """The day a lot was bought, from an ORM row, a response model or a dict."""
+    raw = holding.get("purchase_date") if isinstance(holding, dict) else getattr(holding, "purchase_date", None)
+    if isinstance(raw, datetime):
+        return raw.date()
+    if isinstance(raw, date):
+        return raw
+    if isinstance(raw, str) and raw:
+        try:
+            return date.fromisoformat(raw[:10])
+        except ValueError:
+            return None
+    return None
+
+
+async def load_purchase_fx(session, exchange_service, holdings, base_currency: str = "TWD") -> DailyFx:
+    """Rates for converting each lot's cost at the rate it was bought at.
+
+    A lot's cost in TWD is what was paid for it, so it converts at its purchase
+    day's close, not today's: re-pricing a USD cost at today's rate drops the
+    currency gain from the total gain, which is how the portfolio card read
+    below the trend chart (that one already costed lots this way).
+    Use it as ``await fx.rate(currency, purchase_day(lot))``; a lot bought
+    today, undated, or in a currency with no stored series gets the live rate.
+    """
+    from app.utils.datetime_helpers import business_today
+
+    from .historical_price_service import get_historical_price_service
+
+    today = business_today()
+    base = base_currency.upper()
+    days = [
+        d for h in holdings
+        if (
+            (h.get("currency") if isinstance(h, dict) else getattr(h, "currency", None))
+            or base
+        ).upper() != base
+        and (d := purchase_day(h)) is not None
+    ]
+    if not days:
+        return DailyFx(base, today, {}, exchange_service)
+    return await DailyFx.load(
+        get_historical_price_service(session), exchange_service, base,
+        min(days) - timedelta(days=10), today,
+    )

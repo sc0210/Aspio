@@ -548,16 +548,24 @@ class ReportsService:
             rate = await exchange_service.get_exchange_rate(currency, "TWD")
             rates[currency] = rate if rate else fallback_rates.get(currency, Decimal("1"))
 
+        from app.modules.portfolio.daily_valuation import load_purchase_fx, purchase_day
+
+        purchase_fx = await load_purchase_fx(self.db, exchange_service, raw)
+
         enriched: List[Dict[str, Any]] = []
         for h in raw:
             currency = (h.currency or "TWD").upper()
             rate = rates.get(currency, Decimal("1"))
+            # Cost at the purchase day's rate (what was paid), value at today's.
+            cost_rate = (
+                await purchase_fx.rate(currency, purchase_day(h)) if currency != "TWD" else None
+            ) or rate
             raw_value = Decimal(str(h.total_value or 0))
             raw_cost = Decimal(str(h.total_cost or 0))
             enriched.append({
                 "holding": h,
                 "value_twd": float(raw_value * rate),
-                "cost_twd": float(raw_cost * rate),
+                "cost_twd": float(raw_cost * cost_rate),
             })
 
         return enriched
