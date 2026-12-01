@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CalendarIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/utils/cn';
 import { businessToday } from '@/lib/portfolio/businessDate';
@@ -35,22 +36,79 @@ export const DateRangePicker = ({
 }: DateRangePickerProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [tempRange, setTempRange] = useState<DateRange>(value);
+    // Where the popover sits on screen. It renders into document.body so a
+    // scrolling (and so clipping) parent such as the trend page's period row
+    // cannot hide it.
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
 
-    // Close picker when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
+    const close = (returnFocus = false) => {
+        setIsOpen(false);
+        setPos(null);
+        if (returnFocus) triggerRef.current?.focus();
+    };
 
+    const toggle = () => {
         if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
+            close();
+            return;
         }
+        setTempRange(value);
+        setIsOpen(true);
+    };
 
+    // Below the button, or above it when there is no room below; kept on screen.
+    const place = () => {
+        const r = containerRef.current?.getBoundingClientRect();
+        const pop = popoverRef.current;
+        if (!r || !pop) return;
+        const { innerWidth: vw, innerHeight: vh } = window;
+        const h = pop.offsetHeight;
+        const top = r.bottom + 8 + h <= vh - 8 ? r.bottom + 8
+            : r.top - 8 - h >= 8 ? r.top - 8 - h
+            : Math.max(8, vh - h - 8);
+        const left = Math.max(8, Math.min(r.left, vw - pop.offsetWidth - 8));
+        setPos((prev) => (prev?.top === top && prev?.left === left ? prev : { top, left }));
+    };
+
+    // Measure once the popover is in the DOM, before paint.
+    useLayoutEffect(() => {
+        if (isOpen) place();
+    }, [isOpen]);
+
+    // Focus it once placed (a hidden element cannot take focus), so keyboard
+    // users land inside it rather than at the end of the page. The container,
+    // not the date input: focusing that on a tap opens the phone's date wheel.
+    const placed = pos !== null;
+    useEffect(() => {
+        if (placed) popoverRef.current?.focus();
+    }, [placed]);
+
+    // While open: follow the button on scroll/resize, close on a click outside
+    // or on Escape.
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleClickOutside = (event: MouseEvent) => {
+            const t = event.target;
+            if (t instanceof Node && !containerRef.current?.contains(t) && !popoverRef.current?.contains(t)) close();
+        };
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !event.defaultPrevented) close(true);
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKey);
+        const handleScroll = (event: Event) => {
+            if (!(event.target instanceof Node && popoverRef.current?.contains(event.target))) place();
+        };
+        window.addEventListener('scroll', handleScroll, true);
+        window.addEventListener('resize', place);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKey);
+            window.removeEventListener('scroll', handleScroll, true);
+            window.removeEventListener('resize', place);
         };
     }, [isOpen]);
 
@@ -65,14 +123,14 @@ export const DateRangePicker = ({
 
     const handleApply = () => {
         onChange(tempRange);
-        setIsOpen(false);
+        close(true);
     };
 
     const handleClear = () => {
         const clearedRange = { startDate: null, endDate: null };
         setTempRange(clearedRange);
         onChange(clearedRange);
-        setIsOpen(false);
+        close(true);
     };
 
     const formatDateForInput = (date: Date | null) => {
@@ -97,7 +155,10 @@ export const DateRangePicker = ({
     return (
         <div ref={containerRef} className={cn('relative', className)}>
             <button
-                onClick={() => setIsOpen(!isOpen)}
+                ref={triggerRef}
+                onClick={toggle}
+                aria-expanded={isOpen}
+                aria-haspopup="dialog"
                 className={cn(
                     'flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-200 min-h-[36px]',
                     'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800',
@@ -111,13 +172,32 @@ export const DateRangePicker = ({
                 <span className="whitespace-nowrap">{displayText}</span>
             </button>
 
-            {isOpen && (
-                <div className="absolute top-full mt-2 left-0 z-50 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 min-w-[320px] animate-slide-down">
+            {isOpen && createPortal(
+                <div
+                    ref={popoverRef}
+                    role="dialog"
+                    aria-label="Select Date Range"
+                    tabIndex={-1}
+                    onKeyDown={(e) => {
+                        // Tabbing out of the dialog (it sits at the end of the page)
+                        // closes it and returns to the button, not to unrelated content.
+                        if (e.key !== 'Tab') return;
+                        const els = e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input');
+                        const leaving = e.shiftKey
+                            ? e.target === els[0] || e.target === e.currentTarget
+                            : e.target === els[els.length - 1];
+                        if (leaving) {
+                            e.preventDefault();
+                            close(true);
+                        }
+                    }}
+                    style={pos ?? { top: 0, left: 0, visibility: 'hidden' }}
+                    className="fixed z-50 outline-none bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-4 w-[min(320px,calc(100vw-16px))] max-h-[calc(100dvh-16px)] overflow-y-auto animate-slide-down">
                     <div className="space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-700">
                             <h3 className="text-sm font-bold text-gray-900 dark:text-white">Select Date Range</h3>
                             <button
-                                onClick={() => setIsOpen(false)}
+                                onClick={() => close(true)}
                                 className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                                 aria-label="Close"
                             >
@@ -224,7 +304,8 @@ export const DateRangePicker = ({
                             </div>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
         </div>
     );

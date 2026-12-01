@@ -35,8 +35,12 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Not modals: a dropdown and a tour step carry role="dialog" but block nothing. */
-const NOT_MODALS = new Set(['components/layout/NotificationBell.tsx', 'components/tour/ProductTour.tsx']);
+/** Not modals: two dropdowns and a tour step carry role="dialog" but block nothing. */
+const NOT_MODALS = new Set([
+  'components/layout/NotificationBell.tsx',
+  'components/portfolio/DateRangePicker.tsx',
+  'components/tour/ProductTour.tsx',
+]);
 
 function buildsItsOwnDialog(source: string): boolean {
   const headless = /from ['"]@headlessui\/react['"]/.test(source) && /<Dialog\b|\bDialogPanel\b/.test(source);
