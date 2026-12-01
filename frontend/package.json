@@ -75,7 +75,7 @@
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "autoprefixer": "^10.6.2",
+    "autoprefixer": "^10.7.0",
     "axe-playwright": "^2.2.2",
     "braces": "file:./vendor/braces",
     "eslint": "^9.39.5",
