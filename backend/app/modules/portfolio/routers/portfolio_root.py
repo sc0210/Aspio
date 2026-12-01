@@ -463,7 +463,7 @@ async def get_portfolio(
                     try:
                         # Synchronous dict lookup — cache is warm from pre-fetch above
                         exchange_rate = _prefetched_rates.get(holding_currency)
-                        cost_rate = await purchase_fx.rate(holding_currency, purchase_day(h))
+                        cost_rate = purchase_fx.stored_rate(holding_currency, purchase_day(h))
 
                         if exchange_rate:
                             total_value_twd = total_value * exchange_rate

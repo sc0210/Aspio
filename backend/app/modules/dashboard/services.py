@@ -546,7 +546,7 @@ class DashboardService:
                     rate = await exchange_service.get_exchange_rate(holding.currency, "TWD")
                 if rate:
                     # Cost at the purchase day's rate: what was paid.
-                    cost_rate = await purchase_fx.rate(holding.currency, purchase_day(holding))
+                    cost_rate = purchase_fx.stored_rate(holding.currency, purchase_day(holding))
                     h_value = h_value * rate
                     h_cost = h_cost * (cost_rate or rate)
                     h_day_change = h_day_change * rate

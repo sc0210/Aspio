@@ -1046,7 +1046,7 @@ class PortfolioService:
 
                     converted_value = holding.total_value * conversion_rate
                     # Cost at the purchase day's rate: what was paid.
-                    cost_rate = await purchase_fx.rate(holding.currency, purchase_day(holding))
+                    cost_rate = purchase_fx.stored_rate(holding.currency, purchase_day(holding))
                     converted_cost = holding.total_cost * (cost_rate or conversion_rate)
                     total_value += converted_value
                     total_cost += converted_cost

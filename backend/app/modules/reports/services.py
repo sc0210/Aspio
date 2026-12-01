@@ -558,7 +558,7 @@ class ReportsService:
             rate = rates.get(currency, Decimal("1"))
             # Cost at the purchase day's rate (what was paid), value at today's.
             cost_rate = (
-                await purchase_fx.rate(currency, purchase_day(h)) if currency != "TWD" else None
+                purchase_fx.stored_rate(currency, purchase_day(h)) if currency != "TWD" else None
             ) or rate
             raw_value = Decimal(str(h.total_value or 0))
             raw_cost = Decimal(str(h.total_cost or 0))

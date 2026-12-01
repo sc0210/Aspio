@@ -119,16 +119,22 @@ class DailyFx:
             return None
         return closes[i]
 
-    async def rate(self, currency: Optional[str], day: Optional[date]) -> Optional[Decimal]:
+    def stored_rate(self, currency: Optional[str], day: Optional[date]) -> Optional[Decimal]:
+        """The stored close for `day`, or None for today, an undated day or a
+        currency with no series. No live lookup: the caller has today's rate."""
         cur = (currency or "USD").upper()
         if cur == self._base:
             return Decimal("1")
-        rate = None
         if self._base == "TWD":
-            rate = self._twd_per(cur, day)
-        elif cur == "TWD":
+            return self._twd_per(cur, day)
+        if cur == "TWD":
             twd_per_base = self._twd_per(self._base, day)
-            rate = (Decimal("1") / twd_per_base) if twd_per_base else None
+            return (Decimal("1") / twd_per_base) if twd_per_base else None
+        return None
+
+    async def rate(self, currency: Optional[str], day: Optional[date]) -> Optional[Decimal]:
+        cur = (currency or "USD").upper()
+        rate = self.stored_rate(cur, day)
         if rate:
             return rate
         if cur not in self._live:
@@ -164,8 +170,9 @@ async def load_purchase_fx(session, exchange_service, holdings, base_currency: s
     day's close, not today's: re-pricing a USD cost at today's rate drops the
     currency gain from the total gain, which is how the portfolio card read
     below the trend chart (that one already costed lots this way).
-    Use it as ``await fx.rate(currency, purchase_day(lot))``; a lot bought
-    today, undated, or in a currency with no stored series gets the live rate.
+    Use it as ``fx.stored_rate(currency, purchase_day(lot)) or todays_rate``: a
+    lot bought today, undated, or in a currency with no stored series has no
+    stored close and takes the rate the caller already holds for its value.
     """
     from app.utils.datetime_helpers import business_today
 
