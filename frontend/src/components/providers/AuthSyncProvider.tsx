@@ -66,6 +66,16 @@ export function AuthSyncProvider({ children }: { children: React.ReactNode }) {
 
     const lastAuthState = lastAuthStateRef.current;
 
+    // Out of 'loading' is the session resolving on page load, not a login. Clearing
+    // then removed queries children had already started (their effects run first),
+    // cancelling them silently: PremiumGate kept a query that never settled and
+    // spun forever on /savings, /loans and the other premium pages. A fresh page
+    // has nothing stale to clear.
+    if (lastAuthState.status === 'loading') {
+      lastAuthStateRef.current = { status, userId: user?.id || null, isAuthenticated };
+      return;
+    }
+
     // Detect significant auth state changes
     const statusChanged = lastAuthState.status !== currentAuthState.status;
     const userChanged = lastAuthState.userId !== currentAuthState.userId;
