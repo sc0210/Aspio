@@ -16,6 +16,7 @@ import { cn } from '@/utils/cn';
 import { areRatesLive, formatMoney, toTWD } from '@/utils/formatters';
 import { PortfolioHolding, MarketType } from '@/shared/types';
 import { portfolioService } from '@/services/portfolioService';
+import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { chartChrome, SERIES } from '@/lib/charts/palette';
 
 interface DailyPerformanceEntry {
@@ -206,6 +207,8 @@ export const PortfolioChart = memo(function PortfolioChart({ holdings, baseCurre
   }, [rawHistoricalData, targetIRR, monthlyInvestment, showProjection]);
 
   // toTWD reads rates that load after the first render; recompute once they do.
+  // Subscribed so this re-renders when they land, not on some later render.
+  useExchangeRates('TWD', { enabled: false });
   const ratesLive = areRatesLive();
   const chartData = useMemo(() => {
     if (!holdings.length) return [];

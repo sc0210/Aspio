@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { portfolioService } from '@/services/portfolioService';
+import { setExchangeRates } from '@/utils/formatters';
 
 /**
  * Live rates into the account's base currency.
@@ -26,7 +27,15 @@ export function useExchangeRates(
 ) {
     const query = useQuery({
         queryKey: ['exchange-rates', baseCurrency],
-        queryFn: () => portfolioService.getExchangeRates(baseCurrency),
+        queryFn: async () => {
+            const data = await portfolioService.getExchangeRates(baseCurrency);
+            // Fill toTWD's table before any subscriber renders with this data.
+            // ExchangeRatesLoader's effect did it only after that render, so a
+            // figure memoised off toTWD (the mobile donut) kept the bootstrap
+            // 31.50 beside a chip showing the fetched rate.
+            if (baseCurrency.toUpperCase() === 'TWD' && data?.rates) setExchangeRates(data.rates);
+            return data;
+        },
         enabled: options.enabled ?? true,
         staleTime: 60 * 60 * 1000,
         gcTime: 2 * 60 * 60 * 1000,

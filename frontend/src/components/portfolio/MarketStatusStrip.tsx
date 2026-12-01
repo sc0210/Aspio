@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { PortfolioHolding } from '@/shared/types';
 import { cn } from '@/utils/cn';
 import { fxInUse, marketSummaries } from '@/utils/marketStatus';
+import { useExchangeRates } from '@/hooks/useExchangeRates';
 
 /**
  * One line above the holdings saying what the numbers stand on: which markets
@@ -15,7 +16,9 @@ import { fxInUse, marketSummaries } from '@/utils/marketStatus';
 export function MarketStatusStrip({ holdings, className }: { holdings: PortfolioHolding[]; className?: string }) {
   const { t, i18n } = useTranslation(['portfolio']);
   const markets = marketSummaries(holdings);
-  const fx = fxInUse(holdings);
+  // Subscribed, not fetched: ExchangeRatesLoader owns the request.
+  const { data: rates } = useExchangeRates('TWD', { enabled: false });
+  const fx = fxInUse(holdings, rates?.rates);
   if (markets.length === 0 && fx.length === 0) return null;
 
   const weekday = (day: string) =>

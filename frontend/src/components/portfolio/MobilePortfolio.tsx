@@ -9,6 +9,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { BiggerScreenHint } from '@/components/dashboard/BiggerScreenHint';
 import { useQuery } from '@tanstack/react-query';
 import { usePortfolio } from '@/hooks/usePortfolio';
+import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useAppMode } from '@/hooks/useAppMode';
 import { QUERY_KEYS } from '@/hooks/useDataSynchronization';
 import { portfolioService } from '@/services/portfolioService';
@@ -78,6 +79,9 @@ export function MobilePortfolio() {
         staleTime: 5 * 60 * 1000,
         retry: false,
     });
+    // Subscribed so the TWD figures recompute when rates land (the query fills
+    // toTWD's table before this renders with them).
+    const { data: fxRates } = useExchangeRates('TWD', { enabled: false });
     const annualPct = typeof risk?.cagrPercentage === 'number' ? risk.cagrPercentage : null;
 
     const data = (portfolio as { data?: {
@@ -120,7 +124,8 @@ export function MobilePortfolio() {
             (a, b) => toTWD(b.totalValue || 0, b.currency || 'TWD') - toTWD(a.totalValue || 0, a.currency || 'TWD'),
         );
         return { holdings: sortedHoldings, totalValue, totalGain, totalGainPct, todayGain, todayGainPct, slices, count: holdings.length };
-    }, [data, t]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fxRates: toTWD reads them from its table
+    }, [data, t, fxRates]);
 
     if (isLoading && !data) {
         return (

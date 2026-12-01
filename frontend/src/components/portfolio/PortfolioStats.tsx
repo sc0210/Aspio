@@ -15,6 +15,7 @@ import { cn } from '@/utils/cn';
 import { direction, type Direction } from '@/components/dashboard/direction';
 import { areRatesLive, formatCurrency, getUnconvertedCurrencies } from '@/utils/formatters';
 import { lastSessionWeekday } from '@/utils/marketStatus';
+import { useExchangeRates } from '@/hooks/useExchangeRates';
 import type { PortfolioHolding } from '@/shared/types';
 import { useSidebar } from '@/contexts/SidebarContext';
 
@@ -104,6 +105,10 @@ function Tooltip({ content, children }: { content: string; children: React.React
  * which `toTWD` passes through unconverted — a pound counted as a dollar.
  */
 function useConversionNote(t: (key: string, opts?: Record<string, unknown>) => string): string | null {
+  // The query, not only areRatesLive(): the loader copies the rates into
+  // toTWD's table in an effect after this render, so the table alone left the
+  // note up once they had arrived (see fxInUse).
+  const { data: rates } = useExchangeRates('TWD', { enabled: false });
   const unconverted = getUnconvertedCurrencies();
   if (unconverted.length > 0) {
     return t('portfolio:stats.unconvertedCurrencies', {
@@ -111,7 +116,7 @@ function useConversionNote(t: (key: string, opts?: Record<string, unknown>) => s
       defaultValue: 'Excludes live rates for {{currencies}}',
     });
   }
-  if (!areRatesLive()) {
+  if (!rates?.rates && !areRatesLive()) {
     return t('portfolio:stats.ratesNotLive', {
       defaultValue: 'Using approximate exchange rates',
     });

@@ -59,6 +59,18 @@ if not hasattr(SQLiteTypeCompiler, "visit_JSONB"):
 
 
 @pytest.fixture(autouse=True)
+def _clear_historical_price_cache():
+    """Every test gets a fresh in-memory database, but the historical price cache
+    is process-global: a TWD=X series one test seeded answered the next test's
+    lookup, so a lot there was costed at a rate its own database never held."""
+    from app.modules.portfolio.historical_price_repository import _hist_cache
+
+    _hist_cache.clear()
+    yield
+    _hist_cache.clear()
+
+
+@pytest.fixture(autouse=True)
 def _disable_auth_rate_limit():
     """Disable the in-route auth throttle (``rate_limit_check``) for every test.
 

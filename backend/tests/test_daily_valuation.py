@@ -219,3 +219,53 @@ async def test_wallet_trend_matches_the_calendar_on_every_past_day(async_session
     # Past days at the day's stored rate (32), not today's live one (30).
     assert by_day[_prior_weekday(close_day).isoformat()] == pytest.approx(2 * 40 * 32)
     assert by_day[close_day.isoformat()] == pytest.approx(2 * 55 * 32)
+
+
+# ── Cost converts at the purchase day's rate everywhere ──────────────────────
+#
+# The portfolio page's total-gain card re-priced USD cost at today's rate while
+# the trend chart costed each lot at its purchase day's, so on 2026-12-01 the
+# card's gain read about a tenth below the chart's: the gap was the currency
+# gain since purchase, which the card dropped.
+
+PURCHASE_RATE = Decimal("31")
+
+
+@pytest_asyncio.fixture
+async def us_portfolio_with_purchase_rate(async_session, us_portfolio):
+    close_day = us_portfolio
+    bought = close_day - timedelta(days=60)
+    async_session.add(HistoricalPrice(symbol="TWD=X", market="FX", date=bought, close=PURCHASE_RATE,
+                                      source="t", currency="TWD"))
+    await async_session.commit()
+    return close_day
+
+
+@pytest.mark.asyncio
+@pytest.mark.api
+async def test_portfolio_card_costs_lots_at_the_rate_they_were_bought_at(
+    authenticated_client, us_portfolio_with_purchase_rate
+):
+    r = authenticated_client.get("/api/v1/portfolio/")
+    assert r.status_code == 200, r.text
+    card = r.json()
+    card = card.get("data", card)
+    # Value at today's live rate, cost at the purchase day's stored close.
+    assert float(card["totalValue"]) == pytest.approx(2 * 55 * 30)
+    assert float(card["totalCost"]) == pytest.approx(80 * 31)
+    assert float(card["totalGainLoss"]) == pytest.approx(2 * 55 * 30 - 80 * 31)
+
+    chart = authenticated_client.get("/api/v1/portfolio/daily-performance", params={"days": 10})
+    assert chart.status_code == 200, chart.text
+    assert chart.json()["data"][-1]["costBasis"] == pytest.approx(float(card["totalCost"]))
+
+
+@pytest.mark.asyncio
+@pytest.mark.database
+async def test_dashboard_portfolio_gain_costs_lots_at_the_purchase_rate(
+    async_session, test_user, us_portfolio_with_purchase_rate
+):
+    from app.modules.dashboard.services import DashboardService
+
+    summary = await DashboardService(async_session)._get_portfolio_summary(str(test_user.id))
+    assert float(summary["total_gain_loss"]) == pytest.approx(2 * 55 * 30 - 80 * 31)

@@ -21,6 +21,11 @@ jest.mock('@/contexts/SidebarContext', () => ({
     useSidebar: () => ({ sidebarCollapsed: false }),
 }));
 
+// The conversion note subscribes to the rates query; none have arrived here.
+jest.mock('@/hooks/useExchangeRates', () => ({
+    useExchangeRates: () => ({ data: undefined }),
+}));
+
 const i18n = i18next.createInstance();
 i18n.use(initReactI18next).init({
     lng: 'en',

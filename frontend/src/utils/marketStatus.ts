@@ -49,18 +49,26 @@ export interface FxInUse {
   live: boolean;
 }
 
-/** The rates the page's TWD figures are using, and whether each is live. */
-export function fxInUse(holdings: PortfolioHolding[]): FxInUse[] {
+/**
+ * The rates the page's TWD figures are using, and whether each is live.
+ *
+ * `fetched` is the rates query's data. Pass it: toTWD's shared table only takes
+ * those rates in ExchangeRatesLoader's effect, after the render they arrive in,
+ * so a caller reading the table alone kept showing the bootstrap 31.50 marked
+ * "estimate" beside totals the server had converted at the real rate.
+ */
+export function fxInUse(holdings: PortfolioHolding[], fetched?: Record<string, number>): FxInUse[] {
   const unconverted = new Set(getUnconvertedCurrencies());
   const live = areRatesLive();
   const currencies = [...new Set(holdings.map((h) => (h.currency || 'TWD').toUpperCase()))]
     .filter((c) => c !== 'TWD')
     .sort();
-  return currencies.map((currency) => ({
-    currency,
-    rate: toTWD(1, currency),
-    live: live && !unconverted.has(currency),
-  }));
+  return currencies.map((currency) => {
+    const rate = fetched?.[currency] ?? (currency === 'USDT' ? fetched?.USD : undefined);
+    return rate && rate > 0
+      ? { currency, rate, live: true }
+      : { currency, rate: toTWD(1, currency), live: live && !unconverted.has(currency) };
+  });
 }
 
 /**
