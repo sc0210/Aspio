@@ -191,10 +191,15 @@ describe('owedByBill', () => {
   it('clears every bill once the balance is square, and lists only accepted bills that owe something', () => {
     const proposed = split({ status: 'proposed' });
     const nothingOwed = split({ my_share: 1000, partner_share: 0 });
-    const owed = owedByBill([dec, nov, oct, proposed, nothingOwed], []);
+    // Square: the partner is listed with no balance in that currency.
+    const owed = owedByBill([dec, nov, oct, proposed, nothingOwed], [{ connection_id: 'c1', partner_name: 'Bob', balances: [] }]);
     expect([...owed.values()]).toEqual([0, 0, 0]);
     expect(owed.has(proposed.id)).toBe(false);
     expect(owed.has(nothingOwed.id)).toBe(false);
+  });
+
+  it('says nothing about a partner the balances leave out, rather than "paid back"', () => {
+    expect(owedByBill([dec, nov, oct], []).size).toBe(0);
   });
 
   it('counts bills the other way as paid off, and keeps partners and currencies apart', () => {
