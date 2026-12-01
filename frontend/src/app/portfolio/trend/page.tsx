@@ -49,7 +49,7 @@ import { useTranslation } from 'react-i18next';
 import { formatAssetTypeLabel } from '@/utils/holdingLabels';
 import { dailyPerformanceKey, DAILY_PERFORMANCE_DAYS_MAX } from '@/lib/queryKeys';
 import { usePortfolioSnapshot } from '@/hooks/portfolio/usePortfolioSnapshot';
-import { allTimeReturnPercent, filterTrendByPreset, type TrendPreset } from '@/lib/portfolio/trendRange';
+import { allTimeReturnPercent, bestAndWorstDay, filterTrendByPreset, type TrendPreset } from '@/lib/portfolio/trendRange';
 import { csvCell } from '@/utils/csvCell';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -658,7 +658,7 @@ export default function TrendPage() {
     const { isDemo, isAuthenticated, user } = useAppMode();
     const { isValueVisible, toggleValueVisibility } = usePrivacy();
     const queryClient = useQueryClient();
-    const { t } = useTranslation(['portfolio']);
+    const { t, i18n } = useTranslation(['portfolio']);
     const searchParams = useSearchParams();
 
     const [preset, setPreset] = useState<DateRangePreset>(365);
@@ -969,8 +969,11 @@ export default function TrendPage() {
         if (filteredTrend.length < 2) return null;
         const first = filteredTrend[0];
         const last = filteredTrend[filteredTrend.length - 1];
-        const startDate = new Date(first.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-        const endDate = new Date(last.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        // Points are 'YYYY-MM-DD' (UTC midnight), so format them in UTC and in the app's language.
+        const fmt = (day: string, opts: Intl.DateTimeFormatOptions) =>
+            new Date(day).toLocaleDateString(i18n.language, { ...opts, timeZone: 'UTC' });
+        const startDate = fmt(first.date, { month: 'short', day: 'numeric', year: 'numeric' });
+        const endDate = fmt(last.date, { month: 'short', day: 'numeric', year: 'numeric' });
 
         const startValue = first.value;
         const endValue = last.value;
@@ -1002,8 +1005,13 @@ export default function TrendPage() {
         const base = startValue + capitalAdded / 2;
         const changePct = base > 1 ? (gain / base) * 100 : null;
 
-        return { startDate, endDate, startValue, endValue, capitalAdded, gain, changePct };
-    }, [filteredTrend]);
+        const { best, worst } = bestAndWorstDay(filteredTrend);
+        const asDay = (p: typeof best) => p && { change: p.change, date: fmt(p.date, { month: 'short', day: 'numeric' }) };
+        const bestDay = asDay(best);
+        const worstDay = asDay(worst);
+
+        return { startDate, endDate, startValue, endValue, capitalAdded, gain, changePct, bestDay, worstDay };
+    }, [filteredTrend, i18n.language]);
 
     const currency = portfolioData?.currency || 'TWD';
     // Color/sign reflect investment performance (gain), not raw value movement.
@@ -1163,7 +1171,7 @@ export default function TrendPage() {
 
                 {/* ── Period summary strip ── */}
                 {periodStats && (
-                    <div className="flex-shrink-0 flex items-center gap-x-4 gap-y-1 px-3 sm:px-6 py-2 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 text-xs flex-wrap sm:flex-nowrap sm:overflow-x-auto scrollbar-hide">
+                    <div className="flex-shrink-0 flex items-center gap-x-4 gap-y-1 px-3 sm:px-6 py-2 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 text-xs flex-wrap">
                         <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap flex-shrink-0">
                             <span className="font-semibold text-gray-700 dark:text-gray-300">{periodStats.startDate}</span>
                             {' → '}
@@ -1219,6 +1227,25 @@ export default function TrendPage() {
                                 ? '—'
                                 : `${periodStats.changePct >= 0 ? '+' : ''}${periodStats.changePct.toFixed(2)}%`}
                         </span>
+                        {([
+                            ['best', periodStats.bestDay, t('trend.stripBestDay', 'Best day')],
+                            ['worst', periodStats.worstDay, t('trend.stripWorstDay', 'Worst day')],
+                        ] as const).map(([key, day, label]) => day && (
+                            <span key={key} className="text-gray-500 dark:text-gray-400 whitespace-nowrap flex-shrink-0 hidden sm:inline">
+                                {label}:&nbsp;
+                                <span
+                                    className={cn(
+                                        'font-semibold tabular-nums',
+                                        !isValueVisible
+                                            ? 'text-gray-900 dark:text-white'
+                                            : key === 'best' ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400',
+                                    )}
+                                >
+                                    {isValueVisible ? `${key === 'best' ? '+' : ''}${formatMoney(day.change, currency)}` : '•••'}
+                                </span>
+                                {' '}({day.date})
+                            </span>
+                        ))}
                         <button
                             onClick={toggleValueVisibility}
                             className="ml-auto text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-xs font-medium transition-colors flex-shrink-0 whitespace-nowrap"
