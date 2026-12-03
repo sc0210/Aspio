@@ -156,9 +156,9 @@ export function ReadinessScorecard({ seed, cashNeededAtPurchase, monthlyHousingC
                 >
                     <h3 className="min-w-0 text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
                         <ShieldCheckIcon className="w-4 h-4 shrink-0 text-prosperity-700 dark:text-prosperity-500" />
-                        <span className="truncate">{t('housing.ready.title', 'Am I ready to buy?')}</span>
+                        <span className="min-w-0 truncate shrink-[0.1]">{t('housing.ready.title', 'Am I ready to buy?')}</span>
                         {housePrice != null && housePrice > 0 && (
-                            <span className="shrink-0 font-normal text-gray-500 dark:text-gray-400">
+                            <span className="min-w-0 truncate font-normal text-gray-500 dark:text-gray-400">
                                 · {t('housing.ready.scoringPrice', 'for a {{price}} home', {
                                     price: isValueVisible ? formatTWDCompact(housePrice) : '•••',
                                 })}

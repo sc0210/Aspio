@@ -82,7 +82,7 @@ export function AddLoanModal({ onClose }: Props) {
         </div>
 
         {/* Lender + type */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 items-end">
           <div>
             <label htmlFor="add-lender" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t('addModal.lender')}</label>
             <input
@@ -111,7 +111,7 @@ export function AddLoanModal({ onClose }: Props) {
         </div>
 
         {/* Principal + balance */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 items-end">
           <div>
             <label htmlFor="add-principal" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t('addModal.principalAmount')}</label>
             <input
@@ -146,7 +146,7 @@ export function AddLoanModal({ onClose }: Props) {
         </div>
 
         {/* Rate + min payment */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 items-end">
           <div>
             <label htmlFor="add-rate" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t('addModal.interestRate')}</label>
             <input
@@ -181,8 +181,9 @@ export function AddLoanModal({ onClose }: Props) {
           </div>
         </div>
 
-        {/* Due day + term + start date */}
-        <div className="grid grid-cols-3 gap-3">
+        {/* Due day + term + start date. A date cannot fit a third of a phone's width,
+            so on phones it takes its own row. */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
           <div>
             <label htmlFor="add-dueday" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t('addModal.dueDay')}</label>
             <input
@@ -213,7 +214,7 @@ export function AddLoanModal({ onClose }: Props) {
               className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white px-3 py-2 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:border-transparent outline-none"
             />
           </div>
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label htmlFor="add-startdate" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t('addModal.startDate')}</label>
             <input
               id="add-startdate"

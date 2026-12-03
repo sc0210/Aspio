@@ -363,8 +363,8 @@ function SavingsGroups() {
     }>
       <div className="space-y-6">
         {/* Mobile header — desktop title is in top bar */}
-        <div className="md:hidden flex items-center justify-between">
-          <h1 className="text-base font-bold text-gray-900 dark:text-white">
+        <div className="md:hidden flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-base font-bold text-gray-900 dark:text-white whitespace-nowrap">
             {t('savings.title', 'Savings Groups')}
           </h1>
           <div className="flex gap-2">

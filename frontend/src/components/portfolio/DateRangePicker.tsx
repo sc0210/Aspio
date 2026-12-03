@@ -198,7 +198,7 @@ export const DateRangePicker = ({
                             <h3 className="text-sm font-bold text-gray-900 dark:text-white">Select Date Range</h3>
                             <button
                                 onClick={() => close(true)}
-                                className="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                                className="-my-2.5 -mr-3 flex min-h-[44px] min-w-[44px] items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                                 aria-label="Close"
                             >
                                 <XMarkIcon className="w-4 h-4" />

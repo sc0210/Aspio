@@ -307,7 +307,7 @@ export default function EditHoldingPage() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-4xl mx-auto sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center min-h-[400px]">
             <LoadingSpinner size="lg" />
           </div>
@@ -319,7 +319,7 @@ export default function EditHoldingPage() {
   if (!holding) {
     return (
       <DashboardLayout>
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-4xl mx-auto sm:px-6 lg:px-8 py-8">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Holding not found</h2>
             <p className="text-gray-600 dark:text-gray-400 mb-4">The holding you&apos;re looking for doesn&apos;t exist.</p>
@@ -334,7 +334,7 @@ export default function EditHoldingPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-4xl mx-auto sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex items-center mb-8">
           <Link
@@ -351,7 +351,7 @@ export default function EditHoldingPage() {
             <div className="p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg mr-4">
               <PencilIcon className="w-6 h-6 text-primary-700 dark:text-primary-400" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3">
                 <h1 className="md:hidden text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Edit Holding</h1>
                 {/* Mode Indicator */}
@@ -359,9 +359,13 @@ export default function EditHoldingPage() {
                   {getModeIndicator().text}
                 </span>
               </div>
-              <p className="text-gray-600 dark:text-gray-400">
-                {getModeMessage('general')}
+              <p className="text-gray-600 dark:text-gray-400 truncate">
+                {holding.symbol}
+                {holding.name && holding.name !== holding.symbol && ` · ${holding.name}`}
               </p>
+              {isDemo && (
+                <p className="text-sm text-gray-500 dark:text-gray-400">{getModeMessage('general')}</p>
+              )}
             </div>
           </div>
 
@@ -380,8 +384,8 @@ export default function EditHoldingPage() {
               <div>
                 <span className="text-gray-600 dark:text-gray-400">Gain/Loss:</span>
                 <div className={`font-medium ${holding.gainLoss >= 0 ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400'}`}>
-                  {holding.gainLoss >= 0 ? '+' : ''}{holding.currency} {holding.gainLoss?.toLocaleString()}
-                  ({holding.gainLossPercentage?.toFixed(2)}%)
+                  {holding.gainLoss >= 0 ? '+' : ''}{holding.currency} {holding.gainLoss?.toLocaleString()}{' '}
+                  <span className="whitespace-nowrap">({holding.gainLossPercentage?.toFixed(2)}%)</span>
                 </div>
               </div>
               <div>

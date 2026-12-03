@@ -450,7 +450,7 @@ export default function AssetDetailPage() {
                 onTouchStart={touchStartX}
                 onTouchEnd={touchEndNav}
             >
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+                <div className="max-w-5xl mx-auto sm:px-6 lg:px-8 py-6 space-y-6">
 
                     {/* ── Back + sibling navigation ────────────────────────── */}
                     <div className="flex items-center justify-between">
@@ -546,7 +546,7 @@ export default function AssetDetailPage() {
                                         onClick={() => setPeriod(opt.value)}
                                         aria-pressed={period === opt.value}
                                         className={cn(
-                                            'flex-1 sm:flex-none px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60',
+                                            'flex-1 sm:flex-none px-1.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60',
                                             period === opt.value
                                                 ? 'bg-primary-700 text-white shadow-sm'
                                                 : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700'
