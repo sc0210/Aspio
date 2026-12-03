@@ -265,7 +265,8 @@ export function validateCashFields(formData: CashFormData, t: T): Record<string,
 
 // The amount input sits beside the currency picker, so on a 360px phone it is
 // about 134px wide: at text-4xl that holds six characters, and "2800.00" was cut
-// off. Step the size down as the typed amount grows (tabular digits, ~0.6em each).
+// off. Below sm, step the size down as the typed amount grows (tabular digits,
+// ~0.6em each). Returns unprefixed sizes only; the caller keeps sm:text-4xl.
 export function amountTextSize(amount: string | number | undefined): string {
   const len = String(amount ?? '').length;
   if (len <= 6) return 'text-4xl';
@@ -631,7 +632,10 @@ export function CashFields({ idPrefix: p, formData, errors, onChange, onTagsChan
                 className={cn(
                   ENTRY_INPUT,
                   'min-h-14 py-1 font-bold tracking-tight tabular-nums placeholder-gray-300 dark:placeholder-gray-600',
+                  // Phones step down with length; from sm the field is wide enough for the
+                  // fixed size, and sm:text-4xl must stay to override ENTRY_INPUT's sm:text-sm.
                   amountTextSize(formData.amount),
+                  'sm:text-4xl',
                   errors.amount && cn(ENTRY_INPUT_INVALID, 'text-error-700 dark:text-error-400')
                 )}
                 autoFocus={autoFocusAmount}
