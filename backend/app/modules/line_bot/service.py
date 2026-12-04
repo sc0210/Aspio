@@ -2628,6 +2628,10 @@ async def handle_txn_command(
         db, _TXN_PICKER_CATEGORIES.get(category_name, category_name), CategoryType.EXPENSE
     )
     if category is None:
+        if category_name != "other":
+            # Not a category, so it was the description's first word ("/txn 150 coffee
+            # shop"): keep it, as typed, for both the guess and the saved description.
+            description = text.strip().split(None, 2)[2]
         category = await _resolve_quick_category(db, link.user_id, description, is_income=False)
     if category is None:
         await _reply(reply_token, "Could not find a transaction category. Please set up categories in the Aspiro app first.")

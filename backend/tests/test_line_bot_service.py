@@ -764,13 +764,16 @@ class TestHandleTxnCommand:
         assert txn.amount == Decimal("150")
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("text, expected", [
-        ("/txn 150 food coffee", "Dining"),          # the picker's key, not the seeded name
-        ("/txn 300 transport taxi home", "Transportation"),
-        ("/txn 80 stuff misc thing", "Others"),      # no such category: never income "Others"
-        ("/txn 60 lunch", "Dining"),                 # no category word: guessed from the text
+    @pytest.mark.parametrize("text, expected, description", [
+        ("/txn 150 food coffee", "Dining", "coffee"),          # the picker's key, not the seeded name
+        ("/txn 300 transport taxi home", "Transportation", "taxi home"),
+        ("/txn 80 stuff misc thing", "Others", "stuff misc thing"),  # never income "Others"
+        ("/txn 60 lunch", "Dining", "lunch"),                  # no category word: guessed from the text
+        ("/txn 90 Coffee shop", "Dining", "Coffee shop"),      # first word kept, as typed
     ])
-    async def test_files_the_expense_under_an_expense_category(self, async_session, link, text, expected):
+    async def test_files_the_expense_under_an_expense_category(
+        self, async_session, link, text, expected, description
+    ):
         # Income "Others" first, as in the real table, where an unordered match returned it.
         for name, cat_type in [("Others", CategoryType.INCOME), ("Others", CategoryType.EXPENSE),
                                ("Dining", CategoryType.EXPENSE), ("Transportation", CategoryType.EXPENSE)]:
@@ -787,6 +790,7 @@ class TestHandleTxnCommand:
         txn = (await async_session.execute(select(Transaction))).scalar_one()
         cat = await async_session.get(TransactionCategory, txn.category_id)
         assert (cat.name, cat.type) == (expected, CategoryType.EXPENSE)
+        assert txn.description == description
 
     @pytest.mark.asyncio
     async def test_not_linked_sends_not_linked_flex(self, async_session):
