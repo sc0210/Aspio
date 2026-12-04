@@ -96,13 +96,13 @@ export function MobileGoals() {
         <>
             <button type="button" onClick={() => setEditGoal(g)}
                 aria-label={t('goals:card.aria.edit', { title: g.title })}
-                className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                className="min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
                 {t('goals:edit', 'Edit Goal')}
             </button>
             {g.id !== retirementId && (
                 <button type="button" onClick={() => setDeleteGoal(g)}
                     aria-label={t('goals:card.aria.delete', { title: g.title })}
-                    className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-error-700 dark:text-error-400 hover:bg-error-50 dark:hover:bg-error-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error-400">
+                    className="min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap text-error-700 dark:text-error-400 hover:bg-error-50 dark:hover:bg-error-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error-400">
                     {t('goals:delete', 'Delete Goal')}
                 </button>
             )}
@@ -114,12 +114,12 @@ export function MobileGoals() {
             type="button"
             onClick={() => setMoneyGoal(g)}
             aria-label={t('goals:reserve.mobileButtonFor', { title: g.title })}
-            className="inline-flex min-h-11 items-center rounded-lg border border-primary-200 dark:border-primary-800 px-3 text-sm font-semibold text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border border-primary-200 dark:border-primary-800 px-3 text-sm font-semibold text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         >
             {t('goals:reserve.mobileButton')}
         </button>
     ) : g.tracksEmergency ? (
-        <p className="text-xs text-gray-500 dark:text-gray-400">{t('goals:reserve.tracksEmergency')}</p>
+        <p className="basis-full text-xs text-gray-500 dark:text-gray-400">{t('goals:reserve.tracksEmergency')}</p>
     ) : null;
 
     const model = useMemo(() => {
@@ -252,7 +252,7 @@ export function MobileGoals() {
                                                     {t('goals:invest.horizonShort')}
                                                 </p>
                                             )}
-                                            <div className="mt-3 flex items-center justify-end gap-1">{goalActions(g)}</div>
+                                            <div className="mt-3 flex flex-wrap items-center justify-end gap-1">{goalActions(g)}</div>
                                         </Card>
                                     );
                                 })}

@@ -1094,8 +1094,8 @@ export default function TrendPage() {
                         </div>
                     </div>
 
-                    {/* Row 2: Period selector — scrollable on mobile */}
-                    <div className="flex items-center gap-2 px-3 sm:px-6 pb-2.5 overflow-x-auto scrollbar-hide">
+                    {/* Row 2: Period selector — wraps on mobile so no preset is cut off */}
+                    <div className="flex flex-wrap items-center gap-2 px-3 sm:px-6 pb-2.5">
                         {/* Standard presets */}
                         <div className="flex bg-gray-100 dark:bg-gray-800 rounded-xl p-1 gap-0.5 border border-gray-200 dark:border-gray-700 flex-shrink-0">
                             {([7, 30, 90, 365] as const).map((d) => (

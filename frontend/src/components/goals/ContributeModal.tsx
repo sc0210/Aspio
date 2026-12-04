@@ -121,10 +121,10 @@ export function ContributeModal({
 
           {/* Current Status */}
           <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 mb-6 space-y-2">
-              <div className="flex justify-between items-baseline">
-                  <span className="text-sm text-gray-600 dark:text-gray-400">{t('goals:reserve.current')}</span>
-                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                      {money(currentAmount)} <span className="text-sm font-normal text-gray-500">/ {money(targetAmount)}</span>
+              <div className="flex justify-between items-baseline gap-3">
+                  <span className="shrink-0 text-sm text-gray-600 dark:text-gray-400">{t('goals:reserve.current')}</span>
+                  <span className="text-right text-lg font-semibold text-gray-900 dark:text-white">
+                      {money(currentAmount)} <span className="whitespace-nowrap text-sm font-normal text-gray-500">/ {money(targetAmount)}</span>
                   </span>
               </div>
               <div className="flex justify-between items-baseline">
