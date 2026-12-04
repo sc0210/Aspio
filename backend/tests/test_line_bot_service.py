@@ -27,6 +27,7 @@ from app.modules.line_bot.models import (
 from app.modules.line_bot.repositories import LineAccountRepository
 from app.modules.line_bot.schemas import GroupBalanceResponse, LineEvent
 from app.modules.transactions.models import (
+    CategoryType,
     Transaction,
     TransactionCategory,
     TransactionType,
@@ -742,7 +743,7 @@ class TestHandleTxnCommand:
     @pytest.mark.asyncio
     async def test_sets_transaction_date(self, async_session, link):
         cat = TransactionCategory(
-            id=uuid.uuid4(), name="food", name_en="food",
+            id=uuid.uuid4(), name="Dining", name_en="Dining",
             type=TransactionType.EXPENSE, color="#fff", icon="🍔",
             description="food", keywords=["food"],
             is_default=True, is_active=True, is_system=True,
@@ -761,6 +762,35 @@ class TestHandleTxnCommand:
         assert txn is not None
         assert txn.transaction_date == business_today()
         assert txn.amount == Decimal("150")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("text, expected, description", [
+        ("/txn 150 food coffee", "Dining", "coffee"),          # the picker's key, not the seeded name
+        ("/txn 300 transport taxi home", "Transportation", "taxi home"),
+        ("/txn 80 stuff misc thing", "Others", "stuff misc thing"),  # never income "Others"
+        ("/txn 60 lunch", "Dining", "lunch"),                  # no category word: guessed from the text
+        ("/txn 90 Coffee shop", "Dining", "Coffee shop"),      # first word kept, as typed
+    ])
+    async def test_files_the_expense_under_an_expense_category(
+        self, async_session, link, text, expected, description
+    ):
+        # Income "Others" first, as in the real table, where an unordered match returned it.
+        for name, cat_type in [("Others", CategoryType.INCOME), ("Others", CategoryType.EXPENSE),
+                               ("Dining", CategoryType.EXPENSE), ("Transportation", CategoryType.EXPENSE)]:
+            async_session.add(TransactionCategory(
+                id=uuid.uuid4(), name=name, name_en=name, type=cat_type, color="#fff", icon="x",
+                description=name, keywords=[], is_default=True, is_active=True, is_system=True,
+            ))
+        await async_session.flush()
+
+        with patch("app.modules.line_bot.service._reply_flex", new_callable=AsyncMock):
+            await svc.handle_txn_command(async_session, text, link.line_user_id, MOCK_REPLY_TOKEN)
+
+        from sqlalchemy import select
+        txn = (await async_session.execute(select(Transaction))).scalar_one()
+        cat = await async_session.get(TransactionCategory, txn.category_id)
+        assert (cat.name, cat.type) == (expected, CategoryType.EXPENSE)
+        assert txn.description == description
 
     @pytest.mark.asyncio
     async def test_not_linked_sends_not_linked_flex(self, async_session):

@@ -2584,6 +2584,10 @@ async def handle_summary_command(
     await _reply_flex(reply_token, f"{month_name} Group Summary", flex, GROUP_QR)
 
 
+# The guided picker's keys (and /txn's words) whose seeded category has another name.
+_TXN_PICKER_CATEGORIES = {"food": "Dining", "transport": "Transportation", "health": "Healthcare"}
+
+
 async def handle_txn_command(
     db: AsyncSession,
     text: str,
@@ -2617,31 +2621,18 @@ async def handle_txn_command(
 
     currency = await _get_user_currency(db, link.user_id)
 
-    # TODO(repo): these read/write the transactions module's tables
-    # (TransactionCategory / Transaction), not line_bot-owned entities. Left in
-    # service to avoid reaching across module boundaries; belongs in the
-    # transactions repository if consolidated later.
-    # Targeted lookup instead of loading the full categories table
-    cat_result = await db.execute(
-        select(TransactionCategory)
-        .where(TransactionCategory.name.ilike(category_name))
-        .limit(1)
+    # An expense category only: a bare name match also found inactive and income
+    # rows, and the unordered "%other%" fallback could file the expense under
+    # income "Others". Anything unnamed ("other", a typo) is guessed as quick log does.
+    category = await _find_category(
+        db, _TXN_PICKER_CATEGORIES.get(category_name, category_name), CategoryType.EXPENSE
     )
-    category = cat_result.scalar_one_or_none()
     if category is None:
-        fallback_result = await db.execute(
-            select(TransactionCategory)
-            .where(
-                TransactionCategory.name.ilike("%other%")
-                | TransactionCategory.name.ilike("%misc%")
-            )
-            .limit(1)
-        )
-        category = fallback_result.scalar_one_or_none()
-    if category is None:
-        # Last resort: pick any available category so category_id NOT NULL is satisfied
-        any_cat_result = await db.execute(select(TransactionCategory).limit(1))
-        category = any_cat_result.scalar_one_or_none()
+        if category_name != "other":
+            # Not a category, so it was the description's first word ("/txn 150 coffee
+            # shop"): keep it, as typed, for both the guess and the saved description.
+            description = text.strip().split(None, 2)[2]
+        category = await _resolve_quick_category(db, link.user_id, description, is_income=False)
     if category is None:
         await _reply(reply_token, "Could not find a transaction category. Please set up categories in the Aspiro app first.")
         return
