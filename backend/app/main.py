@@ -10,6 +10,7 @@ import asyncio
 import logging
 import os
 import sys
+import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
@@ -73,9 +74,10 @@ async def lifespan(app: FastAPI):
     upload_dir = Path(settings.UPLOAD_PATH)
     try:
         upload_dir.mkdir(parents=True, exist_ok=True)
-        probe = upload_dir / ".write-test"
-        probe.touch()
-        probe.unlink()
+        # A unique name: every --workers process probes at once, and a shared
+        # file name let one worker delete another's probe and log a false error.
+        with tempfile.NamedTemporaryFile(dir=upload_dir, prefix=".write-test-"):
+            pass
         logger.info(f"Uploads stored in {upload_dir.resolve()} (mount a volume here to persist)")
     except OSError as e:
         logger.error(f"Upload directory {upload_dir} is not writable, attachments will fail: {e}")
