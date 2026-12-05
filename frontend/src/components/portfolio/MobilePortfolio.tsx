@@ -210,8 +210,9 @@ export function MobilePortfolio() {
                             {arcs.map(({ s, start, end }) => (
                                 <path key={s.label} d={arc(start, end)} fill="none" stroke={s.color} strokeWidth="5" strokeLinecap="butt" />
                             ))}
-                            <text x="21" y="20.5" textAnchor="middle" className="fill-gray-900 dark:fill-white" style={{ fontSize: 5.5, fontWeight: 800 }}>{model.count}</text>
-                            <text x="21" y="25.5" textAnchor="middle" className="fill-gray-400" style={{ fontSize: 2.6, fontWeight: 600 }}>{t('portfolio:holdingsCountLabel', 'holdings')}</text>
+                            {/* Units are the 42-wide viewBox drawn at 88px (×2.1): 2.6 rendered the caption at ~5px. */}
+                            <text x="21" y="20" textAnchor="middle" className="fill-gray-900 dark:fill-white" style={{ fontSize: 6.5, fontWeight: 800 }}>{model.count}</text>
+                            <text x="21" y="26.5" textAnchor="middle" className="fill-gray-500 dark:fill-gray-400" style={{ fontSize: 4.4, fontWeight: 600 }}>{t('portfolio:holdingsCountLabel', 'holdings')}</text>
                         </svg>
                     </div>
 

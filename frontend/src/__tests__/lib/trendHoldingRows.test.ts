@@ -1,4 +1,4 @@
-import { buildTrendHoldingRows } from '@/lib/portfolio/trendHoldingRows';
+import { buildTrendHoldingRows, isRowGain } from '@/lib/portfolio/trendHoldingRows';
 import { __resetExchangeRates, setExchangeRates } from '@/utils/formatters';
 import type { Portfolio, PortfolioHolding } from '@/shared/types';
 
@@ -133,5 +133,20 @@ describe('buildTrendHoldingRows', () => {
   it('is empty without holdings or trend points', () => {
     expect(buildTrendHoldingRows(null, trend)).toEqual([]);
     expect(buildTrendHoldingRows(portfolio([lot({ totalValue: 1 })]), [])).toEqual([]);
+  });
+});
+
+describe('isRowGain', () => {
+  it('reads a loss on a holding bought mid-period, which has no %, as a loss', () => {
+    expect(isRowGain({ periodChange: -500, periodChangePct: null })).toBe(false);
+  });
+
+  it('follows the change when both are present', () => {
+    expect(isRowGain({ periodChange: 1_200, periodChangePct: 3.4 })).toBe(true);
+    expect(isRowGain({ periodChange: -1_200, periodChangePct: -3.4 })).toBe(false);
+  });
+
+  it('treats a row with neither as flat, not a loss', () => {
+    expect(isRowGain({ periodChange: null, periodChangePct: null })).toBe(true);
   });
 });

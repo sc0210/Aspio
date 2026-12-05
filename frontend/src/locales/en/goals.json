@@ -44,7 +44,212 @@
     "toBadge_other": "{{count}} days to {{target}}-day badge",
     "unlocked": "unlocked",
     "viewDetails": "View {{title}} details",
-    "viewDetailsLocked": "View {{title}} details (locked)"
+    "viewDetailsLocked": "View {{title}} details (locked)",
+    "toNextLevel": "{{xp}} XP to next level",
+    "rarity": {
+      "common": "Common",
+      "rare": "Rare",
+      "epic": "Epic",
+      "legendary": "Legendary"
+    },
+    "catalogue": {
+      "first_transaction": {
+        "title": "First Steps",
+        "description": "Record your first transaction",
+        "tips": [
+          "Add any expense or income to get started",
+          "Try categorizing your transaction for better tracking"
+        ]
+      },
+      "hundred_transactions": {
+        "title": "Transaction Master",
+        "description": "Record 100 transactions",
+        "tips": [
+          "Keep tracking your daily expenses",
+          "Don't forget to log both income and expenses",
+          "Use the LINE bot for quick transaction entry"
+        ]
+      },
+      "thousand_transactions": {
+        "title": "Ledger Legend",
+        "description": "Record 1,000 transactions",
+        "tips": [
+          "Consistency beats intensity — log a little every day"
+        ]
+      },
+      "first_goal": {
+        "title": "Goal Setter",
+        "description": "Create your first financial goal",
+        "tips": [
+          "Set a realistic short-term savings goal",
+          "Choose a specific target amount and date",
+          "Emergency fund goals are great for beginners"
+        ]
+      },
+      "goal_completed": {
+        "title": "Goal Achiever",
+        "description": "Complete your first financial goal",
+        "tips": [
+          "Break a large goal into milestones to keep momentum"
+        ]
+      },
+      "five_goals_completed": {
+        "title": "Goal Champion",
+        "description": "Complete 5 financial goals",
+        "tips": [
+          "Retire a finished goal and start the next one straight away"
+        ]
+      },
+      "first_savings_milestone": {
+        "title": "Milestone Maker",
+        "description": "Reach your first savings milestone",
+        "tips": [
+          "Add milestones to a goal so progress feels achievable"
+        ]
+      },
+      "emergency_fund_built": {
+        "title": "Safety Net",
+        "description": "Complete an emergency fund goal",
+        "tips": [
+          "Aim for 3–6 months of essential expenses",
+          "Keep it in the Emergency wallet so it stays separate"
+        ]
+      },
+      "investment_starter": {
+        "title": "Investor Onboard",
+        "description": "Add your first portfolio holding",
+        "tips": [
+          "Record an existing holding to see your real net worth"
+        ]
+      },
+      "diversified_portfolio": {
+        "title": "Well Diversified",
+        "description": "Hold 3 different asset types",
+        "tips": [
+          "Mixing stocks, ETFs and bonds spreads risk",
+          "Check the rebalancing page for allocation drift"
+        ]
+      },
+      "daily_login_streak_7": {
+        "title": "Weekly Warrior",
+        "description": "Log in for 7 consecutive days",
+        "tips": [
+          "Check your finances daily for better habits",
+          "Set a daily reminder to open the app",
+          "Even a quick check counts as a login"
+        ]
+      },
+      "daily_login_streak_30": {
+        "title": "Monthly Master",
+        "description": "Log in for 30 consecutive days",
+        "tips": [
+          "Missing a single day resets the streak — keep it short and daily"
+        ]
+      },
+      "daily_login_streak_100": {
+        "title": "Centurion",
+        "description": "Log in for 100 consecutive days",
+        "tips": [
+          "Three months of daily check-ins — habit, not effort"
+        ]
+      },
+      "expense_tracker": {
+        "title": "Diligent Tracker",
+        "description": "Record an expense on 30 different days",
+        "tips": [
+          "Log expenses as they happen so nothing gets missed"
+        ]
+      },
+      "early_adopter": {
+        "title": "Rising Star",
+        "description": "Reach level 5",
+        "tips": [
+          "Every login, transaction and goal earns XP"
+        ]
+      },
+      "qr_payment_master": {
+        "title": "QR Payment Pro",
+        "description": "Use QR payments 10 times",
+        "tips": [
+          "Use QR payments for small purchases",
+          "Look for QR payment options at local merchants",
+          "Set the payment method when you log the expense"
+        ]
+      },
+      "digital_wallet_user": {
+        "title": "Cashless Native",
+        "description": "Pay with an e-wallet 5 times",
+        "tips": [
+          "Tag e-wallet spending so it counts towards this badge"
+        ]
+      },
+      "local_investment_explorer": {
+        "title": "Local Explorer",
+        "description": "Hold a regional asset (CPF, gold savings or a regional fund)",
+        "tips": [
+          "Regional instruments often carry different tax treatment"
+        ]
+      },
+      "multi_currency_tracker": {
+        "title": "Global Tracker",
+        "description": "Track expenses in 3 different currencies",
+        "tips": [
+          "Track expenses when traveling",
+          "Add transactions in their original currency"
+        ]
+      },
+      "referral_champion": {
+        "title": "Referral Champion",
+        "description": "Invite 3 friends to Aspiro",
+        "tips": [
+          "Share your referral code from the settings page"
+        ]
+      },
+      "family_saver": {
+        "title": "Family Saver",
+        "description": "Save towards a family goal"
+      },
+      "lunar_new_year_saver": {
+        "title": "Lunar New Year Saver",
+        "description": "Save towards a Lunar New Year goal"
+      },
+      "community_helper": {
+        "title": "Community Helper",
+        "description": "Help others in the Aspiro community"
+      },
+      "financial_literacy": {
+        "title": "Financial Literacy",
+        "description": "Complete the financial literacy basics"
+      },
+      "risk_assessment_complete": {
+        "title": "Know Your Risk",
+        "description": "Complete a risk assessment"
+      },
+      "investment_course_complete": {
+        "title": "Course Graduate",
+        "description": "Complete an investing course"
+      }
+    },
+    "detail": {
+      "earned": "Earned",
+      "earnedOn": "Earned on {{date}}",
+      "progress": "Progress",
+      "progressAria": "{{title}} progress",
+      "xpReward": "XP reward",
+      "category": "Category",
+      "howToEarn": "How to earn it"
+    },
+    "categories": {
+      "education": "Education",
+      "engagement": "Engagement",
+      "financial": "Financial",
+      "general": "General",
+      "investing": "Investing",
+      "planning": "Planning",
+      "regional": "Regional",
+      "savings": "Savings",
+      "social": "Social"
+    }
   },
   "card": {
     "aria": {

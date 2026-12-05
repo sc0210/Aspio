@@ -38,7 +38,7 @@ const PortfolioCalendarHeatmap = dynamic(
 );
 import { DateRangePicker, DateRange } from '@/components/portfolio/DateRangePicker';
 import { portfolioService } from '@/services/portfolioService';
-import { buildTrendHoldingRows, type HoldingRow } from '@/lib/portfolio/trendHoldingRows';
+import { buildTrendHoldingRows, isRowGain, type HoldingRow } from '@/lib/portfolio/trendHoldingRows';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { useAppMode } from '@/hooks/useAppMode';
@@ -85,7 +85,7 @@ const PRESET_LABELS: Record<string | number, string> = {
 
 function ChartSkeleton() {
     return (
-        <div className="h-full flex flex-col gap-4 px-2 pt-2 pb-4 animate-pulse">
+        <div className="h-full flex-1 flex flex-col gap-4 px-2 pt-2 pb-4 animate-pulse">
             {/* Stats row */}
             <div className="grid grid-cols-4 gap-3">
                 {[80, 72, 96, 64].map((w, i) => (
@@ -349,12 +349,94 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                     </div>
                 </div>
                 <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
-                    {totalFiltered} holding{totalFiltered !== 1 ? 's' : ''}
+                    {t('portfolio:trend.table.holdings', { count: totalFiltered })}
                 </span>
             </div>
 
-            {/* Scrollable table */}
-            <div className="relative flex-shrink-0 pb-6">
+            {/* Phones: one card per holding. The 720px table showed Symbol, Name and Qty
+                and hid the value, change and weight off to the right. */}
+            <ul className="sm:hidden divide-y divide-gray-100 dark:divide-gray-700/50">
+                {filtered.investments.map((row) => {
+                    const isPositive = isRowGain(row);
+                    const hasData = row.periodChange !== null || row.periodChangePct !== null;
+                    const tone = isPositive ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400';
+                    return (
+                        <li key={row.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-sm font-mono font-bold text-gray-900 dark:text-gray-100">{row.symbol}</span>
+                                    <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-100/80 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">
+                                        {formatAssetTypeLabel(row.type, t)}
+                                    </span>
+                                    {row.lotCount > 1 && (
+                                        <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
+                                            {t('portfolio:trend.table.lots', { count: row.lotCount })}
+                                        </span>
+                                    )}
+                                    {row.isPartialPeriod && (
+                                        <span
+                                            title={t('portfolio:trend.table.partialTitle')}
+                                            className="text-xs font-medium px-1.5 py-0.5 rounded bg-violet-100/80 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400"
+                                        >
+                                            {t('portfolio:trend.table.partial')}
+                                        </span>
+                                    )}
+                                </div>
+                                <p className="mt-0.5 truncate text-xs text-gray-600 dark:text-gray-400">
+                                    {row.name}
+                                    {row.emergency && ` · ${t('portfolio:walletTypes.emergency')}`}
+                                </p>
+                                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 tabular-nums">
+                                    {t('portfolio:trend.table.qty')} {row.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })}
+                                    {' · '}
+                                    {t('portfolio:trend.table.weight')} {row.weight.toFixed(1)}%
+                                </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                                <p className="text-sm font-semibold text-gray-900 dark:text-white tabular-nums">
+                                    {isValueVisible ? formatMoney(row.endValue ?? row.currentValue, currency) : '•••'}
+                                </p>
+                                {hasData ? (
+                                    <p className={cn('mt-0.5 text-xs font-semibold tabular-nums', tone)}>
+                                        {(() => {
+                                            const sign = isPositive ? '+' : '';
+                                            const money = row.periodChange === null
+                                                ? null
+                                                : isValueVisible ? `${sign}${formatMoney(row.periodChange, currency)}` : '•••';
+                                            const pct = row.periodChangePct === null ? null : `${sign}${row.periodChangePct.toFixed(2)}%`;
+                                            return money && pct ? `${money} (${pct})` : (money ?? pct);
+                                        })()}
+                                    </p>
+                                ) : (
+                                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">—</p>
+                                )}
+                            </div>
+                        </li>
+                    );
+                })}
+                {filtered.cash.map((row) => (
+                    <li key={row.id} className="flex items-start justify-between gap-3 bg-gray-50/30 dark:bg-gray-800/20 px-4 py-3">
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-sm font-mono font-bold text-gray-600 dark:text-gray-400">{row.symbol}</span>
+                                <span className="text-xs uppercase font-semibold px-1.5 py-0.5 rounded bg-gray-200/80 dark:bg-gray-700/60 text-gray-500 dark:text-gray-400">
+                                    {t('portfolio:trend.table.cash')}
+                                </span>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-gray-600 dark:text-gray-400">{row.name}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 tabular-nums">
+                                {isValueVisible ? formatMoney(row.currentValue, currency) : '•••'}
+                            </p>
+                            <p className="mt-0.5 text-xs italic text-gray-500 dark:text-gray-400">{t('portfolio:trend.table.noMarketPnl')}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+
+            {/* Scrollable table (tablet and up) */}
+            <div className="relative hidden flex-shrink-0 pb-6 sm:block">
                 {/* Right-edge fade while more columns are hidden: the table scrolled sideways
                     and nothing said so (Weight read "WEIGH" at 1440px). Symbol stays pinned. */}
                 {moreToTheRight && (
@@ -364,20 +446,20 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                 <table className="w-full min-w-[720px] text-sm border-collapse [&_td]:whitespace-nowrap">
                     <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400">
                         <tr>
-                            {col({ label: 'Symbol', sortK: 'symbol', className: 'min-w-[100px]', sticky: true })}
-                            {col({ label: 'Name', sortK: 'name', className: 'min-w-[180px]' })}
-                            {col({ label: 'Qty', sortK: 'quantity', right: true })}
-                            {col({ label: 'Avg Cost', sortK: 'avgCost', right: true })}
-                            {col({ label: 'Period Start', sortK: 'startValue', right: true })}
-                            {col({ label: 'Period End', sortK: 'endValue', right: true })}
-                            {col({ label: 'Change', sortK: 'periodChange', right: true })}
-                            {col({ label: 'Change %', sortK: 'periodChangePct', right: true })}
-                            {col({ label: 'Weight', sortK: 'weight', right: true })}
+                            {col({ label: t('portfolio:trend.table.symbol'), sortK: 'symbol', className: 'min-w-[100px]', sticky: true })}
+                            {col({ label: t('portfolio:trend.table.name'), sortK: 'name', className: 'min-w-[180px]' })}
+                            {col({ label: t('portfolio:trend.table.qty'), sortK: 'quantity', right: true })}
+                            {col({ label: t('portfolio:trend.table.avgCost'), sortK: 'avgCost', right: true })}
+                            {col({ label: t('portfolio:trend.table.periodStart'), sortK: 'startValue', right: true })}
+                            {col({ label: t('portfolio:trend.table.periodEnd'), sortK: 'endValue', right: true })}
+                            {col({ label: t('portfolio:trend.table.change'), sortK: 'periodChange', right: true })}
+                            {col({ label: t('portfolio:trend.table.changePct'), sortK: 'periodChangePct', right: true })}
+                            {col({ label: t('portfolio:trend.table.weight'), sortK: 'weight', right: true })}
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
                         {filtered.investments.map((row, idx) => {
-                            const isPositive = (row.periodChangePct ?? 0) >= 0;
+                            const isPositive = isRowGain(row);
                             // hasData: either a $ change or a % change is available
                             const hasData = row.periodChange !== null || row.periodChangePct !== null;
                             return (
@@ -409,15 +491,15 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                                                 </span>
                                                 {row.lotCount > 1 && (
                                                     <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
-                                                        {row.lotCount} lots
+                                                        {t('portfolio:trend.table.lots', { count: row.lotCount })}
                                                     </span>
                                                 )}
                                                 {row.isPartialPeriod && (
                                                     <span
-                                                        title="Purchased after the period start — stats reflect time held, not the full period"
+                                                        title={t('portfolio:trend.table.partialTitle')}
                                                         className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-violet-100/80 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 cursor-help"
                                                     >
-                                                        partial
+                                                        {t('portfolio:trend.table.partial')}
                                                     </span>
                                                 )}
                                             </div>
@@ -450,10 +532,10 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                                     <td className="px-4 py-3.5 text-right">
                                         {row.isPartialPeriod ? (
                                             <span
-                                                title="Not held at period start"
+                                                title={t('portfolio:trend.table.notHeldAtStart')}
                                                 className="text-gray-500 dark:text-gray-400 text-xs italic"
                                             >
-                                                n/a
+                                                {t('portfolio:trend.table.na')}
                                             </span>
                                         ) : (
                                             <span className="text-gray-600 dark:text-gray-400 tabular-nums text-sm">
@@ -498,7 +580,7 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                                     <td className="px-4 py-3.5 text-right">
                                         {row.periodChangePct !== null ? (
                                             <span
-                                                title={row.isPartialPeriod ? 'Based on cost basis (partial period)' : undefined}
+                                                title={row.isPartialPeriod ? t('portfolio:trend.table.partialPctTitle') : undefined}
                                                 className={cn(
                                                     'inline-flex items-center gap-1 font-bold tabular-nums text-xs px-2.5 py-1 rounded-full',
                                                     isPositive
@@ -546,10 +628,10 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                                 <td colSpan={9} className="px-4 py-2">
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                            Cash &amp; Equivalents
+                                            {t('portfolio:trend.table.cashSection')}
                                         </span>
                                         <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                                            — no market P&amp;L
+                                            — {t('portfolio:trend.table.noMarketPnl')}
                                         </span>
                                         <span className="ml-auto text-[10px] font-semibold text-gray-500 dark:text-gray-400 tabular-nums">
                                             {isValueVisible
@@ -579,11 +661,11 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                                             </span>
                                             <div className="flex items-center gap-1.5">
                                                 <span className="text-xs uppercase font-semibold px-1.5 py-0.5 rounded bg-gray-200/80 dark:bg-gray-700/60 text-gray-500 dark:text-gray-400">
-                                                    cash
+                                                    {t('portfolio:trend.table.cash')}
                                                 </span>
                                                 {row.lotCount > 1 && (
                                                     <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
-                                                        {row.lotCount} lots
+                                                        {t('portfolio:trend.table.lots', { count: row.lotCount })}
                                                     </span>
                                                 )}
                                             </div>
@@ -623,7 +705,7 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                                     </td>
                                     {/* Change — cash doesn't generate market P&L */}
                                     <td className="px-4 py-3 text-right" colSpan={2}>
-                                        <span className="text-gray-500 dark:text-gray-400 text-xs italic">no market P&amp;L</span>
+                                        <span className="text-gray-500 dark:text-gray-400 text-xs italic">{t('portfolio:trend.table.noMarketPnl')}</span>
                                     </td>
                                     {/* Weight */}
                                     <td className="px-4 py-3 text-right">
@@ -645,8 +727,6 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                     )}
                 </table>
                 </div>
-                {/* Right-edge fade hint — visible on mobile when table overflows horizontally */}
-                <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white dark:from-gray-900 to-transparent sm:hidden" />
             </div>
         </div>
     );
@@ -659,6 +739,7 @@ export default function TrendPage() {
     const { isValueVisible, toggleValueVisibility } = usePrivacy();
     const queryClient = useQueryClient();
     const { t, i18n } = useTranslation(['portfolio']);
+    const uiLocale = i18n?.language?.startsWith('zh') ? 'zh-TW' : 'en-US';
     const searchParams = useSearchParams();
 
     const [preset, setPreset] = useState<DateRangePreset>(365);
@@ -1275,8 +1356,11 @@ export default function TrendPage() {
                             activeView === 'calendar'
                                 ? 'min-h-[400px]'
                                 : isChartExpanded
-                                    ? 'h-[75vh]'
-                                    : 'h-[52vh] min-h-[360px] sm:h-[58vh] sm:min-h-[440px]',
+                                    ? 'sm:h-[75vh]'
+                                    // Phones size to the content: under a fixed 52vh the wrapped
+                                    // header and stacked summary cards pushed the chart out of the
+                                    // panel and over the holdings below it.
+                                    : 'min-h-[360px] sm:h-[58vh] sm:min-h-[440px]',
                         )}
                     >
                         {/* Panel header */}
@@ -1319,13 +1403,13 @@ export default function TrendPage() {
                                                 key={b ?? 'none'}
                                                 onClick={() => { setSelectedBenchmark(b); setCustomBenchmarkInput(''); }}
                                                 className={cn(
-                                                    'px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold rounded-md transition-all whitespace-nowrap',
+                                                    'min-h-[32px] px-2.5 py-1.5 text-xs sm:min-h-0 sm:px-2 sm:py-1 sm:text-[11px] font-semibold rounded-md transition-all whitespace-nowrap',
                                                     selectedBenchmark === b && !isCustomBenchmark
                                                         ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
                                                         : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white',
                                                 )}
                                             >
-                                                {b ?? 'None'}
+                                                {b ?? t('portfolio:trend.benchmarkNone')}
                                             </button>
                                         ))}
                                     </div>
@@ -1406,7 +1490,7 @@ export default function TrendPage() {
                             )
                         ) : (
                             /* Chart body */
-                            <div className="px-2 sm:px-4 pb-4 h-[calc(100%-52px)] flex flex-col">
+                            <div className="px-2 sm:px-4 pb-4 min-h-[300px] sm:min-h-0 sm:h-[calc(100%-52px)] flex flex-col">
                                 {isLoadingTrend || isPeriodPending ? (
                                     <ChartSkeleton />
                                 ) : filteredTrend.length > 0 ? (
@@ -1418,9 +1502,15 @@ export default function TrendPage() {
                                         benchmark={benchmark}
                                         allTimeReturnPercent={allTimeReturnPct}
                                         className="flex-1 min-h-0"
+                                        // A set height on phones: the panel there sizes to its content,
+                                        // so a share of it resolved to 0 and Recharts drew nothing.
+                                        chartClassName={cn(
+                                            isChartExpanded ? 'h-[60vh]' : 'h-60',
+                                            'sm:h-auto sm:flex-1 sm:min-h-[180px]',
+                                        )}
                                     />
                                 ) : (
-                                    <div className="h-full flex items-center justify-center">
+                                    <div className="h-full flex-1 flex items-center justify-center">
                                         <div className="text-center space-y-3 px-6">
                                             <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto">
                                                 <svg className="w-7 h-7 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -1487,7 +1577,7 @@ export default function TrendPage() {
                             </h2>
                             <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                                 {preset === 'custom' && customRange.startDate && customRange.endDate
-                                    ? `${customRange.startDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} – ${customRange.endDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
+                                    ? `${customRange.startDate.toLocaleDateString(uiLocale, { month: 'short', day: 'numeric', year: 'numeric' })} – ${customRange.endDate.toLocaleDateString(uiLocale, { month: 'short', day: 'numeric', year: 'numeric' })}`
                                     : t('trend.showingPeriod', { period: PRESET_LABELS[preset] ?? preset, defaultValue: 'Showing {{period}} performance' })}
                             </span>
                         </div>

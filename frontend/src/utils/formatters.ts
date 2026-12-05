@@ -140,7 +140,12 @@ export function formatCurrency(amount: number, currency: string = DEFAULT_CURREN
   }
 
   try {
-    if (compact && Math.abs(amount) >= 1000) {
+    // 萬 is the smallest CJK compact unit, so under 10,000 Intl has nothing to
+    // abbreviate and printed the bare digits with the forced decimal: a goal read
+    // "NT$3200.0 / NT$8000.0". Below that, print the full amount instead.
+    const cjkUnits = getActiveUiLang() !== 'en' && /^(zh|ja)/.test(locale);
+    const compactFloor = cjkUnits ? 10_000 : 1000;
+    if (compact && Math.abs(amount) >= compactFloor) {
       // English UI: abbreviate as K/M/B while keeping the currency's display
       // symbol (e.g. "$2.5M"), instead of the zh-TW 萬/億 notation.
       if (getActiveUiLang() === 'en') {
@@ -164,11 +169,14 @@ export function formatCurrency(amount: number, currency: string = DEFAULT_CURREN
       return formatWithSymbolFix(formatter, amount, currency);
     }
 
+    // A compact amount too small to abbreviate in 萬 is still a summary figure:
+    // whole dollars, not the 2-decimal price default ("NT$3,200", not "NT$3,200.00").
+    const digits = compact && cjkUnits && Math.abs(amount) >= 1000 ? 0 : precision;
     const formatter = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currency,
-      minimumFractionDigits: precision,
-      maximumFractionDigits: precision,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     });
 
     return formatWithSymbolFix(formatter, amount, currency);

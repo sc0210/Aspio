@@ -787,7 +787,7 @@ export default function SettingsPage() {
             )}
             <button
               onClick={() => { resetPreferences(); flashSaved(); }}
-              className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+              className="flex min-h-[44px] items-center gap-1.5 px-2 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
             >
               <ArrowPathIcon className="w-3.5 h-3.5" />
               {t('settings.resetDefaults', 'Reset to defaults')}

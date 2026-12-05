@@ -1,12 +1,28 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import i18next from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { DateRangePicker } from '@/components/portfolio/DateRangePicker';
+import portfolio from '@/locales/en/portfolio.json';
+import common from '@/locales/en/common.json';
+
+// The real English bundle, so the queries below read what a user reads.
+const i18n = i18next.createInstance();
+i18n.use(initReactI18next).init({
+    lng: 'en',
+    ns: ['portfolio', 'common'],
+    resources: { en: { portfolio, common } },
+    interpolation: { escapeValue: false },
+    react: { useSuspense: false },
+});
 
 describe('DateRangePicker', () => {
     const renderInScrollingRow = () =>
         render(
-            <div data-testid="row" className="overflow-x-auto">
-                <DateRangePicker value={{ startDate: null, endDate: null }} onChange={jest.fn()} />
-            </div>,
+            <I18nextProvider i18n={i18n}>
+                <div data-testid="row" className="overflow-x-auto">
+                    <DateRangePicker value={{ startDate: null, endDate: null }} onChange={jest.fn()} />
+                </div>
+            </I18nextProvider>,
         );
 
     it('opens outside a scrolling parent, which would otherwise clip it', () => {

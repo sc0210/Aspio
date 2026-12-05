@@ -109,6 +109,35 @@
       "sectorMax": "Sector must be 50 characters or fewer",
       "dateFuture": "Purchase date cannot be in the future",
       "dateRequired": "Purchase date is required"
+    },
+    "subtitle": "Add to your portfolio",
+    "subtitleDemo": "Demo data only",
+    "fieldsMarked": "Fields marked with",
+    "lookupTip": "Tip: use Lookup to fill in the exchange, currency and current price",
+    "added": "Investment added",
+    "addedDemo": "Demo investment added. Sign in to save your real portfolio.",
+    "aggregatePreview": "Adding to your existing {{symbol}}: {{oldQty}} + {{newQty}} = {{totalQty}} shares at {{avg}} average",
+    "lookup": {
+      "button": "Lookup",
+      "loading": "Loading…",
+      "searching": "Looking up {{symbol}}…",
+      "foundExisting": "{{symbol}} is already in your portfolio. Name filled in.",
+      "found": "Found {{symbol}}: {{price}}",
+      "notFound": "No price found for {{symbol}}. Enter it by hand.",
+      "timeout": "Lookup timed out for {{symbol}}. You can still add it by hand.",
+      "failed": "Could not fetch a price for {{symbol}}. You can still add it by hand."
+    },
+    "liveBadge": "Live",
+    "typeOptions": {
+      "stock": "Stock",
+      "etf": "ETF",
+      "crypto": "Cryptocurrency",
+      "bond": "Bond",
+      "mutual_fund": "Mutual Fund",
+      "reit": "REIT",
+      "commodity": "Commodity",
+      "cash": "Cash/Savings",
+      "lending": "Lending"
     }
   },
   "addNew": "Add",
@@ -612,7 +641,31 @@
     "tradableAssets": "(tradable assets)",
     "zoom": "Zoom",
     "zoomDisable": "Disable range zoom",
-    "zoomEnable": "Enable range zoom — drag to zoom into a specific period"
+    "zoomEnable": "Enable range zoom — drag to zoom into a specific period",
+    "table": {
+      "symbol": "Symbol",
+      "name": "Name",
+      "qty": "Qty",
+      "avgCost": "Avg Cost",
+      "periodStart": "Period Start",
+      "periodEnd": "Period End",
+      "change": "Change",
+      "changePct": "Change %",
+      "weight": "Weight",
+      "holdings_one": "{{count}} holding",
+      "holdings_other": "{{count}} holdings",
+      "lots_one": "{{count}} lot",
+      "lots_other": "{{count}} lots",
+      "partial": "partial",
+      "partialTitle": "Purchased after the period start — stats reflect time held, not the full period",
+      "notHeldAtStart": "Not held at period start",
+      "na": "n/a",
+      "partialPctTitle": "Based on cost basis (partial period)",
+      "cashSection": "Cash & Equivalents",
+      "noMarketPnl": "no market P&L",
+      "cash": "cash"
+    },
+    "benchmarkNone": "None"
   },
   "types": {
     "all": "All Types",
@@ -715,7 +768,8 @@
     "mutual_fund": "Mutual fund",
     "cash": "Cash",
     "reit": "REIT",
-    "commodity": "Commodity"
+    "commodity": "Commodity",
+    "lending": "Lending"
   },
   "sectors": {
     "broad_market": "Broad market",
@@ -732,5 +786,19 @@
     "fxEstimate": "estimate"
   },
   "openHolding": "Open {{symbol}}",
-  "sellHolding": "Sell {{symbol}}"
+  "sellHolding": "Sell {{symbol}}",
+  "dateRange": {
+    "custom": "Custom Range",
+    "title": "Select Date Range",
+    "start": "Start Date",
+    "end": "End Date",
+    "clear": "Clear",
+    "apply": "Apply",
+    "quickSelect": "Quick Select",
+    "lastDays_one": "Last {{count}} day",
+    "lastDays_other": "Last {{count}} days",
+    "lastMonths_one": "Last {{count}} month",
+    "lastMonths_other": "Last {{count}} months",
+    "openLabel": "Select custom date range"
+  }
 }

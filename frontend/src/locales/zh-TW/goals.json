@@ -41,7 +41,212 @@
     "toBadge_other": "再 {{count}} 天解鎖 {{target}} 天徽章",
     "unlocked": "已解鎖",
     "viewDetails": "查看「{{title}}」詳情",
-    "viewDetailsLocked": "查看「{{title}}」詳情（未解鎖）"
+    "viewDetailsLocked": "查看「{{title}}」詳情（未解鎖）",
+    "toNextLevel": "距下一級 {{xp}} XP",
+    "rarity": {
+      "common": "普通",
+      "rare": "稀有",
+      "epic": "史詩",
+      "legendary": "傳說"
+    },
+    "catalogue": {
+      "first_transaction": {
+        "title": "第一步",
+        "description": "記錄你的第一筆交易",
+        "tips": [
+          "新增任何一筆支出或收入就能開始",
+          "替交易選好分類，追蹤起來更清楚"
+        ]
+      },
+      "hundred_transactions": {
+        "title": "記帳達人",
+        "description": "記錄 100 筆交易",
+        "tips": [
+          "持續記錄每天的支出",
+          "收入和支出都要記",
+          "用 LINE 機器人快速記帳"
+        ]
+      },
+      "thousand_transactions": {
+        "title": "帳本傳奇",
+        "description": "記錄 1,000 筆交易",
+        "tips": [
+          "持之以恆勝過一時衝刺——每天記一點"
+        ]
+      },
+      "first_goal": {
+        "title": "目標設定者",
+        "description": "建立你的第一個理財目標",
+        "tips": [
+          "先設一個實際可行的短期儲蓄目標",
+          "訂下明確的金額與期限",
+          "緊急預備金是很適合入門的目標"
+        ]
+      },
+      "goal_completed": {
+        "title": "目標達成者",
+        "description": "完成你的第一個理財目標",
+        "tips": [
+          "把大目標拆成里程碑，比較有動力"
+        ]
+      },
+      "five_goals_completed": {
+        "title": "目標冠軍",
+        "description": "完成 5 個理財目標",
+        "tips": [
+          "完成一個目標後，馬上開始下一個"
+        ]
+      },
+      "first_savings_milestone": {
+        "title": "里程碑達成",
+        "description": "達成你的第一個儲蓄里程碑",
+        "tips": [
+          "替目標加上里程碑，進度更有感"
+        ]
+      },
+      "emergency_fund_built": {
+        "title": "安全網",
+        "description": "完成一個緊急預備金目標",
+        "tips": [
+          "目標是 3–6 個月的必要開銷",
+          "放在緊急錢包，和日常用錢分開"
+        ]
+      },
+      "investment_starter": {
+        "title": "投資起步",
+        "description": "新增你的第一筆投資持股",
+        "tips": [
+          "記下既有的持股，才看得到真正的淨資產"
+        ]
+      },
+      "diversified_portfolio": {
+        "title": "分散投資",
+        "description": "持有 3 種不同類型的資產",
+        "tips": [
+          "混合股票、ETF 與債券可以分散風險",
+          "到再平衡頁面檢查配置是否偏離"
+        ]
+      },
+      "daily_login_streak_7": {
+        "title": "一週勇士",
+        "description": "連續 7 天登入",
+        "tips": [
+          "每天看一下財務狀況，養成好習慣",
+          "設個每日提醒打開 App",
+          "快速看一眼也算登入"
+        ]
+      },
+      "daily_login_streak_30": {
+        "title": "月度大師",
+        "description": "連續 30 天登入",
+        "tips": [
+          "漏掉一天就會重新計算——每天簡短看一下就好"
+        ]
+      },
+      "daily_login_streak_100": {
+        "title": "百日達人",
+        "description": "連續 100 天登入",
+        "tips": [
+          "三個多月每天報到——成了習慣，就不費力"
+        ]
+      },
+      "expense_tracker": {
+        "title": "勤勞記帳",
+        "description": "在 30 個不同的日子記錄支出",
+        "tips": [
+          "花了錢就馬上記，才不會漏掉"
+        ]
+      },
+      "early_adopter": {
+        "title": "明日之星",
+        "description": "達到等級 5",
+        "tips": [
+          "每次登入、記帳和目標都能獲得 XP"
+        ]
+      },
+      "qr_payment_master": {
+        "title": "掃碼支付高手",
+        "description": "使用掃碼支付 10 次",
+        "tips": [
+          "小額消費用掃碼支付",
+          "留意店家有沒有掃碼支付",
+          "記帳時設定付款方式"
+        ]
+      },
+      "digital_wallet_user": {
+        "title": "無現金生活",
+        "description": "使用電子錢包付款 5 次",
+        "tips": [
+          "替電子錢包消費加上標記，就會計入這個徽章"
+        ]
+      },
+      "local_investment_explorer": {
+        "title": "在地探索者",
+        "description": "持有一項區域型資產（公積金、黃金存摺或區域基金）",
+        "tips": [
+          "區域型商品的稅務處理常常不同"
+        ]
+      },
+      "multi_currency_tracker": {
+        "title": "全球記帳",
+        "description": "以 3 種不同幣別記錄支出",
+        "tips": [
+          "旅行時也記帳",
+          "用原始幣別新增交易"
+        ]
+      },
+      "referral_champion": {
+        "title": "推薦冠軍",
+        "description": "邀請 3 位朋友加入 Aspiro",
+        "tips": [
+          "在設定頁分享你的推薦碼"
+        ]
+      },
+      "family_saver": {
+        "title": "家庭儲蓄家",
+        "description": "為家庭目標存錢"
+      },
+      "lunar_new_year_saver": {
+        "title": "新年儲蓄家",
+        "description": "為農曆新年目標存錢"
+      },
+      "community_helper": {
+        "title": "社群幫手",
+        "description": "在 Aspiro 社群幫助他人"
+      },
+      "financial_literacy": {
+        "title": "理財素養",
+        "description": "完成理財基礎課程"
+      },
+      "risk_assessment_complete": {
+        "title": "了解你的風險",
+        "description": "完成風險評估"
+      },
+      "investment_course_complete": {
+        "title": "課程結業",
+        "description": "完成一門投資課程"
+      }
+    },
+    "detail": {
+      "earned": "已獲得",
+      "earnedOn": "於 {{date}} 獲得",
+      "progress": "進度",
+      "progressAria": "{{title}} 進度",
+      "xpReward": "XP 獎勵",
+      "category": "分類",
+      "howToEarn": "如何獲得"
+    },
+    "categories": {
+      "education": "學習",
+      "engagement": "參與",
+      "financial": "記帳",
+      "general": "一般",
+      "investing": "投資",
+      "planning": "規劃",
+      "regional": "在地",
+      "savings": "儲蓄",
+      "social": "社群"
+    }
   },
   "card": {
     "aria": {

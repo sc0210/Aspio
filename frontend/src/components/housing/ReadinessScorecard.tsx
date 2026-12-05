@@ -152,14 +152,15 @@ export function ReadinessScorecard({ seed, cashNeededAtPurchase, monthlyHousingC
                     type="button"
                     onClick={() => setOpen((o) => !o)}
                     aria-expanded={open}
-                    className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                    className="flex-1 min-w-0 min-h-[44px] flex items-center justify-between gap-2 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
                 >
-                    <h3 className="min-w-0 text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+                    {/* Wraps on phones: on one line both halves were cut to "…" at 390px. */}
+                    <h3 className="min-w-0 text-sm font-semibold text-gray-700 dark:text-gray-300 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                         <ShieldCheckIcon className="w-4 h-4 shrink-0 text-prosperity-700 dark:text-prosperity-500" />
-                        <span className="min-w-0 truncate shrink-[0.1]">{t('housing.ready.title', 'Am I ready to buy?')}</span>
+                        <span className="min-w-0">{t('housing.ready.title', 'Am I ready to buy?')}</span>
                         {housePrice != null && housePrice > 0 && (
-                            <span className="min-w-0 truncate font-normal text-gray-500 dark:text-gray-400">
-                                · {t('housing.ready.scoringPrice', 'for a {{price}} home', {
+                            <span className="min-w-0 basis-full pl-[1.375rem] font-normal text-gray-500 dark:text-gray-400 sm:basis-auto sm:pl-0">
+                                <span className="hidden sm:inline">· </span>{t('housing.ready.scoringPrice', 'for a {{price}} home', {
                                     price: isValueVisible ? formatTWDCompact(housePrice) : '•••',
                                 })}
                             </span>
