@@ -242,7 +242,9 @@ function nextMilestone(streak: number): number | null {
 // ---------------------------------------------------------------------------
 
 function StreakStrip({ streak, longest }: { streak: number; longest: number }) {
-  const { t } = useTranslation(['goals']);
+  const { t, i18n } = useTranslation(['goals']);
+  // The UI language, not the browser's: an English browser showed "M T W" on the Chinese page.
+  const weekdayLocale = i18n?.language?.startsWith('zh') ? 'zh-TW' : 'en-US';
   const today = new Date();
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(today);
@@ -251,7 +253,7 @@ function StreakStrip({ streak, longest }: { streak: number; longest: number }) {
     const offsetFromToday = 6 - i;
     const active = offsetFromToday < Math.min(streak, 7);
     return {
-      label: d.toLocaleDateString(undefined, { weekday: 'narrow' }),
+      label: d.toLocaleDateString(weekdayLocale, { weekday: 'narrow' }),
       isToday: offsetFromToday === 0,
       active,
     };
@@ -345,7 +347,7 @@ function AchievementCard({ a, onSelect }: { a: AchievementProgress; onSelect: (a
             </span>
           )}
           <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', cfg.badgeCls)}>
-            {cfg.label}
+            {t(`goals:achievements.rarity.${rarity}`, cfg.label)}
           </span>
         </span>
       </div>
@@ -369,7 +371,7 @@ function AchievementCard({ a, onSelect }: { a: AchievementProgress; onSelect: (a
             aria-valuenow={Math.round(Math.min(100, a.progress_percentage))}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`${a.title} achievement progress`}
+            aria-label={t('goals:achievements.detail.progressAria', { title: a.title })}
             className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700"
           >
             <div
@@ -412,9 +414,23 @@ export default function AchievementsPage() {
   const autoClaim = useCheckAchievements();
 
   const stats: GamificationStats = isDemo ? DEMO_STATS : (liveStats ?? EMPTY_STATS);
+  // The backend's catalogue is English; translate by type here, so search, sort
+  // and the detail modal all read the reader's language. A type the bundle does
+  // not know keeps the backend's wording.
   const progress: AchievementProgress[] = useMemo(
-    () => (isDemo ? DEMO_PROGRESS : (liveProgress ?? [])),
-    [isDemo, liveProgress]
+    () =>
+      (isDemo ? DEMO_PROGRESS : (liveProgress ?? [])).map((a) => {
+        const key = `goals:achievements.catalogue.${a.achievement_type.toLowerCase()}`;
+        const tips = t(`${key}.tips`, { returnObjects: true, defaultValue: a.tips });
+        return {
+          ...a,
+          title: t(`${key}.title`, { defaultValue: a.title }),
+          description: t(`${key}.description`, { defaultValue: a.description }),
+          // An empty translation keeps the backend's own fallback tip.
+          tips: Array.isArray(tips) && tips.length > 0 ? (tips as string[]) : a.tips,
+        };
+      }),
+    [isDemo, liveProgress, t]
   );
 
   const isLoading = !isDemo && (statsLoading || progressLoading);
@@ -564,14 +580,15 @@ export default function AchievementsPage() {
                   <span className="mt-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('goals:achievements.level')}</span>
                 </div>
 
-                {/* XP bar */}
-                <div className="flex-1 min-w-0">
+                {/* XP bar: its own full-width row on phones, where sharing the row
+                    squeezed it to ~40px and its labels piled onto the trophy. */}
+                <div className="order-last basis-full min-w-0 sm:order-none sm:flex-1">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                       {stats.experience_points.toLocaleString()} XP
                     </span>
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {stats.experience_to_next_level.toLocaleString()} to next level
+                      {t('goals:achievements.toNextLevel', { xp: stats.experience_to_next_level.toLocaleString() })}
                     </span>
                   </div>
                   <div
@@ -618,7 +635,7 @@ export default function AchievementsPage() {
                     const cfg = RARITY_CONFIG[r] ?? RARITY_CONFIG.common;
                     return (
                       <span key={r} className={cn('rounded-full px-3 py-1 text-xs font-semibold', cfg.badgeCls)}>
-                        {count} {cfg.label}
+                        {count} {t(`goals:achievements.rarity.${r}`, cfg.label)}
                       </span>
                     );
                   })}
@@ -723,7 +740,7 @@ export default function AchievementsPage() {
                           : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                       )}
                     >
-                      {c === 'all' ? 'All' : c}
+                      {c === 'all' ? t('goals:achievements.tabs.all') : t(`goals:achievements.categories.${c}`, c)}
                     </button>
                   ))}
                 </div>

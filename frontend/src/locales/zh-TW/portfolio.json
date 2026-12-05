@@ -109,6 +109,35 @@
       "sectorMax": "產業名稱不可超過 50 個字元",
       "dateFuture": "買進日期不可晚於今天",
       "dateRequired": "請選擇買進日期"
+    },
+    "subtitle": "加入你的投資組合",
+    "subtitleDemo": "僅限示範資料",
+    "fieldsMarked": "標示",
+    "lookupTip": "提示：按「查詢」可自動填入交易所、貨幣與目前價格",
+    "added": "已新增持股",
+    "addedDemo": "已新增示範持股。登入後即可儲存你的真實投資組合。",
+    "aggregatePreview": "加入既有的 {{symbol}}：{{oldQty}} + {{newQty}} = {{totalQty}} 股，平均成本 {{avg}}",
+    "lookup": {
+      "button": "查詢",
+      "loading": "查詢中…",
+      "searching": "正在查詢 {{symbol}}…",
+      "foundExisting": "{{symbol}} 已在你的投資組合中，已自動填入名稱。",
+      "found": "找到 {{symbol}}：{{price}}",
+      "notFound": "找不到 {{symbol}} 的價格，請手動輸入。",
+      "timeout": "查詢 {{symbol}} 逾時，仍可手動新增。",
+      "failed": "無法取得 {{symbol}} 的價格，仍可手動新增。"
+    },
+    "liveBadge": "即時",
+    "typeOptions": {
+      "stock": "股票",
+      "etf": "ETF",
+      "crypto": "加密貨幣",
+      "bond": "債券",
+      "mutual_fund": "共同基金",
+      "reit": "REIT",
+      "commodity": "原物料",
+      "cash": "現金／存款",
+      "lending": "借貸"
     }
   },
   "addNew": "新增",
@@ -608,7 +637,29 @@
     "tradableAssets": "（可交易資產）",
     "zoom": "縮放",
     "zoomDisable": "停用範圍縮放",
-    "zoomEnable": "啟用範圍縮放 — 拖曳以放大特定期間"
+    "zoomEnable": "啟用範圍縮放 — 拖曳以放大特定期間",
+    "table": {
+      "symbol": "代號",
+      "name": "名稱",
+      "qty": "數量",
+      "avgCost": "平均成本",
+      "periodStart": "期初",
+      "periodEnd": "期末",
+      "change": "變動",
+      "changePct": "變動 %",
+      "weight": "權重",
+      "holdings_other": "{{count}} 檔持股",
+      "lots_other": "{{count}} 筆",
+      "partial": "部分期間",
+      "partialTitle": "在期初之後才買進——數據反映持有期間，而非整個期間",
+      "notHeldAtStart": "期初尚未持有",
+      "na": "不適用",
+      "partialPctTitle": "以成本計算（部分期間）",
+      "cashSection": "現金與約當現金",
+      "noMarketPnl": "無市場損益",
+      "cash": "現金"
+    },
+    "benchmarkNone": "無"
   },
   "types": {
     "all": "所有類型",
@@ -710,7 +761,8 @@
     "mutual_fund": "共同基金",
     "cash": "現金",
     "reit": "REIT",
-    "commodity": "原物料"
+    "commodity": "原物料",
+    "lending": "借貸"
   },
   "sectors": {
     "broad_market": "大盤市場",
@@ -727,5 +779,17 @@
     "fxEstimate": "估計值"
   },
   "openHolding": "開啟 {{symbol}}",
-  "sellHolding": "賣出 {{symbol}}"
+  "sellHolding": "賣出 {{symbol}}",
+  "dateRange": {
+    "custom": "自訂區間",
+    "title": "選擇日期區間",
+    "start": "開始日期",
+    "end": "結束日期",
+    "clear": "清除",
+    "apply": "套用",
+    "quickSelect": "快速選擇",
+    "lastDays_other": "最近 {{count}} 天",
+    "lastMonths_other": "最近 {{count}} 個月",
+    "openLabel": "選擇自訂日期區間"
+  }
 }

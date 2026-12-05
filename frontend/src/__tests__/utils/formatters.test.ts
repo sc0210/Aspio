@@ -70,6 +70,15 @@ describe('formatTWDCompact', () => {
         expect(formatTWDCompact(950)).toBe(formatTWD(950, { compact: true }));
     });
 
+    it('prints an amount under 1萬 in full, not as bare digits with a decimal', () => {
+        // 萬 is the smallest unit, so compact notation had nothing to abbreviate
+        // and a goal read "NT$3200.0 / NT$8000.0".
+        expect(formatTWDCompact(3_200)).toBe(formatTWD(3_200));
+        expect(formatTWDCompact(3_200)).toContain('3,200');
+        expect(formatTWDCompact(-9_999)).toBe(formatTWD(-9_999));
+        expect(formatTWDCompact(10_000)).toContain('萬');
+    });
+
     it('handles zero and negatives', () => {
         expect(formatTWDCompact(0)).toBe(formatTWD(0, { compact: true }));
         expect(formatTWDCompact(-1_500_000)).toBe(formatTWD(-1_500_000, { compact: true }));

@@ -19,7 +19,7 @@ import { usePortfolio } from '@/hooks/usePortfolio';
 import { selectPrimaryGoal } from '@/hooks/useDashboardSummary';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { GOAL_CATEGORIES } from '@/utils/constants';
-import { formatTWD, formatTWDCompact } from '@/utils/formatters';
+import { formatTWDCompact } from '@/utils/formatters';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 
@@ -204,7 +204,7 @@ export function MobileGoals() {
                                         </div>
                                         <p className="mt-1 text-[30px] leading-none font-extrabold tracking-tight tabular-nums text-gray-900 dark:text-white">{Math.round(p)}%</p>
                                         <p className="mt-1.5 text-[12.5px] font-semibold text-gray-500 dark:text-gray-400 tabular-nums">
-                                            {isValueVisible ? formatTWD(goalProgressAmount(g)) : hidden} / {isValueVisible ? formatTWDCompact(g.targetAmount || 0) : '•••'}
+                                            {isValueVisible ? formatTWDCompact(goalProgressAmount(g)) : hidden} / {isValueVisible ? formatTWDCompact(g.targetAmount || 0) : '•••'}
                                         </p>
                                         {eta && <p className="mt-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">🗓 {eta}</p>}
                                         {goalHorizonRisk(g) && (

@@ -161,6 +161,8 @@ interface AssetTrendChartProps {
     currency?: string;
     isValueVisible?: boolean;
     className?: string;
+    /** Sizes the plot area. Defaults to filling the space the parent gives it. */
+    chartClassName?: string;
     /**
      * Page-level portfolio stats. Only the "(tradable assets)" legend caption
      * reads this — the summary cards deliberately do NOT fall back to it (see
@@ -190,6 +192,7 @@ export const AssetTrendChart = memo(function AssetTrendChart({
     currency = 'TWD',
     isValueVisible = true,
     className,
+    chartClassName = 'flex-1 min-h-[180px]',
     portfolioStats: externalStats,
     benchmark,
     allTimeReturnPercent: allTimeReturnPercentProp,
@@ -721,7 +724,7 @@ export const AssetTrendChart = memo(function AssetTrendChart({
             </div>}
 
             {/* Chart */}
-            <div className="flex-1 min-h-[180px]">
+            <div className={chartClassName}>
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart
                         data={mergedChartData}

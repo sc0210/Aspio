@@ -1,6 +1,7 @@
 'use client';
 
 import { DialogTitle } from '@headlessui/react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/cn';
 import type { AchievementProgress } from '@/lib/api-client';
 import { Modal } from '@/components/ui/Modal';
@@ -41,8 +42,8 @@ const RARITY_CONFIG: Record<
   },
 };
 
-function fullDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString(undefined, {
+function fullDate(dateStr: string, locale: string) {
+  return new Date(dateStr).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -55,6 +56,8 @@ interface AchievementDetailModalProps {
 }
 
 export function AchievementDetailModal({ achievement, onClose }: AchievementDetailModalProps) {
+  const { t, i18n } = useTranslation(['goals']);
+  const locale = i18n?.language?.startsWith('zh') ? 'zh-TW' : 'en-US';
   const a = achievement;
   const rarity: Rarity = a && (a.rarity as Rarity) in RARITY_CONFIG ? (a.rarity as Rarity) : 'common';
   const cfg = RARITY_CONFIG[rarity];
@@ -96,7 +99,7 @@ export function AchievementDetailModal({ achievement, onClose }: AchievementDeta
                 cfg.badgeCls
               )}
             >
-              {cfg.label}
+              {t(`goals:achievements.rarity.${rarity}`, cfg.label)}
             </span>
 
             <DialogTitle className="mt-2 text-xl font-bold text-gray-900 dark:text-white">
@@ -110,12 +113,16 @@ export function AchievementDetailModal({ achievement, onClose }: AchievementDeta
             {a.is_unlocked ? (
               <div className="flex items-center justify-center gap-2 rounded-xl bg-prosperity-50 dark:bg-prosperity-900/20 py-3 text-sm font-medium text-prosperity-700 dark:text-prosperity-300">
                 <span aria-hidden>✓</span>
-                <span>Earned{a.unlocked_at ? ` on ${fullDate(a.unlocked_at)}` : ''}</span>
+                <span>
+                  {a.unlocked_at
+                    ? t('goals:achievements.detail.earnedOn', { date: fullDate(a.unlocked_at, locale) })
+                    : t('goals:achievements.detail.earned')}
+                </span>
               </div>
             ) : (
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-gray-500 dark:text-gray-400">
-                  <span>Progress</span>
+                  <span>{t('goals:achievements.detail.progress')}</span>
                   <span>
                     {a.current_progress} / {a.required_progress} ({Math.round(pct)}%)
                   </span>
@@ -125,7 +132,7 @@ export function AchievementDetailModal({ achievement, onClose }: AchievementDeta
                   aria-valuenow={Math.round(pct)}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-label={`${a.title} progress`}
+                  aria-label={t('goals:achievements.detail.progressAria', { title: a.title })}
                   className="h-2.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700"
                 >
                   <div
@@ -142,13 +149,13 @@ export function AchievementDetailModal({ achievement, onClose }: AchievementDeta
                 <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400">
                   +{a.points_reward}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">XP reward</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t('goals:achievements.detail.xpReward')}</p>
               </div>
               <div className="rounded-xl border border-gray-100 dark:border-gray-700 p-3 text-center">
                 <p className="text-sm font-semibold capitalize text-gray-800 dark:text-gray-200">
-                  {a.category}
+                  {t(`goals:achievements.categories.${a.category}`, a.category)}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Category</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t('goals:achievements.detail.category')}</p>
               </div>
             </div>
 
@@ -156,7 +163,7 @@ export function AchievementDetailModal({ achievement, onClose }: AchievementDeta
             {!a.is_unlocked && a.tips.length > 0 && (
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                  How to earn it
+                  {t('goals:achievements.detail.howToEarn')}
                 </p>
                 <ul className="space-y-1.5">
                   {a.tips.map((tip, i) => (

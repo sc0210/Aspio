@@ -14,7 +14,7 @@ import { useAppMode } from '@/hooks/useAppMode';
 import { useApiErrorHandler } from '@/hooks/useApiErrorHandler';
 
 import { log } from '@/utils/logger';
-import { localDateString } from '@/utils/formatters';
+import { formatCurrency, localDateString } from '@/utils/formatters';
 import { INVESTMENT_TYPES, investmentTypes, currencies, exchanges, sectors } from '@/lib/portfolio/holdingFormOptions';
 import { businessToday } from '@/lib/portfolio/businessDate';
 import {
@@ -62,7 +62,7 @@ function endOfDay(day: string): Date {
 
 export default function AddInvestmentPage() {
   const router = useRouter();
-  const { t } = useTranslation(['portfolio']);
+  const { t } = useTranslation(['portfolio', 'common']);
 
   // Rebuilt when the language changes so validation messages follow the UI.
   const schema = useMemo(
@@ -199,8 +199,8 @@ export default function AddInvestmentPage() {
       log.info('Investment added successfully', { holdingId: data?.id, symbol: data?.symbol }, 'AddHoldingPage');
 
       const successMessage = isDemo
-        ? 'Demo investment added! Sign in to save your real portfolio.'
-        : 'Investment added successfully!';
+        ? t('portfolio:addHolding.addedDemo')
+        : t('portfolio:addHolding.added');
       toast.success(successMessage);
 
       // Set navigating state to hide current page
@@ -294,7 +294,7 @@ export default function AddInvestmentPage() {
     }
 
     setIsLoadingQuote(true);
-    const loadingToast = toast.loading(`Looking up ${symbol}...`);
+    const loadingToast = toast.loading(t('portfolio:addHolding.lookup.searching', { symbol }));
 
     try {
       if (!isDemo) {
@@ -313,7 +313,7 @@ export default function AddInvestmentPage() {
           if (existingHolding.sector) {
             setValue('sector', existingHolding.sector);
           }
-          toast.success(`Found existing ${symbol} in portfolio. Name auto-filled.`, { id: loadingToast });
+          toast.success(t('portfolio:addHolding.lookup.foundExisting', { symbol }), { id: loadingToast });
           setIsLoadingQuote(false);
           return;
         }
@@ -335,18 +335,18 @@ export default function AddInvestmentPage() {
           setValue('name', quote.name);
         }
 
-        toast.success(`Found ${symbol}: ${quote.currency} ${quote.current_price.toFixed(2)}`, { id: loadingToast });
+        toast.success(t('portfolio:addHolding.lookup.found', { symbol, price: `${quote.currency} ${quote.current_price.toFixed(2)}` }), { id: loadingToast });
       } else {
-        toast.error(`Could not find price for ${symbol}. Please enter manually.`, { id: loadingToast });
+        toast.error(t('portfolio:addHolding.lookup.notFound', { symbol }), { id: loadingToast });
       }
     } catch (error: unknown) {
       log.error('Symbol lookup failed:', error, 'AddHoldingPage');
       setSelectedQuote(null);
       const message = error instanceof Error ? error.message : '';
       if (message.includes('timeout')) {
-        toast.error(`Lookup timed out for ${symbol}. You can still add it manually.`, { id: loadingToast });
+        toast.error(t('portfolio:addHolding.lookup.timeout', { symbol }), { id: loadingToast });
       } else {
-        toast.error(`Failed to fetch price for ${symbol}. You can still add it manually.`, { id: loadingToast });
+        toast.error(t('portfolio:addHolding.lookup.failed', { symbol }), { id: loadingToast });
       }
     } finally {
       setIsLoadingQuote(false);
@@ -369,7 +369,13 @@ export default function AddInvestmentPage() {
         const totalQty = oldQty + newQty;
         const weightedAvg = ((oldQty * oldCost) + (newQty * newCost)) / totalQty;
         toast.loading(
-          `Adding to existing ${data.symbol}: ${oldQty.toLocaleString()} + ${newQty.toLocaleString()} = ${totalQty.toLocaleString()} shares @ $${weightedAvg.toFixed(2)} avg`,
+          t('portfolio:addHolding.aggregatePreview', {
+            symbol: data.symbol,
+            oldQty: oldQty.toLocaleString(),
+            newQty: newQty.toLocaleString(),
+            totalQty: totalQty.toLocaleString(),
+            avg: formatCurrency(weightedAvg, data.currency),
+          }),
           { id: 'aggregate-preview', duration: 3000 }
         );
       }
@@ -411,7 +417,7 @@ export default function AddInvestmentPage() {
             ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
             : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
             }`}>
-            {isDemo ? 'Demo Mode' : 'Live'}
+            {isDemo ? t('common:modeAware.demoBadge') : t('portfolio:addHolding.liveBadge')}
           </span>
         </div>
 
@@ -423,7 +429,7 @@ export default function AddInvestmentPage() {
             <div className="flex-1">
               <h1 className="md:hidden text-lg sm:text-xl font-bold text-gray-900 dark:text-white">{t('portfolio:addHolding.title')}</h1>
               <p className="text-sm text-gray-600 dark:text-gray-400">
-                {isDemo ? 'Demo data only' : 'Add to your portfolio'}
+                {isDemo ? t('portfolio:addHolding.subtitleDemo') : t('portfolio:addHolding.subtitle')}
               </p>
             </div>
           </div>
@@ -432,7 +438,7 @@ export default function AddInvestmentPage() {
           <div className="mb-4 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
             <div className="flex items-center gap-2">
               <span className="text-amber-700 dark:text-amber-400 font-medium text-sm">
-                ⚠️ Fields marked with <span className="text-error-700 dark:text-error-500">*</span> {t('portfolio:addHolding.areRequired')}
+                ⚠️ {t('portfolio:addHolding.fieldsMarked')} <span className="text-error-700 dark:text-error-500">*</span> {t('portfolio:addHolding.areRequired')}
               </span>
             </div>
           </div>
@@ -476,7 +482,7 @@ export default function AddInvestmentPage() {
                       disabled={isLoadingQuote || !watch('symbol')}
                       className="px-4 py-2 bg-primary-700 hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors text-sm"
                     >
-                      {isLoadingQuote ? 'Loading...' : 'Lookup'}
+                      {isLoadingQuote ? t('portfolio:addHolding.lookup.loading') : t('portfolio:addHolding.lookup.button')}
                     </button>
                   </div>
 
@@ -521,7 +527,7 @@ export default function AddInvestmentPage() {
                   >
                     {investmentTypes.map((type) => (
                       <option key={type.value} value={type.value}>
-                        {type.label}
+                        {t(`portfolio:addHolding.typeOptions.${type.value}`, type.label)}
                       </option>
                     ))}
                   </select>
@@ -673,7 +679,7 @@ export default function AddInvestmentPage() {
 
                 <div className="flex items-end">
                   <div className="text-xs text-gray-500 dark:text-gray-400">
-                    💡 Tip: Use the Lookup button to auto-fill exchange, currency, and current price
+                    💡 {t('portfolio:addHolding.lookupTip')}
                   </div>
                 </div>
               </div>
