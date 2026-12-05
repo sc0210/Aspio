@@ -155,6 +155,20 @@ describe('ApiClient', () => {
       expect(mockFetch.mock.calls[1][1].headers['Authorization']).toBe('Bearer new-tok');
     });
 
+    it('resends every request of a burst the backend refused, not just the first', async () => {
+      mockGetSession
+        .mockResolvedValueOnce({ accessToken: 'dead-tok', accessTokenExpiresIn: 3600_000 })
+        .mockResolvedValue({ accessToken: 'new-tok', accessTokenExpiresIn: 3600_000 });
+      mockFetch.mockImplementation((_url: string, init: { headers: Record<string, string> }) =>
+        Promise.resolve(init.headers['Authorization'] === 'Bearer dead-tok'
+          ? { ...makeJsonResponse({}), ok: false, status: 401 }
+          : makeJsonResponse({})));
+      apiClient.setAccessToken('internal-tok');
+
+      await expect(Promise.all([apiClient.get('/a'), apiClient.get('/b'), apiClient.get('/c')])).resolves.toHaveLength(3);
+      expect(mockGetSession).toHaveBeenCalledTimes(2);
+    });
+
     it('does not resend when NextAuth returns the token that was just refused', async () => {
       mockGetSession.mockResolvedValue({ accessToken: 'dead-tok', accessTokenExpiresIn: 3600_000 });
       mockFetch.mockResolvedValue({ ...makeJsonResponse({}), ok: false, status: 401 });

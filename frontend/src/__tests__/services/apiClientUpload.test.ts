@@ -59,7 +59,7 @@ describe('ApiClient.upload()', () => {
   });
 
   it('attaches Authorization header when session token is present', async () => {
-    mockGetSession.mockResolvedValue({ accessToken: 'my-tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+    mockGetSession.mockResolvedValue({ accessToken: 'my-tok', accessTokenExpiresIn: 3600_000 });
     mockFetch.mockResolvedValue(jsonResponse(200, { imported: 1, failed: 0, errors: [] }));
 
     await client.upload('/transactions/upload-import', makeFile());

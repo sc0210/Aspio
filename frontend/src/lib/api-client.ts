@@ -308,9 +308,13 @@ class ApiClient {
         // page on its error until a reload. A 401 is refused before the handler
         // runs, so resending is safe for writes too. Only when NextAuth hands
         // back a different token: the same one would just be refused again.
-        if (response.status === 401 && sessionToken && sessionToken === this._cachedSessionToken) {
-          this._cachedSessionToken = null;
-          this._cachedSessionExpiry = 0;
+        // Every refused request resends, not just the first: in a burst the
+        // others find the cache already cleared (or refilled) by then.
+        if (response.status === 401 && sessionToken) {
+          if (sessionToken === this._cachedSessionToken) {
+            this._cachedSessionToken = null;
+            this._cachedSessionExpiry = 0;
+          }
           if (!isAuthRetry) {
             const fresh = await this._getSessionToken();
             if (fresh && fresh !== sessionToken) return this.request<T>(endpoint, options, true);
