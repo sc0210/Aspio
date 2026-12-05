@@ -179,7 +179,8 @@ scripts/preview down          # stop; the copied data is kept for next time
 Open `http://localhost:8090` on the host, or from a laptop through
 `ssh -L 8090:localhost:8090 <host>`. Sign in with email and password: the copy has your
 accounts, but its sessions are signed with preview-only secrets. After switching branches,
-`scripts/preview up` again. It does not restart after a reboot.
+`scripts/preview up` again; if the previous branch added a migration the new one lacks,
+`up` stops and asks for `db-refresh`. It does not restart after a reboot.
 
 ### Analytics (optional)
 

@@ -60,7 +60,7 @@ case "$cmd" in
       say "the preview database is empty: run 'scripts/preview db-refresh' next"
       exit 0
     fi
-    migrate
+    migrate || die "the preview database is at a schema this checkout does not know (a previous branch's migration?): run 'scripts/preview db-refresh'"
     GIT_SHA=$sha compose up -d
     say "preview of $sha at $URL"
     ;;
