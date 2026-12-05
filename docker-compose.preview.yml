@@ -1,0 +1,156 @@
+# docker-compose.preview.yml
+# ---------------------------------------------------------------------------
+# A PREVIEW copy of the app on the production host, beside production and unable
+# to touch it. Use it to see a branch in the real production build, against a copy
+# of the real data, before it is merged and auto-deployed.
+#
+# Run it from a SEPARATE checkout (e.g. ~/dev/Aspiro), never from the production
+# checkout: the auto-deploy only runs while that one sits on main. Drive it with
+# scripts/preview (up / db-refresh / migrate / down / status); it serves
+#
+#   http://localhost:8090       on the host itself
+#   ssh -L 8090:localhost:8090 <host>   then http://localhost:8090 from a laptop
+#
+# Isolated from production by construction:
+#   - Its own project, container, image, network and volume names (aspiro-preview-*).
+#     docker-compose.yml cannot run on a production host because it reuses
+#     production's container names; this file exists to avoid exactly that.
+#   - Its own Postgres. `scripts/preview db-refresh` copies production in with a
+#     read-only pg_dump; nothing here writes to production's database.
+#   - Nothing reaches the outside on anyone's behalf: no scheduler, LINE credentials
+#     blank, no SMTP, no Google sign-in (its redirect URI is not registered for this
+#     port; sign in with email and password). Loopback-bound, no tunnel.
+#   - restart: "no": it stays down after a reboot until started again.
+#
+# Sessions are signed with preview-only secrets, so a production login cookie is
+# not valid here and the reverse.
+# ---------------------------------------------------------------------------
+name: aspiro-preview
+
+x-backend-environment: &backend-environment
+  - ENVIRONMENT=production
+  - SKIP_DB_SCHEMA_INIT=true
+  - DEBUG=false
+  - LOG_LEVEL=INFO
+  - DATABASE_URL=postgresql+asyncpg://aspiro_user:aspiro_password@postgres:5432/aspiro_db
+  - DATABASE_POOL_SIZE=5
+  - DATABASE_MAX_OVERFLOW=5
+  - SECRET_KEY=preview-only-key-not-a-secret-loopback-only
+  # The placeholder secret and database password above are refused by the production
+  # config; this is its documented opt-out. Acceptable only because every port is
+  # loopback-bound and the data is a disposable copy.
+  - ALLOW_INSECURE_DEFAULTS=true
+  # Written out, not ${VAR:-}: a .env in the preview checkout must not be able to
+  # turn on anything that acts on real people.
+  - ENABLE_SCHEDULER=false
+  - LINE_CHANNEL_SECRET=
+  - LINE_CHANNEL_ACCESS_TOKEN=
+  - SMTP_HOST=
+  - SMTP_USER=
+  - SMTP_PASSWORD=
+  - GOOGLE_CLIENT_ID=
+  - GOOGLE_CLIENT_SECRET=
+  - FINLAB_API_TOKEN=
+  - ALGORITHM=HS256
+  - ACCESS_TOKEN_EXPIRE_MINUTES=30
+  - REFRESH_TOKEN_EXPIRE_DAYS=7
+  - CORS_ORIGINS=["http://localhost:8090"]
+  - TRUSTED_PROXY_COUNT=1   # caddy only
+  - FRONTEND_URL=http://localhost:8090
+  - DEMO_ACCOUNT_ENABLED=false
+  - QUICKCHART_URL=https://quickchart.io/chart
+  - UPLOAD_PATH=/app/uploads/transactions
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: aspiro-preview-postgres
+    environment:
+      - POSTGRES_USER=aspiro_user
+      - POSTGRES_PASSWORD=aspiro_password
+      - POSTGRES_DB=aspiro_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aspiro_user -d aspiro_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1g
+    restart: "no"
+
+  # One-shot: `scripts/preview migrate` brings the copied schema up to this branch's head.
+  migrate:
+    image: aspiro-preview-backend:latest
+    pull_policy: never
+    profiles: ["migrate"]
+    command: ["bash", "scripts/migrate.sh"]
+    environment: *backend-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    image: aspiro-preview-backend:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        - GIT_SHA=${GIT_SHA:-preview}
+    container_name: aspiro-preview-backend
+    environment: *backend-environment
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 40s
+    mem_limit: 1g
+    restart: "no"
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+
+  frontend:
+    image: aspiro-preview-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=   # same-origin /api/v1, routed by caddy
+        - GIT_SHA=${GIT_SHA:-preview}
+    container_name: aspiro-preview-frontend
+    environment:
+      - NODE_ENV=production
+      - INTERNAL_API_URL=http://backend:8000/api/v1
+      # NEXTAUTH_URL deliberately unset (absent, not empty): with AUTH_TRUST_HOST
+      # NextAuth takes its URL from each request, so a forwarded port works too.
+      - AUTH_TRUST_HOST=true
+      - NEXTAUTH_SECRET=preview-only-nextauth-secret-loopback-only
+      - GOOGLE_CLIENT_ID=
+      - GOOGLE_CLIENT_SECRET=
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: 1g
+    restart: "no"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: aspiro-preview-caddy
+    ports:
+      - "127.0.0.1:8090:80"
+    volumes:
+      - ./caddy/Caddyfile.http:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - frontend
+      - backend
+    restart: "no"
+
+volumes:
+  pgdata:
+  uploads:

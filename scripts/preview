@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# preview — run this checkout as a preview beside production (docker-compose.preview.yml).
+#
+#   scripts/preview up           build this checkout and start it at http://localhost:8090
+#   scripts/preview db-refresh   replace the preview database with a copy of production
+#   scripts/preview migrate      bring the preview database to this checkout's schema head
+#   scripts/preview status       what is running, and which commit
+#   scripts/preview down         stop it (the copied database is kept)
+#   scripts/preview destroy      stop it and delete its database and uploads
+#
+# Run from a checkout that is NOT the production one: the auto-deploy only acts while
+# the production checkout is on main, and building a branch there would also leave the
+# working tree on that branch. The first time, run `up` then `db-refresh`.
+#
+# Environment:
+#   ASPIRO_PROD_DIR            production checkout, refused as a preview (default ~/Documents/Dev/Aspiro)
+#   ASPIRO_PROD_DB_CONTAINER   production Postgres container to copy from (default aspiro-postgres)
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+PROD_DIR=${ASPIRO_PROD_DIR:-$HOME/Documents/Dev/Aspiro}
+PROD_DB=${ASPIRO_PROD_DB_CONTAINER:-aspiro-postgres}
+PREVIEW_DB=aspiro-preview-postgres
+URL=http://localhost:8090
+
+die() { echo "preview: $*" >&2; exit 1; }
+say() { echo "==> $*"; }
+
+if [ -d "$PROD_DIR" ] && [ "$ROOT" = "$(cd "$PROD_DIR" && pwd -P)" ]; then
+  die "this is the production checkout ($PROD_DIR); run the preview from another clone"
+fi
+
+cd "$ROOT"
+compose() { docker compose -f docker-compose.preview.yml "$@"; }
+
+db_ready() {
+  compose up -d postgres >/dev/null
+  for _ in $(seq 1 60); do
+    docker exec "$PREVIEW_DB" pg_isready -q -U aspiro_user -d aspiro_db && return 0
+    sleep 1
+  done
+  die "preview Postgres did not come up"
+}
+
+migrate() {
+  say "migrating the preview database to this checkout's head"
+  compose --profile migrate run --rm migrate
+}
+
+cmd=${1:-}
+case "$cmd" in
+  up)
+    sha=$(git rev-parse --short HEAD)
+    say "building $(git rev-parse --abbrev-ref HEAD) @ $sha"
+    GIT_SHA=$sha compose build backend frontend
+    db_ready
+    tables=$(docker exec "$PREVIEW_DB" psql -U aspiro_user -d aspiro_db -tAc \
+      "select count(*) from information_schema.tables where table_schema = 'public'")
+    if [ "$tables" -eq 0 ]; then
+      say "the preview database is empty: run 'scripts/preview db-refresh' next"
+      exit 0
+    fi
+    migrate
+    GIT_SHA=$sha compose up -d
+    say "preview of $sha at $URL"
+    ;;
+
+  db-refresh)
+    docker inspect "$PROD_DB" >/dev/null 2>&1 || die "no production database container '$PROD_DB'"
+    db_ready
+    say "stopping the preview app while its database is replaced"
+    compose stop backend frontend caddy >/dev/null 2>&1 || true
+    say "recreating the preview database"
+    docker exec "$PREVIEW_DB" psql -q -U aspiro_user -d postgres -v ON_ERROR_STOP=1 \
+      -c "drop database if exists aspiro_db with (force)" -c "create database aspiro_db"
+    # pg_dump only reads; its credentials come from the production container's own env.
+    say "copying production ($PROD_DB) into the preview database"
+    docker exec "$PROD_DB" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-privileges' \
+      | docker exec -i "$PREVIEW_DB" psql -q -U aspiro_user -d aspiro_db -v ON_ERROR_STOP=1 >/dev/null
+    say "copied: $(docker exec "$PREVIEW_DB" psql -U aspiro_user -d aspiro_db -tAc 'select count(*) from transactions') transactions"
+    if docker image inspect aspiro-preview-backend:latest >/dev/null 2>&1; then
+      migrate
+      compose up -d
+      say "preview at $URL"
+    else
+      say "no preview build yet: run 'scripts/preview up'"
+    fi
+    ;;
+
+  migrate)
+    db_ready
+    migrate
+    ;;
+
+  status)
+    compose ps
+    commit=$(docker exec aspiro-preview-backend curl -fsS http://localhost:8000/health 2>/dev/null \
+      | sed -n 's/.*"commit":"\([^"]*\)".*/\1/p') || true
+    echo "checkout: $(git rev-parse --abbrev-ref HEAD) @ $(git rev-parse --short HEAD)   running: ${commit:-not running}   $URL"
+    ;;
+
+  down)
+    compose down
+    ;;
+
+  destroy)
+    compose down -v
+    ;;
+
+  *)
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    [ -z "$cmd" ] || exit 2
+    ;;
+esac
