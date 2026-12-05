@@ -183,3 +183,12 @@ export function buildTrendHoldingRows(
   const tableTotal = rows.reduce((sum, r) => sum + held(r), 0);
   return rows.map((r) => ({ ...r, weight: tableTotal > 0 ? (held(r) / tableTotal) * 100 : 0 }));
 }
+
+/**
+ * Whether a row's period change reads as a gain. The money change decides it:
+ * a holding bought mid-period has no %, and reading that null as 0 printed a
+ * loss as "+-NT$500" in the rise colour. Where a % exists it has the same sign.
+ */
+export function isRowGain(row: Pick<HoldingRow, 'periodChange' | 'periodChangePct'>): boolean {
+  return (row.periodChange ?? row.periodChangePct ?? 0) >= 0;
+}
