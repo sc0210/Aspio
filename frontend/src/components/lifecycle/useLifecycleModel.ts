@@ -107,8 +107,19 @@ export function useLifecycleModel() {
     // ---- The position today -------------------------------------------------
 
     const monthlyIncome = cashFlow.hasData ? cashFlow.avgMonthlyIncome : num(stats?.monthlyIncome);
-    const monthlyExpenses = cashFlow.hasData ? cashFlow.avgMonthlyExpense : num(stats?.monthlyExpenses);
-    const monthlySavings = monthlyIncome - monthlyExpenses;
+    // Today's loan payments, every loan still owing. The 12-month average smears
+    // them: payments that went 13,815 → 55,488/mo within the window averaged
+    // ~17,800, so savings read ~37,700/mo better than they are, and the coverage
+    // and runway gauges, the target and the glidepath all inherited it.
+    const currentDebtService = loans
+        .filter((l) => l.status === 'active' && num(l.current_balance) > 0)
+        .reduce((s, l) => s + Math.max(0, num(l.minimum_payment)), 0);
+    // Living costs alone: the averaged loan payments come out, today's go back in
+    // below. The one-month fallback already holds this month's actual payments.
+    const livingExpenses = cashFlow.hasData
+        ? Math.max(0, cashFlow.avgMonthlyExpense - cashFlow.avgMonthlyDebtService)
+        : num(stats?.monthlyExpenses);
+    const monthlySavings = monthlyIncome - livingExpenses - (cashFlow.hasData ? currentDebtService : 0);
     const cashFlowBasisMonths = cashFlow.hasData ? cashFlow.monthsAveraged : 0;
 
     const stockExposure = num(stats?.portfolio_wallet);
@@ -261,8 +272,13 @@ export function useLifecycleModel() {
             monthlyPayment: debt.monthlyPayment,
             monthlySavings,
             liquidReserve,
+            // Everything else due each month with no income: living costs plus
+            // any loan outside the strategy (the stress payment is the strategy's).
+            monthlyLivingExpenses: livingExpenses
+                + (cashFlow.hasData ? Math.max(0, currentDebtService - debt.monthlyPayment) : 0),
         }),
-        [stockExposure, cashAssets, debt.balance, debt.monthlyPayment, monthlySavings, liquidReserve],
+        [stockExposure, cashAssets, debt.balance, debt.monthlyPayment, monthlySavings, liquidReserve,
+            livingExpenses, currentDebtService, cashFlow.hasData],
     );
 
     const glidepathSeed: GlidepathSeed = useMemo(

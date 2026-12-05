@@ -12,6 +12,12 @@ import type { SimulatorDerived } from '@/components/housing/BuyVsRentSimulator';
 
 const INITIAL = projectBuyVsRent(DEFAULT_BUY_VS_RENT);
 
+/** Money fields arrive as Decimal strings despite the `number` type; `+` would concatenate. */
+const num = (v: unknown): number => {
+    const n = Number(v ?? 0);
+    return Number.isFinite(n) ? n : 0;
+};
+
 /**
  * Constant starting point so the readiness card has sane cash figures before the
  * simulator mounts and reports its own derived values.
@@ -54,20 +60,31 @@ export function useHousingModel(derived: SimulatorDerived) {
         if (!authLoading && !isAuthenticated && !isDemo) router.replace('/auth/signin');
     }, [authLoading, isAuthenticated, isDemo, router]);
 
-    const seed: ReadinessSeed = useMemo(
-        () => ({
-            debtBalance: stats?.total_debt ?? 0,
-            // 可動用資金: cash (Life) + easily-liquidated investments (Portfolio).
-            liquidFunds: (stats?.life_wallet ?? 0) + (stats?.portfolio_wallet ?? 0),
-            // 金融資產: all financial assets today (no property yet).
-            financialAssets: stats?.total_asset ?? 0,
+    // The plan is to buy AFTER clearing the 信貸 (condition ①), decided
+    // 2026-12-05. So every figure is the position once the debt is repaid:
+    // assets net of it, and cash flow without the loan payments. Counting the
+    // borrowed money as down-payment cash while charging only a smeared average
+    // of the payments mixed two scenarios that cannot both happen. The debt
+    // itself still shows under ① as the step to take first.
+    const seed: ReadinessSeed = useMemo(() => {
+        const debt = num(stats?.total_debt);
+        return {
+            debtBalance: debt,
+            // 可動用資金: cash (Life) + easily-liquidated investments (Portfolio),
+            // less what clearing the debt takes out of them.
+            liquidFunds: Math.max(0, num(stats?.life_wallet) + num(stats?.portfolio_wallet) - debt),
+            // 金融資產: all financial assets net of debt (no property yet).
+            financialAssets: num(stats?.total_asset) - debt,
             // Prefer the trailing 12-month average; fall back to the dashboard's
             // current-month figure until enough history exists.
-            monthlyIncome: cashFlow.hasData ? cashFlow.avgMonthlyIncome : (stats?.monthlyIncome ?? 0),
-            monthlyExpenses: cashFlow.hasData ? cashFlow.avgMonthlyExpense : (stats?.monthlyExpenses ?? 0),
-        }),
-        [stats, cashFlow.hasData, cashFlow.avgMonthlyIncome, cashFlow.avgMonthlyExpense],
-    );
+            monthlyIncome: cashFlow.hasData ? cashFlow.avgMonthlyIncome : num(stats?.monthlyIncome),
+            // No loan payments once the debt is cleared. The one-month fallback
+            // cannot separate them, so it keeps them (the cautious direction).
+            monthlyExpenses: cashFlow.hasData
+                ? Math.max(0, cashFlow.avgMonthlyExpense - cashFlow.avgMonthlyDebtService)
+                : num(stats?.monthlyExpenses),
+        };
+    }, [stats, cashFlow.hasData, cashFlow.avgMonthlyIncome, cashFlow.avgMonthlyExpense, cashFlow.avgMonthlyDebtService]);
 
     const cashFlowBasisMonths = cashFlow.hasData ? cashFlow.monthsAveraged : 0;
 

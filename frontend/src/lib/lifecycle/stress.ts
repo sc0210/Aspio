@@ -12,7 +12,8 @@
  *
  * Two gauges therefore matter more than the ratio itself:
  *   - coverage — how much of your free cash flow the payment consumes
- *   - runway   — how many payments your reserves cover with zero income
+ *   - runway   — how many months your reserves carry you with zero income:
+ *                living costs and the payment, without selling stock
  *
  * Pure functions; amounts in base currency.
  */
@@ -29,14 +30,21 @@ interface StressInputs {
     /** Total monthly payment across the investment loans. */
     monthlyPayment: number;
     /**
-     * Net monthly savings — income minus expenses. Loan repayments are recorded
-     * as expense transactions in Aspiro, so this figure is **already net of
-     * debt service**; `preDebtSurplus` adds the payment back to recover free
-     * cash flow before the loan.
+     * Net monthly savings — income minus living costs minus **today's** loan
+     * payments; `preDebtSurplus` adds `monthlyPayment` back to recover free cash
+     * flow before the loan. It must be net of the payment due now, not of an
+     * average of past payments: adding today's payment back onto savings that
+     * only ever had a smaller average taken out invents free cash flow.
      */
     monthlySavings: number;
     /** Cash you could actually reach without selling stock: Emergency + Life. */
     liquidReserve: number;
+    /**
+     * What else must be paid each month even with no income — living costs and
+     * any debt outside the strategy. Without it the runway counted loan payments
+     * only, as if you could stop eating when the salary stopped.
+     */
+    monthlyLivingExpenses?: number;
     /** Drawdown scenarios to evaluate, in percent. */
     drops?: number[];
 }
@@ -71,8 +79,10 @@ export interface StressResult {
     /** preDebtSurplus ÷ payment. 2.0 = the payment eats half your free cash flow. */
     coverageRatio: number | null;
     coverageSeverity: Severity;
-    /** Months of payments the reserve covers with no income at all. */
+    /** Months the reserve covers living costs plus the payment, with no income at all. */
     runwayMonths: number | null;
+    /** What the runway divides into: living costs plus the payment, per month. */
+    runwayOutgoings: number;
     runwaySeverity: Severity;
     /** The scenario this page exists to prevent: a drawdown forcing a sale. */
     forcedSaleRisk: boolean;
@@ -86,7 +96,7 @@ function coverageSeverityFor(ratio: number | null): Severity {
     return 'danger';
 }
 
-/** Six months of payments is the floor; a year is where you stop worrying. */
+/** Six months of outgoings is the floor; a year is where you stop worrying. */
 function runwaySeverityFor(months: number | null): Severity {
     if (months === null) return 'safe';
     if (months >= 12) return 'safe';
@@ -119,6 +129,7 @@ export function evaluateStress({
     monthlyPayment,
     monthlySavings,
     liquidReserve,
+    monthlyLivingExpenses = 0,
     drops = DEFAULT_DROPS,
 }: StressInputs): StressResult {
     const exposure = Math.max(0, stockExposure);
@@ -140,7 +151,8 @@ export function evaluateStress({
     const payment = investmentDebt > 0 ? Math.max(0, monthlyPayment) : 0;
     const preDebtSurplus = monthlySavings + payment;
     const coverageRatio = payment > 0 ? preDebtSurplus / payment : null;
-    const runwayMonths = payment > 0 ? Math.max(0, liquidReserve) / payment : null;
+    const outgoings = payment + Math.max(0, monthlyLivingExpenses);
+    const runwayMonths = outgoings > 0 ? Math.max(0, liquidReserve) / outgoings : null;
 
     const coverageSeverity = coverageSeverityFor(coverageRatio);
     const runwaySeverity = runwaySeverityFor(runwayMonths);
@@ -155,6 +167,7 @@ export function evaluateStress({
         coverageRatio,
         coverageSeverity,
         runwayMonths,
+        runwayOutgoings: outgoings,
         runwaySeverity,
         // Either gauge in the red means a bad market can force your hand: no
         // spare cash flow to make the payment, or no reserve to make it from.

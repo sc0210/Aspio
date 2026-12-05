@@ -53,6 +53,19 @@ describe('useAnnualCashFlow', () => {
         expect(result.current.hasData).toBe(true);
     });
 
+    it('reports the loan-payment share of spending so a caller can price today\'s payment', () => {
+        // A payment that started last month averages to half of it over two months.
+        setTx([
+            row({ amount: 20_000, transaction_date: monthsAgo(1) }),
+            row({ amount: 20_000, transaction_date: monthsAgo(2) }),
+            row({ amount: 50_000, category: 'Loan Payment', transaction_date: monthsAgo(1) }),
+            { ...row({ amount: 10_000, category: 'Other', transaction_date: monthsAgo(1) }), loanId: 'loan-1' } as Row,
+        ]);
+        const { result } = renderHook(() => useAnnualCashFlow());
+        expect(result.current.avgMonthlyExpense).toBe(50_000);
+        expect(result.current.avgMonthlyDebtService).toBe(30_000);
+    });
+
     it('counts neither leg of a wallet transfer as income or spending', () => {
         const withoutTransfer = [
             row({ type: 'income', category: 'Salary', amount: 80_000 }),

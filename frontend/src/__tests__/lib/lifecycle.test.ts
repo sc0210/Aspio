@@ -246,6 +246,16 @@ describe('evaluateStress', () => {
         expect(s.coverageSeverity).toBe('safe');
     });
 
+    it('runway pays living costs too — with no income you still eat', () => {
+        // 50萬 of reserves against 30,000 of payment alone read 16 months; with
+        // 70,000 of living costs on top it lasts 5.
+        const s = evaluateStress({ ...base, monthlyLivingExpenses: 70_000 });
+        expect(s.runwayOutgoings).toBe(100_000);
+        expect(s.runwayMonths).toBeCloseTo(5, 6);
+        expect(s.runwaySeverity).toBe('danger');
+        expect(s.forcedSaleRisk).toBe(true);
+    });
+
     it('flags forced-sale risk when the payment eats the free cash flow', () => {
         const s = evaluateStress({ ...base, monthlySavings: -25_000 });
         // Free cash flow 5,000 against a 30,000 payment.

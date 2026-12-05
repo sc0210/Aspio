@@ -101,7 +101,7 @@ export function SafetyPanel({ stress, cashFlowBasisMonths = 0 }: Props) {
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-medium text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
                             <span aria-hidden="true">{run.dot}</span>
-                            {t('lifecycle.safety.runway', 'Payment runway')}
+                            {t('lifecycle.safety.runway', 'Runway with no income')}
                         </span>
                         <span className={cn('text-sm font-bold tabular-nums', run.text)}>
                             {stress.runwayMonths === null
@@ -111,8 +111,10 @@ export function SafetyPanel({ stress, cashFlowBasisMonths = 0 }: Props) {
                     </div>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
                         {stress.runwayMonths === null
-                            ? t('lifecycle.safety.runwayNone', 'No payment to fund from reserves.')
-                            : t('lifecycle.safety.runwayBody', 'How long your reserves keep paying with zero income, without selling stock. Aim for 12 months.')}
+                            ? t('lifecycle.safety.runwayNone', 'Nothing to fund from reserves.')
+                            : t('lifecycle.safety.runwayBody', 'How long your reserves cover living costs plus the payment ({{outgoings}}/mo) with zero income, without selling stock. Aim for 12 months.', {
+                                outgoings: isValueVisible ? formatTWDCompact(stress.runwayOutgoings) : '•••',
+                            })}
                     </p>
                 </div>
             </div>

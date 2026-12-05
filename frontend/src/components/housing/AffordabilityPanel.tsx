@@ -256,7 +256,7 @@ export function AffordabilityPanel({ inputs, cashFlowBasisMonths, termsOwnedBySi
                             ? t('housing.afford.subtitleAdjusted', 'Showing an adjusted scenario — not your live figures.')
                             : cashFlowBasisMonths > 0
                               ? t('housing.afford.subtitleReal', {
-                                    defaultValue: 'From your own income and spending ({{basis}}-mo average) — not a guess.',
+                                    defaultValue: 'From your own income and spending ({{basis}}-mo average) — not a guess. Assumes you clear your loans first: assets net of debt, no loan payments.',
                                     basis: cashFlowBasisMonths,
                                 })
                               : t('housing.afford.subtitleNoData', 'Add a few months of transactions to base this on your real habits.')}

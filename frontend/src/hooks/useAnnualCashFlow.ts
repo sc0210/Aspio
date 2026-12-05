@@ -29,6 +29,7 @@ interface TxLite {
     category?: string;
     transferGroupId?: string | null;
     passThrough?: boolean;
+    loanId?: string | null;
 }
 
 interface AnnualCashFlow {
@@ -36,6 +37,12 @@ interface AnnualCashFlow {
     avgMonthlyIncome: number;
     /** Average monthly living expense over the trailing window (TWD). */
     avgMonthlyExpense: number;
+    /**
+     * The loan-payment share of `avgMonthlyExpense`. Payments change when a loan
+     * is taken or cleared, so an average over the window can sit far from what is
+     * due today: a caller that needs today's figure swaps this part out.
+     */
+    avgMonthlyDebtService: number;
     /** Complete months the average spans (≤ 12) — the divisor used. */
     monthsAveraged: number;
     /** True once at least one complete month contributed income or spending. */
@@ -60,6 +67,7 @@ export function useAnnualCashFlow(): AnnualCashFlow {
 
         let incomeTotal = 0;
         let expenseTotal = 0;
+        let debtServiceTotal = 0;
         const now = new Date();
         const currentMonthIdx = now.getFullYear() * 12 + now.getMonth();
         let earliestIdx = Infinity;
@@ -98,6 +106,7 @@ export function useAnnualCashFlow(): AnnualCashFlow {
             // Null group ⇒ investment purchase (saving, not spending) — excluded.
             if (getExpenseGroupKey(t.category)) {
                 expenseTotal += twd;
+                if (t.loanId || t.category === 'Loan Payment') debtServiceTotal += twd;
                 widenSpan(monthIdx);
             }
         }
@@ -109,6 +118,7 @@ export function useAnnualCashFlow(): AnnualCashFlow {
         return {
             avgMonthlyIncome: Math.round(incomeTotal / monthsAveraged),
             avgMonthlyExpense: Math.round(expenseTotal / monthsAveraged),
+            avgMonthlyDebtService: Math.round(debtServiceTotal / monthsAveraged),
             monthsAveraged,
             hasData: earliestIdx <= latestIdx,
             isLoading,
