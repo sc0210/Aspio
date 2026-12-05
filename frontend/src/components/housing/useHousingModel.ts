@@ -4,7 +4,8 @@ import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppMode } from '@/hooks/useAppMode';
 import { useOptimizedDashboard } from '@/hooks/useOptimizedDashboard';
-import { debtServiceToSwap, useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { debtServiceToSwap } from '@/utils/expenseGroups';
 import { projectBuyVsRent, loanTermsOf, DEFAULT_BUY_VS_RENT, DEFAULT_TARGETS, type HouseTimelineContext } from '@/lib/housing';
 import { calcAffordability, type AffordabilityInputs } from '@/lib/housing/affordability';
 import type { ReadinessSeed } from '@/components/housing/ReadinessScorecard';
@@ -85,11 +86,12 @@ export function useHousingModel(derived: SimulatorDerived) {
                 ? Math.max(0, cashFlow.avgMonthlyExpense - debtServiceToSwap({
                     avgMonthlyDebtService: cashFlow.avgMonthlyDebtService,
                     avgMonthlyUnlinkedLoanPayment: cashFlow.avgMonthlyUnlinkedLoanPayment,
+                    hasLinkedPayments: cashFlow.hasLinkedPayments,
                 }, debt > 0))
                 : num(stats?.monthlyExpenses),
         };
     }, [stats, cashFlow.hasData, cashFlow.avgMonthlyIncome, cashFlow.avgMonthlyExpense,
-        cashFlow.avgMonthlyDebtService, cashFlow.avgMonthlyUnlinkedLoanPayment]);
+        cashFlow.avgMonthlyDebtService, cashFlow.avgMonthlyUnlinkedLoanPayment, cashFlow.hasLinkedPayments]);
 
     const cashFlowBasisMonths = cashFlow.hasData ? cashFlow.monthsAveraged : 0;
 

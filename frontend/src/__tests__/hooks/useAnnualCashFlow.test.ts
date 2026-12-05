@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
-import { debtServiceToSwap, useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { debtServiceToSwap } from '@/utils/expenseGroups';
 
 const mockUseTransactions = jest.fn();
 jest.mock('@/hooks/useTransactions', () => ({
@@ -68,12 +69,12 @@ describe('useAnnualCashFlow', () => {
     });
 
     it('swaps linked payments always, unlinked ones only for someone who never links', () => {
-        const linked = { avgMonthlyDebtService: 30_000, avgMonthlyUnlinkedLoanPayment: 10_000 };
+        const linked = { avgMonthlyDebtService: 30_000, avgMonthlyUnlinkedLoanPayment: 10_000, hasLinkedPayments: true };
         // Links in use: the unlinked 10k is some other obligation, so it stays.
         expect(debtServiceToSwap(linked, true)).toBe(30_000);
         // Loan cleared mid-window: its linked payments have still ended.
         expect(debtServiceToSwap(linked, false)).toBe(30_000);
-        const neverLinked = { avgMonthlyDebtService: 0, avgMonthlyUnlinkedLoanPayment: 10_000 };
+        const neverLinked = { avgMonthlyDebtService: 0, avgMonthlyUnlinkedLoanPayment: 10_000, hasLinkedPayments: false };
         expect(debtServiceToSwap(neverLinked, true)).toBe(10_000);
         // No loan on record: nothing to put it back from, so it stays a cost.
         expect(debtServiceToSwap(neverLinked, false)).toBe(0);

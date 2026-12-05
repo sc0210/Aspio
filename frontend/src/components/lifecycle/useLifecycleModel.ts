@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { toTWD } from '@/utils/formatters';
 import { useAppMode } from '@/hooks/useAppMode';
 import { useOptimizedDashboard } from '@/hooks/useOptimizedDashboard';
-import { debtServiceToSwap, useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { debtServiceToSwap } from '@/utils/expenseGroups';
 import { useLoans } from '@/hooks/useLoans';
 import { useWalletTrends } from '@/hooks/useWalletTrends';
 import { usePortfolioTwr } from '@/hooks/usePortfolioTwr';
@@ -279,11 +280,13 @@ export function useLifecycleModel() {
             liquidReserve,
             // Everything else due each month with no income: living costs plus
             // any loan outside the strategy (the stress payment is the strategy's).
-            // On the month-to-date fallback the payment may already be in living
-            // costs: count it once, whether posted or not — never zero living.
+            // On the month-to-date fallback, spending so far goes in whole: a
+            // posted payment then counts twice, but subtracting one not yet
+            // posted would leave no living costs — for a survival figure, short
+            // is the safe way to be wrong.
             monthlyLivingExpenses: cashFlow.hasData
                 ? livingExpenses + Math.max(0, currentDebtService - debt.monthlyPayment)
-                : Math.max(0, livingExpenses - debt.monthlyPayment),
+                : livingExpenses,
         }),
         [stockExposure, cashAssets, debt.balance, debt.monthlyPayment, monthlySavings, liquidReserve,
             livingExpenses, currentDebtService, cashFlow.hasData],
