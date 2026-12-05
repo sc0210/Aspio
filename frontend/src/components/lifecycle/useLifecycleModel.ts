@@ -115,13 +115,17 @@ export function useLifecycleModel() {
     const currentDebtService = loans
         .filter((l) => l.status === 'active' && num(l.current_balance) > 0)
         .reduce((s, l) => s + toTWD(Math.max(0, num(l.minimum_payment)), l.currency || 'TWD'), 0);
-    // Living costs alone: the averaged loan payments come out, today's go back in
-    // below. The one-month fallback holds this month's payments already, so take
-    // today's out of it the same way — left in, the runway counted them twice.
-    const livingExpenses = Math.max(0, cashFlow.hasData
-        ? cashFlow.avgMonthlyExpense - cashFlow.avgMonthlyDebtService
-        : num(stats?.monthlyExpenses) - currentDebtService);
-    const monthlySavings = monthlyIncome - livingExpenses - currentDebtService;
+    // Living costs alone: the averaged loan payments come out and today's go back
+    // in below, but only when a tracked loan is there to put them back from.
+    // Without one, a logged 'Loan Payment' is a real cost with nothing to replace it.
+    //
+    // The one-month fallback (under a month of history) is month-to-date: this
+    // month's payment may or may not be in it yet. It is left as is, the cautious
+    // reading: subtracting an unposted payment would assume no living costs at all.
+    const livingExpenses = cashFlow.hasData
+        ? Math.max(0, cashFlow.avgMonthlyExpense - (currentDebtService > 0 ? cashFlow.avgMonthlyDebtService : 0))
+        : num(stats?.monthlyExpenses);
+    const monthlySavings = monthlyIncome - livingExpenses - (cashFlow.hasData ? currentDebtService : 0);
     const cashFlowBasisMonths = cashFlow.hasData ? cashFlow.monthsAveraged : 0;
 
     const stockExposure = num(stats?.portfolio_wallet);

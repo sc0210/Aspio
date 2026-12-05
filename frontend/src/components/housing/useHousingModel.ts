@@ -80,8 +80,10 @@ export function useHousingModel(derived: SimulatorDerived) {
             monthlyIncome: cashFlow.hasData ? cashFlow.avgMonthlyIncome : num(stats?.monthlyIncome),
             // No loan payments once the debt is cleared. The one-month fallback
             // cannot separate them, so it keeps them (the cautious direction).
+            // Only with debt on record to clear: a 'Loan Payment' logged with no
+            // tracked loan behind it is not part of the plan, so it stays.
             monthlyExpenses: cashFlow.hasData
-                ? Math.max(0, cashFlow.avgMonthlyExpense - cashFlow.avgMonthlyDebtService)
+                ? Math.max(0, cashFlow.avgMonthlyExpense - (debt > 0 ? cashFlow.avgMonthlyDebtService : 0))
                 : num(stats?.monthlyExpenses),
         };
     }, [stats, cashFlow.hasData, cashFlow.avgMonthlyIncome, cashFlow.avgMonthlyExpense, cashFlow.avgMonthlyDebtService]);

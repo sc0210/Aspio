@@ -55,8 +55,7 @@ describe('useAnnualCashFlow', () => {
 
     it('reports the loan-payment share of spending so a caller can price today\'s payment', () => {
         // A payment that started last month averages to half of it over two months.
-        // An unlinked 'Loan Payment' has no loan record to put it back from, so it
-        // stays a living cost.
+        // Linked or only categorised, both are loan payments.
         setTx([
             row({ amount: 20_000, transaction_date: monthsAgo(1) }),
             row({ amount: 20_000, transaction_date: monthsAgo(2) }),
@@ -65,7 +64,7 @@ describe('useAnnualCashFlow', () => {
         ]);
         const { result } = renderHook(() => useAnnualCashFlow());
         expect(result.current.avgMonthlyExpense).toBe(50_000);
-        expect(result.current.avgMonthlyDebtService).toBe(25_000);
+        expect(result.current.avgMonthlyDebtService).toBe(30_000);
     });
 
     it('counts neither leg of a wallet transfer as income or spending', () => {
