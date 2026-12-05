@@ -68,6 +68,21 @@ describe('useAnnualCashFlow', () => {
         expect(result.current.avgMonthlyUnlinkedLoanPayment).toBe(5_000);
     });
 
+    it('flags a linked payment even when its average rounds to zero', () => {
+        // 5 TWD over 12 months averages to 0; an `=== 0` check read that as
+        // "never linked" and swapped an unrelated unlinked payment.
+        setTx([
+            row({ amount: 20_000, transaction_date: monthsAgo(12) }),
+            row({ amount: 20_000, transaction_date: monthsAgo(1) }),
+            { ...row({ amount: 5, category: 'Loan Payment', transaction_date: monthsAgo(1) }), loanId: 'loan-1' } as Row,
+            row({ amount: 10_000, category: 'Loan Payment', transaction_date: monthsAgo(1) }),
+        ]);
+        const { result } = renderHook(() => useAnnualCashFlow());
+        expect(result.current.avgMonthlyDebtService).toBe(0);
+        expect(result.current.hasLinkedPayments).toBe(true);
+        expect(debtServiceToSwap(result.current, true)).toBe(0);
+    });
+
     it('swaps linked payments always, unlinked ones only for someone who never links', () => {
         const linked = { avgMonthlyDebtService: 30_000, avgMonthlyUnlinkedLoanPayment: 10_000, hasLinkedPayments: true };
         // Links in use: the unlinked 10k is some other obligation, so it stays.
