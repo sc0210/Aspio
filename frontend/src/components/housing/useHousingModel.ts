@@ -125,9 +125,11 @@ export function useHousingModel(derived: SimulatorDerived) {
             monthlySavings: Math.max(0, seed.monthlyIncome - seed.monthlyExpenses),
             liquidTarget: DEFAULT_TARGETS.liquidFundsMin,
             annualReturnPct: 6,
-            currentDebt: seed.debtBalance,
+            // Cleared before buying, like every other figure here: the liquid
+            // funds above already paid it off.
+            currentDebt: 0,
         }),
-        [seed.liquidFunds, seed.monthlyIncome, seed.monthlyExpenses, seed.debtBalance],
+        [seed.liquidFunds, seed.monthlyIncome, seed.monthlyExpenses],
     );
 
     // The 12-month basis too: until it arrives the seed falls back to one month.

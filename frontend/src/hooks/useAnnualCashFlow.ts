@@ -106,7 +106,10 @@ export function useAnnualCashFlow(): AnnualCashFlow {
             // Null group ⇒ investment purchase (saving, not spending) — excluded.
             if (getExpenseGroupKey(t.category)) {
                 expenseTotal += twd;
-                if (t.loanId || t.category === 'Loan Payment') debtServiceTotal += twd;
+                // Linked rows only: callers put back today's payment from the loan
+                // records, so a payment with no loan behind it must stay a living
+                // cost or it would vanish from both sides.
+                if (t.loanId) debtServiceTotal += twd;
                 widenSpan(monthIdx);
             }
         }
