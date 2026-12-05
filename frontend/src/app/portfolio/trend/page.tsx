@@ -357,7 +357,7 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                 and hid the value, change and weight off to the right. */}
             <ul className="sm:hidden divide-y divide-gray-100 dark:divide-gray-700/50">
                 {filtered.investments.map((row) => {
-                    const isPositive = (row.periodChangePct ?? 0) >= 0;
+                    const isPositive = (row.periodChangePct ?? row.periodChange ?? 0) >= 0;
                     const hasData = row.periodChange !== null || row.periodChangePct !== null;
                     const tone = isPositive ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400';
                     return (
@@ -459,7 +459,7 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
                         {filtered.investments.map((row, idx) => {
-                            const isPositive = (row.periodChangePct ?? 0) >= 0;
+                            const isPositive = (row.periodChangePct ?? row.periodChange ?? 0) >= 0;
                             // hasData: either a $ change or a % change is available
                             const hasData = row.periodChange !== null || row.periodChangePct !== null;
                             return (
