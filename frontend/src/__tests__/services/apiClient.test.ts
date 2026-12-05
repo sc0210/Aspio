@@ -82,7 +82,7 @@ describe('ApiClient', () => {
     beforeEach(() => mockGetSession.mockReset());
 
     it('calls getSession only once across multiple requests when token is fresh', async () => {
-      mockGetSession.mockResolvedValue({ accessToken: 'fresh-token', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      mockGetSession.mockResolvedValue({ accessToken: 'fresh-token', accessTokenExpires: Date.now() + 3600_000 });
       mockFetch.mockResolvedValue(makeJsonResponse({ ok: true }));
 
       await apiClient.get('/a');
@@ -93,7 +93,7 @@ describe('ApiClient', () => {
     });
 
     it('uses session token over internal accessToken', async () => {
-      mockGetSession.mockResolvedValue({ accessToken: 'session-tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      mockGetSession.mockResolvedValue({ accessToken: 'session-tok', accessTokenExpires: Date.now() + 3600_000 });
       apiClient.setAccessToken('internal-tok');
       mockFetch.mockResolvedValue(makeJsonResponse({}));
 
@@ -115,7 +115,7 @@ describe('ApiClient', () => {
     });
 
     it('invalidates session cache when clearAccessToken is called', async () => {
-      mockGetSession.mockResolvedValue({ accessToken: 'tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      mockGetSession.mockResolvedValue({ accessToken: 'tok', accessTokenExpires: Date.now() + 3600_000 });
       mockFetch.mockResolvedValue(makeJsonResponse({}));
 
       await apiClient.get('/a');
@@ -128,7 +128,7 @@ describe('ApiClient', () => {
 
     it('re-fetches session when token is within 60 s of expiry', async () => {
       // Expire in 30 s — within the 60 s refresh window
-      const nearExpiry = Math.floor(Date.now() / 1000) + 30;
+      const nearExpiry = Date.now() + 30_000;
       mockGetSession.mockResolvedValue({ accessToken: 'near-expiry-tok', accessTokenExpires: nearExpiry });
       mockFetch.mockResolvedValue(makeJsonResponse({}));
 
@@ -139,10 +139,27 @@ describe('ApiClient', () => {
       expect(mockGetSession).toHaveBeenCalledTimes(2);
     });
 
+    it('drops a token the backend rejected, so the retry asks for a fresh one', async () => {
+      // The backend can expire a token before the cache does; resending it kept
+      // a page on 401s until a full reload.
+      mockGetSession
+        .mockResolvedValueOnce({ accessToken: 'dead-tok', accessTokenExpires: Date.now() + 3600_000 })
+        .mockResolvedValueOnce({ accessToken: 'new-tok', accessTokenExpires: Date.now() + 3600_000 });
+      mockFetch
+        .mockResolvedValueOnce({ ...makeJsonResponse({}), ok: false, status: 401 })
+        .mockResolvedValueOnce(makeJsonResponse({}));
+      apiClient.setAccessToken('internal-tok');
+
+      await expect(apiClient.get('/a')).rejects.toThrow();
+      await apiClient.get('/a');
+
+      expect(mockFetch.mock.calls[1][1].headers['Authorization']).toBe('Bearer new-tok');
+    });
+
     it('shares one getSession call across concurrent requests', async () => {
       // A page's queries all fire at once on a cold cache; each used to make its
       // own /api/auth/session round-trip before the first data request went out.
-      mockGetSession.mockResolvedValue({ accessToken: 'tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      mockGetSession.mockResolvedValue({ accessToken: 'tok', accessTokenExpires: Date.now() + 3600_000 });
       mockFetch.mockResolvedValue(makeJsonResponse({}));
 
       await Promise.all([apiClient.get('/a'), apiClient.get('/b'), apiClient.get('/c')]);
@@ -161,7 +178,7 @@ describe('ApiClient', () => {
 
       const inFlight = apiClient.get('/a');
       apiClient.clearAccessToken(); // signed out while the lookup was pending
-      resolveSession({ accessToken: 'old-tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      resolveSession({ accessToken: 'old-tok', accessTokenExpires: Date.now() + 3600_000 });
       await inFlight;
       await apiClient.get('/b');
 

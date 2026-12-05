@@ -35,6 +35,8 @@ declare module 'next-auth' {
 
   interface Session {
     accessToken?: string;
+    /** When NextAuth will next refresh accessToken, in Unix ms. */
+    accessTokenExpires?: number;
     error?: string;
     user: {
       id?: string;
@@ -359,6 +361,9 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.userId as string;
         session.user.role = token.role as string;
         session.accessToken = token.accessToken;
+        // The api client caches accessToken until this moment; without it the
+        // client guessed, and kept sending a token the backend had expired.
+        session.accessTokenExpires = token.accessTokenExpires;
       }
       return session;
     },

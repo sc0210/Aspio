@@ -179,10 +179,9 @@ class ApiClient {
       if (token?.accessToken) {
         if (isCurrent()) {
           this._cachedSessionToken = token.accessToken;
-          // accessTokenExpires is in seconds (JWT standard); fall back to 25-minute window
-          this._cachedSessionExpiry = token.accessTokenExpires
-            ? token.accessTokenExpires * 1000
-            : nowMs + 25 * 60 * 1000;
+          // accessTokenExpires is Unix ms (lib/auth.ts). Without it, cache briefly:
+          // the token may already be most of the way through its backend lifetime.
+          this._cachedSessionExpiry = token.accessTokenExpires ?? nowMs + 2 * 60 * 1000;
         }
         return token.accessToken;
       }
@@ -297,6 +296,13 @@ class ApiClient {
             console.debug(`Report endpoint not implemented: ${endpoint}`);
           }
           throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // A rejected session token must not be sent again: drop it so the next
+        // request (React Query's retry) asks NextAuth, which refreshes it.
+        if (response.status === 401 && sessionToken && sessionToken === this._cachedSessionToken) {
+          this._cachedSessionToken = null;
+          this._cachedSessionExpiry = 0;
         }
 
         // In demo mode, throw authentication errors so services can handle fallback
