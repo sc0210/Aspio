@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toTWD } from '@/utils/formatters';
 import { useAppMode } from '@/hooks/useAppMode';
 import { useOptimizedDashboard } from '@/hooks/useOptimizedDashboard';
-import { useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { debtServiceToSwap, useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
 import { useLoans } from '@/hooks/useLoans';
 import { useWalletTrends } from '@/hooks/useWalletTrends';
 import { usePortfolioTwr } from '@/hooks/usePortfolioTwr';
@@ -115,15 +115,14 @@ export function useLifecycleModel() {
     const currentDebtService = loans
         .filter((l) => l.status === 'active' && num(l.current_balance) > 0)
         .reduce((s, l) => s + toTWD(Math.max(0, num(l.minimum_payment)), l.currency || 'TWD'), 0);
-    // Living costs alone: the averaged loan payments come out and today's go back
-    // in below, but only when a tracked loan is there to put them back from.
-    // Without one, a logged 'Loan Payment' is a real cost with nothing to replace it.
+    // Living costs alone: the averaged loan payments come out (which ones:
+    // `debtServiceToSwap`) and today's go back in below.
     //
     // The one-month fallback (under a month of history) is month-to-date: this
     // month's payment may or may not be in it yet. It is left as is, the cautious
     // reading: subtracting an unposted payment would assume no living costs at all.
     const livingExpenses = cashFlow.hasData
-        ? Math.max(0, cashFlow.avgMonthlyExpense - (currentDebtService > 0 ? cashFlow.avgMonthlyDebtService : 0))
+        ? Math.max(0, cashFlow.avgMonthlyExpense - debtServiceToSwap(cashFlow, currentDebtService > 0))
         : num(stats?.monthlyExpenses);
     const monthlySavings = monthlyIncome - livingExpenses - (cashFlow.hasData ? currentDebtService : 0);
     const cashFlowBasisMonths = cashFlow.hasData ? cashFlow.monthsAveraged : 0;
@@ -280,10 +279,14 @@ export function useLifecycleModel() {
             liquidReserve,
             // Everything else due each month with no income: living costs plus
             // any loan outside the strategy (the stress payment is the strategy's).
-            monthlyLivingExpenses: livingExpenses + Math.max(0, currentDebtService - debt.monthlyPayment),
+            // On the month-to-date fallback the payment may already be in living
+            // costs: count it once, whether posted or not — never zero living.
+            monthlyLivingExpenses: cashFlow.hasData
+                ? livingExpenses + Math.max(0, currentDebtService - debt.monthlyPayment)
+                : Math.max(0, livingExpenses - debt.monthlyPayment),
         }),
         [stockExposure, cashAssets, debt.balance, debt.monthlyPayment, monthlySavings, liquidReserve,
-            livingExpenses, currentDebtService],
+            livingExpenses, currentDebtService, cashFlow.hasData],
     );
 
     const glidepathSeed: GlidepathSeed = useMemo(

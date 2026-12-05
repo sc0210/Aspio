@@ -38,11 +38,17 @@ interface AnnualCashFlow {
     /** Average monthly living expense over the trailing window (TWD). */
     avgMonthlyExpense: number;
     /**
-     * The loan-payment share of `avgMonthlyExpense`. Payments change when a loan
-     * is taken or cleared, so an average over the window can sit far from what is
-     * due today: a caller that needs today's figure swaps this part out.
+     * The loan-linked share of `avgMonthlyExpense` (rows with a `loanId`).
+     * Payments change when a loan is taken or cleared, so an average over the
+     * window can sit far from what is due today: a caller that needs today's
+     * figure swaps this part out for the loan records' payments.
      */
     avgMonthlyDebtService: number;
+    /**
+     * 'Loan Payment' rows with no loan link. Whose payment they are is unknown, so
+     * it is the caller's call — see `debtServiceToSwap`.
+     */
+    avgMonthlyUnlinkedLoanPayment: number;
     /** Complete months the average spans (≤ 12) — the divisor used. */
     monthsAveraged: number;
     /** True once at least one complete month contributed income or spending. */
@@ -51,6 +57,26 @@ interface AnnualCashFlow {
     /** The 12-month fetch failed (so hasData is false for that reason). */
     isError: boolean;
     refetch: () => void;
+}
+
+/**
+ * The part of the averaged spending that is loan payments a caller will replace
+ * with today's, given whether any loan is still owing.
+ *
+ * Linked payments always: the loan records say what is due now (nothing, for a
+ * loan cleared mid-window). Unlinked 'Loan Payment' rows only when a loan is
+ * owing and nothing was ever linked — someone who logs their loan without the
+ * link. Once anything is linked, an unlinked one is some other obligation with
+ * no record to put it back from, and stays a living cost.
+ */
+export function debtServiceToSwap(
+    cashFlow: Pick<AnnualCashFlow, 'avgMonthlyDebtService' | 'avgMonthlyUnlinkedLoanPayment'>,
+    hasOwingLoan: boolean,
+): number {
+    const unlinked = hasOwingLoan && cashFlow.avgMonthlyDebtService === 0
+        ? cashFlow.avgMonthlyUnlinkedLoanPayment
+        : 0;
+    return cashFlow.avgMonthlyDebtService + unlinked;
 }
 
 export function useAnnualCashFlow(): AnnualCashFlow {
@@ -68,6 +94,7 @@ export function useAnnualCashFlow(): AnnualCashFlow {
         let incomeTotal = 0;
         let expenseTotal = 0;
         let debtServiceTotal = 0;
+        let unlinkedLoanPaymentTotal = 0;
         const now = new Date();
         const currentMonthIdx = now.getFullYear() * 12 + now.getMonth();
         let earliestIdx = Infinity;
@@ -106,10 +133,8 @@ export function useAnnualCashFlow(): AnnualCashFlow {
             // Null group ⇒ investment purchase (saving, not spending) — excluded.
             if (getExpenseGroupKey(t.category)) {
                 expenseTotal += twd;
-                // Linked or not: a payment logged as 'Loan Payment' without the
-                // link is still that loan's payment. Callers put today's back from
-                // the loan records, and only take this out when such a loan exists.
-                if (t.loanId || t.category === 'Loan Payment') debtServiceTotal += twd;
+                if (t.loanId) debtServiceTotal += twd;
+                else if (t.category === 'Loan Payment') unlinkedLoanPaymentTotal += twd;
                 widenSpan(monthIdx);
             }
         }
@@ -122,6 +147,7 @@ export function useAnnualCashFlow(): AnnualCashFlow {
             avgMonthlyIncome: Math.round(incomeTotal / monthsAveraged),
             avgMonthlyExpense: Math.round(expenseTotal / monthsAveraged),
             avgMonthlyDebtService: Math.round(debtServiceTotal / monthsAveraged),
+            avgMonthlyUnlinkedLoanPayment: Math.round(unlinkedLoanPaymentTotal / monthsAveraged),
             monthsAveraged,
             hasData: earliestIdx <= latestIdx,
             isLoading,

@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { debtServiceToSwap, useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
 
 const mockUseTransactions = jest.fn();
 jest.mock('@/hooks/useTransactions', () => ({
@@ -55,7 +55,6 @@ describe('useAnnualCashFlow', () => {
 
     it('reports the loan-payment share of spending so a caller can price today\'s payment', () => {
         // A payment that started last month averages to half of it over two months.
-        // Linked or only categorised, both are loan payments.
         setTx([
             row({ amount: 20_000, transaction_date: monthsAgo(1) }),
             row({ amount: 20_000, transaction_date: monthsAgo(2) }),
@@ -64,7 +63,20 @@ describe('useAnnualCashFlow', () => {
         ]);
         const { result } = renderHook(() => useAnnualCashFlow());
         expect(result.current.avgMonthlyExpense).toBe(50_000);
-        expect(result.current.avgMonthlyDebtService).toBe(30_000);
+        expect(result.current.avgMonthlyDebtService).toBe(25_000);
+        expect(result.current.avgMonthlyUnlinkedLoanPayment).toBe(5_000);
+    });
+
+    it('swaps linked payments always, unlinked ones only for someone who never links', () => {
+        const linked = { avgMonthlyDebtService: 30_000, avgMonthlyUnlinkedLoanPayment: 10_000 };
+        // Links in use: the unlinked 10k is some other obligation, so it stays.
+        expect(debtServiceToSwap(linked, true)).toBe(30_000);
+        // Loan cleared mid-window: its linked payments have still ended.
+        expect(debtServiceToSwap(linked, false)).toBe(30_000);
+        const neverLinked = { avgMonthlyDebtService: 0, avgMonthlyUnlinkedLoanPayment: 10_000 };
+        expect(debtServiceToSwap(neverLinked, true)).toBe(10_000);
+        // No loan on record: nothing to put it back from, so it stays a cost.
+        expect(debtServiceToSwap(neverLinked, false)).toBe(0);
     });
 
     it('counts neither leg of a wallet transfer as income or spending', () => {

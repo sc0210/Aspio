@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppMode } from '@/hooks/useAppMode';
 import { useOptimizedDashboard } from '@/hooks/useOptimizedDashboard';
-import { useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { debtServiceToSwap, useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
 import { projectBuyVsRent, loanTermsOf, DEFAULT_BUY_VS_RENT, DEFAULT_TARGETS, type HouseTimelineContext } from '@/lib/housing';
 import { calcAffordability, type AffordabilityInputs } from '@/lib/housing/affordability';
 import type { ReadinessSeed } from '@/components/housing/ReadinessScorecard';
@@ -80,13 +80,16 @@ export function useHousingModel(derived: SimulatorDerived) {
             monthlyIncome: cashFlow.hasData ? cashFlow.avgMonthlyIncome : num(stats?.monthlyIncome),
             // No loan payments once the debt is cleared. The one-month fallback
             // cannot separate them, so it keeps them (the cautious direction).
-            // Only with debt on record to clear: a 'Loan Payment' logged with no
-            // tracked loan behind it is not part of the plan, so it stays.
+            // Which payments go with the cleared debt: `debtServiceToSwap`.
             monthlyExpenses: cashFlow.hasData
-                ? Math.max(0, cashFlow.avgMonthlyExpense - (debt > 0 ? cashFlow.avgMonthlyDebtService : 0))
+                ? Math.max(0, cashFlow.avgMonthlyExpense - debtServiceToSwap({
+                    avgMonthlyDebtService: cashFlow.avgMonthlyDebtService,
+                    avgMonthlyUnlinkedLoanPayment: cashFlow.avgMonthlyUnlinkedLoanPayment,
+                }, debt > 0))
                 : num(stats?.monthlyExpenses),
         };
-    }, [stats, cashFlow.hasData, cashFlow.avgMonthlyIncome, cashFlow.avgMonthlyExpense, cashFlow.avgMonthlyDebtService]);
+    }, [stats, cashFlow.hasData, cashFlow.avgMonthlyIncome, cashFlow.avgMonthlyExpense,
+        cashFlow.avgMonthlyDebtService, cashFlow.avgMonthlyUnlinkedLoanPayment]);
 
     const cashFlowBasisMonths = cashFlow.hasData ? cashFlow.monthsAveraged : 0;
 
