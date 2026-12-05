@@ -208,7 +208,7 @@ export function ReadinessScorecard({ seed, cashNeededAtPurchase, monthlyHousingC
                         </div>
                         {cashFlowBasisMonths > 0 && (
                             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                {t('housing.ready.basis', 'income/expense: {{n}}-mo average', { n: cashFlowBasisMonths })}
+                                {t('housing.ready.basis', 'income/expense: {{n}}-mo average · loans assumed cleared', { n: cashFlowBasisMonths })}
                             </p>
                         )}
                         {/* Both can be true at once, and the score reflects both. */}

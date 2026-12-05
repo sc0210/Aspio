@@ -29,6 +29,7 @@ interface TxLite {
     category?: string;
     transferGroupId?: string | null;
     passThrough?: boolean;
+    loanId?: string | null;
 }
 
 interface AnnualCashFlow {
@@ -36,6 +37,20 @@ interface AnnualCashFlow {
     avgMonthlyIncome: number;
     /** Average monthly living expense over the trailing window (TWD). */
     avgMonthlyExpense: number;
+    /**
+     * The loan-linked share of `avgMonthlyExpense` (rows with a `loanId`).
+     * Payments change when a loan is taken or cleared, so an average over the
+     * window can sit far from what is due today: a caller that needs today's
+     * figure swaps this part out for the loan records' payments.
+     */
+    avgMonthlyDebtService: number;
+    /**
+     * 'Loan Payment' rows with no loan link. Whose payment they are is unknown, so
+     * it is the caller's call — see `debtServiceToSwap`.
+     */
+    avgMonthlyUnlinkedLoanPayment: number;
+    /** Any loan-linked payment in the window, however small (the average rounds). */
+    hasLinkedPayments: boolean;
     /** Complete months the average spans (≤ 12) — the divisor used. */
     monthsAveraged: number;
     /** True once at least one complete month contributed income or spending. */
@@ -60,6 +75,8 @@ export function useAnnualCashFlow(): AnnualCashFlow {
 
         let incomeTotal = 0;
         let expenseTotal = 0;
+        let debtServiceTotal = 0;
+        let unlinkedLoanPaymentTotal = 0;
         const now = new Date();
         const currentMonthIdx = now.getFullYear() * 12 + now.getMonth();
         let earliestIdx = Infinity;
@@ -98,6 +115,8 @@ export function useAnnualCashFlow(): AnnualCashFlow {
             // Null group ⇒ investment purchase (saving, not spending) — excluded.
             if (getExpenseGroupKey(t.category)) {
                 expenseTotal += twd;
+                if (t.loanId) debtServiceTotal += twd;
+                else if (t.category === 'Loan Payment') unlinkedLoanPaymentTotal += twd;
                 widenSpan(monthIdx);
             }
         }
@@ -109,6 +128,9 @@ export function useAnnualCashFlow(): AnnualCashFlow {
         return {
             avgMonthlyIncome: Math.round(incomeTotal / monthsAveraged),
             avgMonthlyExpense: Math.round(expenseTotal / monthsAveraged),
+            avgMonthlyDebtService: Math.round(debtServiceTotal / monthsAveraged),
+            avgMonthlyUnlinkedLoanPayment: Math.round(unlinkedLoanPaymentTotal / monthsAveraged),
+            hasLinkedPayments: debtServiceTotal > 0,
             monthsAveraged,
             hasData: earliestIdx <= latestIdx,
             isLoading,

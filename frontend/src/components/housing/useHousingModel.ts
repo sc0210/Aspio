@@ -5,12 +5,19 @@ import { useRouter } from 'next/navigation';
 import { useAppMode } from '@/hooks/useAppMode';
 import { useOptimizedDashboard } from '@/hooks/useOptimizedDashboard';
 import { useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { debtServiceToSwap } from '@/utils/expenseGroups';
 import { projectBuyVsRent, loanTermsOf, DEFAULT_BUY_VS_RENT, DEFAULT_TARGETS, type HouseTimelineContext } from '@/lib/housing';
 import { calcAffordability, type AffordabilityInputs } from '@/lib/housing/affordability';
 import type { ReadinessSeed } from '@/components/housing/ReadinessScorecard';
 import type { SimulatorDerived } from '@/components/housing/BuyVsRentSimulator';
 
 const INITIAL = projectBuyVsRent(DEFAULT_BUY_VS_RENT);
+
+/** Money fields arrive as Decimal strings despite the `number` type; `+` would concatenate. */
+const num = (v: unknown): number => {
+    const n = Number(v ?? 0);
+    return Number.isFinite(n) ? n : 0;
+};
 
 /**
  * Constant starting point so the readiness card has sane cash figures before the
@@ -54,20 +61,37 @@ export function useHousingModel(derived: SimulatorDerived) {
         if (!authLoading && !isAuthenticated && !isDemo) router.replace('/auth/signin');
     }, [authLoading, isAuthenticated, isDemo, router]);
 
-    const seed: ReadinessSeed = useMemo(
-        () => ({
-            debtBalance: stats?.total_debt ?? 0,
-            // 可動用資金: cash (Life) + easily-liquidated investments (Portfolio).
-            liquidFunds: (stats?.life_wallet ?? 0) + (stats?.portfolio_wallet ?? 0),
-            // 金融資產: all financial assets today (no property yet).
-            financialAssets: stats?.total_asset ?? 0,
+    // The plan is to buy AFTER clearing the 信貸 (condition ①), decided
+    // 2026-12-05. So every figure is the position once the debt is repaid:
+    // assets net of it, and cash flow without the loan payments. Counting the
+    // borrowed money as down-payment cash while charging only a smeared average
+    // of the payments mixed two scenarios that cannot both happen. The debt
+    // itself still shows under ① as the step to take first.
+    const seed: ReadinessSeed = useMemo(() => {
+        const debt = num(stats?.total_debt);
+        return {
+            debtBalance: debt,
+            // 可動用資金: cash (Life) + easily-liquidated investments (Portfolio),
+            // less what clearing the debt takes out of them.
+            liquidFunds: Math.max(0, num(stats?.life_wallet) + num(stats?.portfolio_wallet) - debt),
+            // 金融資產: all financial assets net of debt (no property yet).
+            financialAssets: num(stats?.total_asset) - debt,
             // Prefer the trailing 12-month average; fall back to the dashboard's
             // current-month figure until enough history exists.
-            monthlyIncome: cashFlow.hasData ? cashFlow.avgMonthlyIncome : (stats?.monthlyIncome ?? 0),
-            monthlyExpenses: cashFlow.hasData ? cashFlow.avgMonthlyExpense : (stats?.monthlyExpenses ?? 0),
-        }),
-        [stats, cashFlow.hasData, cashFlow.avgMonthlyIncome, cashFlow.avgMonthlyExpense],
-    );
+            monthlyIncome: cashFlow.hasData ? cashFlow.avgMonthlyIncome : num(stats?.monthlyIncome),
+            // No loan payments once the debt is cleared. The one-month fallback
+            // cannot separate them, so it keeps them (the cautious direction).
+            // Which payments go with the cleared debt: `debtServiceToSwap`.
+            monthlyExpenses: cashFlow.hasData
+                ? Math.max(0, cashFlow.avgMonthlyExpense - debtServiceToSwap({
+                    avgMonthlyDebtService: cashFlow.avgMonthlyDebtService,
+                    avgMonthlyUnlinkedLoanPayment: cashFlow.avgMonthlyUnlinkedLoanPayment,
+                    hasLinkedPayments: cashFlow.hasLinkedPayments,
+                }, debt > 0))
+                : num(stats?.monthlyExpenses),
+        };
+    }, [stats, cashFlow.hasData, cashFlow.avgMonthlyIncome, cashFlow.avgMonthlyExpense,
+        cashFlow.avgMonthlyDebtService, cashFlow.avgMonthlyUnlinkedLoanPayment, cashFlow.hasLinkedPayments]);
 
     const cashFlowBasisMonths = cashFlow.hasData ? cashFlow.monthsAveraged : 0;
 
@@ -108,9 +132,11 @@ export function useHousingModel(derived: SimulatorDerived) {
             monthlySavings: Math.max(0, seed.monthlyIncome - seed.monthlyExpenses),
             liquidTarget: DEFAULT_TARGETS.liquidFundsMin,
             annualReturnPct: 6,
-            currentDebt: seed.debtBalance,
+            // Cleared before buying, like every other figure here: the liquid
+            // funds above already paid it off.
+            currentDebt: 0,
         }),
-        [seed.liquidFunds, seed.monthlyIncome, seed.monthlyExpenses, seed.debtBalance],
+        [seed.liquidFunds, seed.monthlyIncome, seed.monthlyExpenses],
     );
 
     // The 12-month basis too: until it arrives the seed falls back to one month.

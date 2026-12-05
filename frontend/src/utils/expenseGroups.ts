@@ -147,3 +147,31 @@ export function isEarnedIncome(category: string | null | undefined): boolean {
     const c = (category ?? '').trim().toLowerCase();
     return EARNED_INCOME_KEYWORDS.some(k => c.includes(k));
 }
+
+/**
+ * The part of the averaged spending that is loan payments a caller will replace
+ * with today's, given whether any loan is still owing.
+ *
+ * Linked payments always: the loan records say what is due now (nothing, for a
+ * loan cleared mid-window). Unlinked 'Loan Payment' rows only when a loan is
+ * owing and nothing was ever linked — someone who logs their loan without the
+ * link. Once anything is linked, an unlinked one is some other obligation with
+ * no record to put it back from, and stays a living cost.
+ *
+ * Here, not in the hook's module: tests mock that module whole.
+ */
+export function debtServiceToSwap(
+    cashFlow: {
+        /** Loan-linked payments, averaged per month. */
+        avgMonthlyDebtService: number;
+        /** 'Loan Payment' rows with no link, averaged per month. */
+        avgMonthlyUnlinkedLoanPayment: number;
+        hasLinkedPayments: boolean;
+    },
+    hasOwingLoan: boolean,
+): number {
+    const unlinked = hasOwingLoan && !cashFlow.hasLinkedPayments
+        ? cashFlow.avgMonthlyUnlinkedLoanPayment
+        : 0;
+    return cashFlow.avgMonthlyDebtService + unlinked;
+}

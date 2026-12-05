@@ -6,6 +6,7 @@ import { toTWD } from '@/utils/formatters';
 import { useAppMode } from '@/hooks/useAppMode';
 import { useOptimizedDashboard } from '@/hooks/useOptimizedDashboard';
 import { useAnnualCashFlow } from '@/hooks/useAnnualCashFlow';
+import { debtServiceToSwap } from '@/utils/expenseGroups';
 import { useLoans } from '@/hooks/useLoans';
 import { useWalletTrends } from '@/hooks/useWalletTrends';
 import { usePortfolioTwr } from '@/hooks/usePortfolioTwr';
@@ -107,8 +108,24 @@ export function useLifecycleModel() {
     // ---- The position today -------------------------------------------------
 
     const monthlyIncome = cashFlow.hasData ? cashFlow.avgMonthlyIncome : num(stats?.monthlyIncome);
-    const monthlyExpenses = cashFlow.hasData ? cashFlow.avgMonthlyExpense : num(stats?.monthlyExpenses);
-    const monthlySavings = monthlyIncome - monthlyExpenses;
+    // Today's loan payments, every loan still owing. The 12-month average smears
+    // them: payments that went 13,815 → 55,488/mo within the window averaged
+    // ~17,800, so savings read ~37,700/mo better than they are, and the coverage
+    // and runway gauges, the target and the glidepath all inherited it.
+    // In TWD, like the average it replaces.
+    const currentDebtService = loans
+        .filter((l) => l.status === 'active' && num(l.current_balance) > 0)
+        .reduce((s, l) => s + toTWD(Math.max(0, num(l.minimum_payment)), l.currency || 'TWD'), 0);
+    // Living costs alone: the averaged loan payments come out (which ones:
+    // `debtServiceToSwap`) and today's go back in below.
+    //
+    // The one-month fallback (under a month of history) is month-to-date: this
+    // month's payment may or may not be in it yet. It is left as is, the cautious
+    // reading: subtracting an unposted payment would assume no living costs at all.
+    const livingExpenses = cashFlow.hasData
+        ? Math.max(0, cashFlow.avgMonthlyExpense - debtServiceToSwap(cashFlow, currentDebtService > 0))
+        : num(stats?.monthlyExpenses);
+    const monthlySavings = monthlyIncome - livingExpenses - (cashFlow.hasData ? currentDebtService : 0);
     const cashFlowBasisMonths = cashFlow.hasData ? cashFlow.monthsAveraged : 0;
 
     const stockExposure = num(stats?.portfolio_wallet);
@@ -261,8 +278,18 @@ export function useLifecycleModel() {
             monthlyPayment: debt.monthlyPayment,
             monthlySavings,
             liquidReserve,
+            // Everything else due each month with no income: living costs plus
+            // any loan outside the strategy (the stress payment is the strategy's).
+            // On the month-to-date fallback, spending so far goes in whole: a
+            // posted payment then counts twice, but subtracting one not yet
+            // posted would leave no living costs — for a survival figure, short
+            // is the safe way to be wrong.
+            monthlyLivingExpenses: cashFlow.hasData
+                ? livingExpenses + Math.max(0, currentDebtService - debt.monthlyPayment)
+                : livingExpenses,
         }),
-        [stockExposure, cashAssets, debt.balance, debt.monthlyPayment, monthlySavings, liquidReserve],
+        [stockExposure, cashAssets, debt.balance, debt.monthlyPayment, monthlySavings, liquidReserve,
+            livingExpenses, currentDebtService, cashFlow.hasData],
     );
 
     const glidepathSeed: GlidepathSeed = useMemo(
