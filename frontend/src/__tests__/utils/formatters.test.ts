@@ -6,6 +6,7 @@ import {
   toTWD,
   setExchangeRates,
   __resetExchangeRates, formatCashAmount } from '@/utils/formatters';
+import i18n from '@/lib/i18n';
 
 // Fix #5: single source of truth for currency formatting — local wrappers removed
 
@@ -77,6 +78,16 @@ describe('formatTWDCompact', () => {
         expect(formatTWDCompact(3_200)).toContain('3,200');
         expect(formatTWDCompact(-9_999)).toBe(formatTWD(-9_999));
         expect(formatTWDCompact(10_000)).toContain('萬');
+    });
+
+    it('keeps the K form under 1萬 in the English UI', async () => {
+        const before = i18n.language;
+        await i18n.changeLanguage('en');
+        try {
+            expect(formatTWDCompact(3_200)).toBe('NT$3.2K');
+        } finally {
+            await i18n.changeLanguage(before);
+        }
     });
 
     it('handles zero and negatives', () => {

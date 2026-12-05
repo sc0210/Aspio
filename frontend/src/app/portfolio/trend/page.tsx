@@ -398,11 +398,14 @@ function HoldingsTable({ rows, currency, isValueVisible, isLoading }: HoldingsTa
                                 </p>
                                 {hasData ? (
                                     <p className={cn('mt-0.5 text-xs font-semibold tabular-nums', tone)}>
-                                        {isValueVisible && row.periodChange !== null
-                                            ? `${isPositive ? '+' : ''}${formatMoney(row.periodChange, currency)}`
-                                            : ''}
-                                        {row.periodChangePct !== null &&
-                                            ` (${isPositive ? '+' : ''}${row.periodChangePct.toFixed(2)}%)`}
+                                        {(() => {
+                                            const sign = isPositive ? '+' : '';
+                                            const money = row.periodChange === null
+                                                ? null
+                                                : isValueVisible ? `${sign}${formatMoney(row.periodChange, currency)}` : '•••';
+                                            const pct = row.periodChangePct === null ? null : `${sign}${row.periodChangePct.toFixed(2)}%`;
+                                            return money && pct ? `${money} (${pct})` : (money ?? pct);
+                                        })()}
                                     </p>
                                 ) : (
                                     <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">—</p>
