@@ -91,7 +91,8 @@ class ApiClient {
   private baseUrl: string;
   private accessToken: string | null = null;
   // Cached NextAuth session token — avoids a getSession() round-trip on every request.
-  // Invalidated when the token is within 60 s of expiry or when clearAccessToken is called.
+  // Invalidated when NextAuth is due to refresh it (lib/auth.ts reports that moment,
+  // margin included), on a 401, or when clearAccessToken is called.
   private _cachedSessionToken: string | null = null;
   private _cachedSessionExpiry: number = 0; // Unix ms
   // The lookup in flight, shared so a page's first burst of queries makes one
@@ -153,11 +154,11 @@ class ApiClient {
 
   /**
    * Return the NextAuth session token, refreshing the cache only when it is
-   * missing or within 60 seconds of expiry. This avoids a getSession() call
+   * missing or NextAuth is due to refresh it. This avoids a getSession() call
    * on every API request when the session is still valid.
    */
   private _getSessionToken(): Promise<string | null> {
-    if (this._cachedSessionToken && Date.now() < this._cachedSessionExpiry - 60_000) {
+    if (this._cachedSessionToken && Date.now() < this._cachedSessionExpiry) {
       return Promise.resolve(this._cachedSessionToken);
     }
     if (!this._sessionLookup) {
@@ -175,14 +176,15 @@ class ApiClient {
     const isCurrent = () => generation === this._sessionGeneration;
     try {
       const session = await getSession();
-      const token = (session as { accessToken?: string; accessTokenExpires?: number } | null);
+      const token = (session as { accessToken?: string; accessTokenExpiresIn?: number } | null);
       if (token?.accessToken) {
         if (isCurrent()) {
           this._cachedSessionToken = token.accessToken;
-          // accessTokenExpires is in seconds (JWT standard); fall back to 25-minute window
-          this._cachedSessionExpiry = token.accessTokenExpires
-            ? token.accessTokenExpires * 1000
-            : nowMs + 25 * 60 * 1000;
+          // A lifetime (ms), not a timestamp: the server's clock set it, and a
+          // browser clock minutes off would otherwise never hit the cache, or
+          // hold a token past the refresh. Without it, cache briefly: the token
+          // may already be most of the way through its backend lifetime.
+          this._cachedSessionExpiry = nowMs + (token.accessTokenExpiresIn ?? 2 * 60 * 1000);
         }
         return token.accessToken;
       }
@@ -215,7 +217,8 @@ class ApiClient {
    */
   private async request<T>(
     endpoint: string,
-    options: RequestInit & { timeout?: number } = {}
+    options: RequestInit & { timeout?: number } = {},
+    isAuthRetry = false,
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseUrl}${endpoint}`;
 
@@ -297,6 +300,25 @@ class ApiClient {
             console.debug(`Report endpoint not implemented: ${endpoint}`);
           }
           throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // A rejected session token must not be sent again: drop it, ask NextAuth
+        // for the current one and resend once. The retry has to happen here —
+        // React Query never retries a 4xx, so a dropped token alone left the
+        // page on its error until a reload. A 401 is refused before the handler
+        // runs, so resending is safe for writes too. Only when NextAuth hands
+        // back a different token: the same one would just be refused again.
+        // Every refused request resends, not just the first: in a burst the
+        // others find the cache already cleared (or refilled) by then.
+        if (response.status === 401 && sessionToken) {
+          if (sessionToken === this._cachedSessionToken) {
+            this._cachedSessionToken = null;
+            this._cachedSessionExpiry = 0;
+          }
+          if (!isAuthRetry) {
+            const fresh = await this._getSessionToken();
+            if (fresh && fresh !== sessionToken) return this.request<T>(endpoint, options, true);
+          }
         }
 
         // In demo mode, throw authentication errors so services can handle fallback

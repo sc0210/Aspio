@@ -82,7 +82,7 @@ describe('ApiClient', () => {
     beforeEach(() => mockGetSession.mockReset());
 
     it('calls getSession only once across multiple requests when token is fresh', async () => {
-      mockGetSession.mockResolvedValue({ accessToken: 'fresh-token', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      mockGetSession.mockResolvedValue({ accessToken: 'fresh-token', accessTokenExpiresIn: 3600_000 });
       mockFetch.mockResolvedValue(makeJsonResponse({ ok: true }));
 
       await apiClient.get('/a');
@@ -93,7 +93,7 @@ describe('ApiClient', () => {
     });
 
     it('uses session token over internal accessToken', async () => {
-      mockGetSession.mockResolvedValue({ accessToken: 'session-tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      mockGetSession.mockResolvedValue({ accessToken: 'session-tok', accessTokenExpiresIn: 3600_000 });
       apiClient.setAccessToken('internal-tok');
       mockFetch.mockResolvedValue(makeJsonResponse({}));
 
@@ -115,7 +115,7 @@ describe('ApiClient', () => {
     });
 
     it('invalidates session cache when clearAccessToken is called', async () => {
-      mockGetSession.mockResolvedValue({ accessToken: 'tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      mockGetSession.mockResolvedValue({ accessToken: 'tok', accessTokenExpiresIn: 3600_000 });
       mockFetch.mockResolvedValue(makeJsonResponse({}));
 
       await apiClient.get('/a');
@@ -126,23 +126,63 @@ describe('ApiClient', () => {
       expect(mockGetSession).toHaveBeenCalledTimes(2);
     });
 
-    it('re-fetches session when token is within 60 s of expiry', async () => {
-      // Expire in 30 s — within the 60 s refresh window
-      const nearExpiry = Math.floor(Date.now() / 1000) + 30;
-      mockGetSession.mockResolvedValue({ accessToken: 'near-expiry-tok', accessTokenExpires: nearExpiry });
+    it('re-fetches session once NextAuth is due to refresh the token', async () => {
+      // auth.ts reports the lifetime with its refresh margin already taken off,
+      // so a spent lifetime means a new token is waiting.
+      mockGetSession.mockResolvedValue({ accessToken: 'near-expiry-tok', accessTokenExpiresIn: 0 });
       mockFetch.mockResolvedValue(makeJsonResponse({}));
 
       await apiClient.get('/a');
       await apiClient.get('/b');
 
-      // Each request should re-fetch because expiry is always < now + 60s
       expect(mockGetSession).toHaveBeenCalledTimes(2);
+    });
+
+    it('resends a rejected request once with the token NextAuth hands back', async () => {
+      // The backend can refuse a token before the cache lets go of it. React
+      // Query never retries a 4xx, so the request itself has to recover.
+      mockGetSession
+        .mockResolvedValueOnce({ accessToken: 'dead-tok', accessTokenExpiresIn: 3600_000 })
+        .mockResolvedValueOnce({ accessToken: 'new-tok', accessTokenExpiresIn: 3600_000 });
+      mockFetch
+        .mockResolvedValueOnce({ ...makeJsonResponse({}), ok: false, status: 401 })
+        .mockResolvedValueOnce(makeJsonResponse({ ok: 1 }));
+      apiClient.setAccessToken('internal-tok');
+
+      await expect(apiClient.get('/a')).resolves.toBeDefined();
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(mockFetch.mock.calls[1][1].headers['Authorization']).toBe('Bearer new-tok');
+    });
+
+    it('resends every request of a burst the backend refused, not just the first', async () => {
+      mockGetSession
+        .mockResolvedValueOnce({ accessToken: 'dead-tok', accessTokenExpiresIn: 3600_000 })
+        .mockResolvedValue({ accessToken: 'new-tok', accessTokenExpiresIn: 3600_000 });
+      mockFetch.mockImplementation((_url: string, init: { headers: Record<string, string> }) =>
+        Promise.resolve(init.headers['Authorization'] === 'Bearer dead-tok'
+          ? { ...makeJsonResponse({}), ok: false, status: 401 }
+          : makeJsonResponse({})));
+      apiClient.setAccessToken('internal-tok');
+
+      await expect(Promise.all([apiClient.get('/a'), apiClient.get('/b'), apiClient.get('/c')])).resolves.toHaveLength(3);
+      expect(mockGetSession).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not resend when NextAuth returns the token that was just refused', async () => {
+      mockGetSession.mockResolvedValue({ accessToken: 'dead-tok', accessTokenExpiresIn: 3600_000 });
+      mockFetch.mockResolvedValue({ ...makeJsonResponse({}), ok: false, status: 401 });
+      apiClient.setAccessToken('internal-tok');
+
+      await expect(apiClient.get('/a')).rejects.toThrow();
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 
     it('shares one getSession call across concurrent requests', async () => {
       // A page's queries all fire at once on a cold cache; each used to make its
       // own /api/auth/session round-trip before the first data request went out.
-      mockGetSession.mockResolvedValue({ accessToken: 'tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      mockGetSession.mockResolvedValue({ accessToken: 'tok', accessTokenExpiresIn: 3600_000 });
       mockFetch.mockResolvedValue(makeJsonResponse({}));
 
       await Promise.all([apiClient.get('/a'), apiClient.get('/b'), apiClient.get('/c')]);
@@ -161,7 +201,7 @@ describe('ApiClient', () => {
 
       const inFlight = apiClient.get('/a');
       apiClient.clearAccessToken(); // signed out while the lookup was pending
-      resolveSession({ accessToken: 'old-tok', accessTokenExpires: Math.floor(Date.now() / 1000) + 3600 });
+      resolveSession({ accessToken: 'old-tok', accessTokenExpiresIn: 3600_000 });
       await inFlight;
       await apiClient.get('/b');
 

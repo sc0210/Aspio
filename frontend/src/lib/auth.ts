@@ -35,6 +35,12 @@ declare module 'next-auth' {
 
   interface Session {
     accessToken?: string;
+    /**
+     * How long accessToken stays current, in ms from when the session was read.
+     * Relative so a skewed browser clock cannot misread it. Past it, a
+     * refresh-token session gets a new token; a LIFF one (no refresh token) ends.
+     */
+    accessTokenExpiresIn?: number;
     error?: string;
     user: {
       id?: string;
@@ -91,13 +97,21 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
+/**
+ * Refresh this long before the nominal expiry. The session reports the same
+ * shortened lifetime, so the api client's cache ends exactly when NextAuth will
+ * hand out a new token — with a margin on one side only, every request in the
+ * gap re-read the session and got the old token back.
+ */
+const REFRESH_MARGIN_MS = 60_000;
+
 /** The token with a usable backend access token, refreshing it if it has expired. */
 async function withLiveAccessToken(token: JWT, signal?: AbortSignal): Promise<JWT> {
   if (token.error === 'RefreshAccessTokenError') {
     return token;
   }
 
-  if (token.accessTokenExpires && Date.now() < token.accessTokenExpires) {
+  if (token.accessTokenExpires && Date.now() < token.accessTokenExpires - REFRESH_MARGIN_MS) {
     return token;
   }
 
@@ -359,6 +373,11 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.userId as string;
         session.user.role = token.role as string;
         session.accessToken = token.accessToken;
+        // The api client caches accessToken until this moment; without it the
+        // client guessed, and kept sending a token the backend had expired.
+        session.accessTokenExpiresIn = token.accessTokenExpires
+          ? Math.max(0, token.accessTokenExpires - REFRESH_MARGIN_MS - Date.now())
+          : undefined;
       }
       return session;
     },
