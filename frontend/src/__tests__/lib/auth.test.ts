@@ -183,8 +183,14 @@ describe('jwt callback', () => {
     expect(token.error).toBeUndefined();
   });
 
+  it('refreshes a minute early, so the api client never waits on a token about to lapse', async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, { access_token: 'a2', refresh_token: 'r2' }));
+    await expect(jwt({ token: { accessToken: 'a', refreshToken: 'r', accessTokenExpires: now + 30_000 } }))
+      .resolves.toMatchObject({ accessToken: 'a2' });
+  });
+
   it('keeps a live token without calling the backend', async () => {
-    const token = { accessToken: 'a', accessTokenExpires: now + 1 };
+    const token = { accessToken: 'a', accessTokenExpires: now + 120_000 };
     await expect(jwt({ token })).resolves.toBe(token);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -254,7 +260,7 @@ describe('signOut event', () => {
 
   it('revokes the refresh token on the backend, server-side', async () => {
     fetchMock.mockResolvedValueOnce(reply(200));
-    await signOut({ accessToken: 'a', refreshToken: 'r', accessTokenExpires: now + 1 });
+    await signOut({ accessToken: 'a', refreshToken: 'r', accessTokenExpires: now + 120_000 });
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('http://api/auth/logout');
@@ -273,13 +279,13 @@ describe('signOut event', () => {
   });
 
   it('does nothing for a session that holds no refresh token (LIFF)', async () => {
-    await signOut({ accessToken: 'a', accessTokenExpires: now + 1 });
+    await signOut({ accessToken: 'a', accessTokenExpires: now + 120_000 });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('never throws when the backend is down: sign-out must still finish', async () => {
     fetchMock.mockRejectedValueOnce(new Error('down'));
-    await expect(signOut({ accessToken: 'a', refreshToken: 'r', accessTokenExpires: now + 1 })).resolves.toBeUndefined();
+    await expect(signOut({ accessToken: 'a', refreshToken: 'r', accessTokenExpires: now + 120_000 })).resolves.toBeUndefined();
   });
 });
 
