@@ -13,20 +13,24 @@
 # working tree on that branch. The first time, run `up` then `db-refresh`.
 #
 # Environment:
-#   ASPIRO_PROD_DIR            production checkout, refused as a preview (default ~/Documents/Dev/Aspiro)
 #   ASPIRO_PROD_DB_CONTAINER   production Postgres container to copy from (default aspiro-postgres)
+#   ASPIRO_PROD_DIR            production checkout, refused as a preview (default: the folder
+#                              that container's compose project was started from)
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
-PROD_DIR=${ASPIRO_PROD_DIR:-$HOME/Documents/Dev/Aspiro}
 PROD_DB=${ASPIRO_PROD_DB_CONTAINER:-aspiro-postgres}
+# Ask Docker where production runs rather than assume a folder name, so renaming either
+# checkout cannot quietly turn the guard off.
+PROD_DIR=${ASPIRO_PROD_DIR:-$(docker inspect "$PROD_DB" \
+  -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' 2>/dev/null || true)}
 PREVIEW_DB=aspiro-preview-postgres
 URL=http://localhost:8090
 
 die() { echo "preview: $*" >&2; exit 1; }
 say() { echo "==> $*"; }
 
-if [ -d "$PROD_DIR" ] && [ "$ROOT" = "$(cd "$PROD_DIR" && pwd -P)" ]; then
+if [ -n "$PROD_DIR" ] && [ -d "$PROD_DIR" ] && [ "$ROOT" = "$(cd "$PROD_DIR" && pwd -P)" ]; then
   die "this is the production checkout ($PROD_DIR); run the preview from another clone"
 fi
 
