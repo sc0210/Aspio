@@ -27,7 +27,6 @@ const card = (totals: Partial<PeerStatCard['wallet_totals']> = {}): PeerStatCard
   wallet_totals: {
     portfolio_total: 7_000_000,
     emergency_total: 560_000,
-    cash_total: 0,
     life_total: 1_000_000,
     debt_total: 3_800_000,
     net_worth: 4_760_000,

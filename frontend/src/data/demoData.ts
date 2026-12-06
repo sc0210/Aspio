@@ -379,7 +379,7 @@ export const demoCompareData: CompareDataResponse = (() => {
       name: 'Alex Chen',
       avatar_url: null,
       is_self: true,
-      wallet_totals: { portfolio_total: 2_000_000, emergency_total: 250_000, cash_total: 0, life_total: 250_000, debt_total: 0, net_worth: 2_500_000 },
+      wallet_totals: { portfolio_total: 2_000_000, emergency_total: 250_000, life_total: 250_000, debt_total: 0, net_worth: 2_500_000 },
     },
     {
       user_id: 'demo-peer-1',
@@ -387,7 +387,7 @@ export const demoCompareData: CompareDataResponse = (() => {
       name: '小明',
       avatar_url: null,
       is_self: false,
-      wallet_totals: { portfolio_total: 1_200_000, emergency_total: 200_000, cash_total: 50_000, life_total: 350_000, debt_total: 0, net_worth: 1_800_000 },
+      wallet_totals: { portfolio_total: 1_250_000, emergency_total: 200_000, life_total: 350_000, debt_total: 0, net_worth: 1_800_000 },
     },
     {
       user_id: 'demo-peer-2',
@@ -395,7 +395,7 @@ export const demoCompareData: CompareDataResponse = (() => {
       name: '小美',
       avatar_url: null,
       is_self: false,
-      wallet_totals: { portfolio_total: 2_600_000, emergency_total: 300_000, cash_total: 0, life_total: 300_000, debt_total: 0, net_worth: 3_200_000 },
+      wallet_totals: { portfolio_total: 2_600_000, emergency_total: 300_000, life_total: 300_000, debt_total: 0, net_worth: 3_200_000 },
     },
   ];
 

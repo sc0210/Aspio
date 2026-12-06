@@ -84,8 +84,7 @@
     "statLife": "Life Wallet",
     "statNetWorth": "Net Worth",
     "statPortfolio": "Portfolio",
-    "youBadge": "You",
-    "statCashHoldings": "Cash in portfolio"
+    "youBadge": "You"
   },
   "currency": {
     "CNY": "Chinese Yuan",

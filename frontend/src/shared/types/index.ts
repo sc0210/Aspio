@@ -417,7 +417,6 @@ export interface PeerConnectionOut {
 export interface WalletTotals {
   portfolio_total: number;
   emergency_total: number;
-  cash_total: number;
   life_total: number;
   /** Outstanding balance of active loans; net_worth is net of it. */
   debt_total: number;
