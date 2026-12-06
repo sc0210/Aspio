@@ -4,7 +4,7 @@
 # to touch it. Use it to see a branch in the real production build, against a copy
 # of the real data, before it is merged and auto-deployed.
 #
-# Run it from a SEPARATE checkout (e.g. ~/dev/Aspiro), never from the production
+# Run it from a SEPARATE checkout (a second clone), never from the production
 # checkout: the auto-deploy only runs while that one sits on main. Drive it with
 # scripts/preview (up / db-refresh / migrate / down / status); it serves
 #
