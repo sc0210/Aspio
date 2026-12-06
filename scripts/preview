@@ -30,7 +30,9 @@ URL=http://localhost:8090
 die() { echo "preview: $*" >&2; exit 1; }
 say() { echo "==> $*"; }
 
-if [ -n "$PROD_DIR" ] && [ -d "$PROD_DIR" ] && [ "$ROOT" = "$(cd "$PROD_DIR" && pwd -P)" ]; then
+if [ -z "$PROD_DIR" ] || [ ! -d "$PROD_DIR" ]; then
+  echo "preview: warning: cannot tell where production runs ($PROD_DB not found); not checking this is not the production checkout" >&2
+elif [ "$ROOT" = "$(cd "$PROD_DIR" && pwd -P)" ]; then
   die "this is the production checkout ($PROD_DIR); run the preview from another clone"
 fi
 
