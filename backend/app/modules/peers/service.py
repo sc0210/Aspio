@@ -938,13 +938,13 @@ class PeerService:
         return row[0], row[1]
 
     async def _compute_wallet_totals(self, user_id: UUID) -> WalletTotals:
-        """Aggregate portfolio/emergency/cash/life totals for one user in TWD.
+        """Aggregate portfolio/emergency/life totals for one user in TWD.
 
         Classification rules:
           - emergency wallet (any type), plus Emergency-wallet transaction
             cash                         → emergency_total
-          - portfolio wallet, type=cash  → cash_total
-          - portfolio wallet, other type → portfolio_total
+          - portfolio wallet (any type, as the dashboard counts it)
+                                         → portfolio_total
           - life wallet (transaction net) → life_total
           - active loans' outstanding balance → debt_total, subtracted
 
@@ -960,19 +960,14 @@ class PeerService:
 
         portfolio_total = 0.0
         emergency_total = 0.0
-        cash_total = 0.0
         for row in rows:
             wallet = (row["wallet_type"] or "").lower()
-            typ = (row["type"] or "").lower()
             currency = (row["currency"] or BASE_CURRENCY).upper()
             val = row["total_value"] * float(rates.get(currency, 1))
             if wallet == "emergency":
                 emergency_total += val
             elif wallet == "portfolio":
-                if typ == "cash":
-                    cash_total += val
-                else:
-                    portfolio_total += val
+                portfolio_total += val
 
         # Life and Emergency cash live in transactions (see #137), beside any
         # legacy emergency-wallet holdings counted above. One query for both,
@@ -988,11 +983,10 @@ class PeerService:
         # debt. Without the debt this card put total assets under the Net Worth
         # label, millions above the dashboard for anyone with a loan.
         debt_total = await self._wallets.get_total_debt(user_id)
-        net_worth = portfolio_total + emergency_total + cash_total + life_total - debt_total
+        net_worth = portfolio_total + emergency_total + life_total - debt_total
         return WalletTotals(
             portfolio_total=portfolio_total,
             emergency_total=emergency_total,
-            cash_total=cash_total,
             life_total=life_total,
             debt_total=debt_total,
             net_worth=net_worth,

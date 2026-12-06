@@ -48,7 +48,6 @@ export default function CompareStatCards({ users, currency }: CompareStatCardsPr
           <div className="space-y-2.5">
             <StatRow label={t('compare.statPortfolio', 'Portfolio')} value={user.wallet_totals.portfolio_total} currency={currency} />
             <StatRow label={t('compare.statEmergency', 'Emergency Fund')} value={user.wallet_totals.emergency_total} currency={currency} />
-            <StatRow label={t('compare.statCashHoldings', 'Cash in portfolio')} value={user.wallet_totals.cash_total} currency={currency} />
             <StatRow label={t('compare.statLife', 'Life Wallet')} value={user.wallet_totals.life_total} currency={currency} />
             {/* Shown negative: the net worth below is the rows above less this. */}
             <StatRow label={t('compare.statDebt', 'Debt')} value={user.wallet_totals.debt_total ? -user.wallet_totals.debt_total : 0} currency={currency} />

@@ -45,8 +45,8 @@ async def test_wallet_totals_are_twd_and_net_worth_is_net_of_debt():
          patch(CASH, AsyncMock(return_value=cash)):
         totals = await svc._compute_wallet_totals(uuid_module.uuid4())
 
-    assert totals.portfolio_total == pytest.approx(31_500 + 50_000)
-    assert totals.cash_total == pytest.approx(2_000)
+    # A legacy cash holding in the portfolio wallet counts as Portfolio, as on the dashboard.
+    assert totals.portfolio_total == pytest.approx(31_500 + 50_000 + 2_000)
     # The emergency holding (US$10) plus the emergency cash from transactions.
     assert totals.emergency_total == pytest.approx(315 + 290)
     assert totals.life_total == pytest.approx(18_500)

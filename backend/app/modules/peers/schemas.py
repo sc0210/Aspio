@@ -40,15 +40,11 @@ class WalletTotals(BaseModel):
 
     portfolio_total: float = Field(
         default=0.0,
-        description="Sum of all active non-cash portfolio holdings (current_value)",
+        description="Sum of all active portfolio-wallet holdings (current_value)",
     )
     emergency_total: float = Field(
         default=0.0,
         description="Sum of all active non-cash emergency fund holdings (current_value)",
-    )
-    cash_total: float = Field(
-        default=0.0,
-        description="Sum of cash holding quantities across all wallet types",
     )
     life_total: float = Field(
         default=0.0,
@@ -60,7 +56,7 @@ class WalletTotals(BaseModel):
     )
     net_worth: float = Field(
         default=0.0,
-        description="portfolio_total + emergency_total + cash_total + life_total - debt_total",
+        description="portfolio_total + emergency_total + life_total - debt_total",
     )
 
 
