@@ -159,6 +159,29 @@ To update on a schedule, run `scripts/aspiro update` from a systemd timer or cro
 in the `docker` group. The pre-update dump is not a backup schedule: keep running
 `aspiro backup` for that, and for the uploads archive and offsite copy it alone makes.
 
+### Previewing a branch on the same host
+
+`docker-compose.preview.yml` runs a second copy of the app beside production, from a
+**separate clone** (never the production checkout, which must stay on the branch it
+deploys). It has its own containers, network and Postgres, listens only on
+`127.0.0.1:8090`, and has the scheduler, LINE, email and Google sign-in switched off, so
+nothing it does reaches production or a real person.
+
+```bash
+git clone https://github.com/<you>/<repo>.git ~/dev/Aspiro && cd ~/dev/Aspiro
+git switch my-branch
+scripts/preview up            # build this checkout (the first time: then run db-refresh)
+scripts/preview db-refresh    # copy production's database in (read-only pg_dump), migrate, start
+scripts/preview status        # which commit is running
+scripts/preview down          # stop; the copied data is kept for next time
+```
+
+Open `http://localhost:8090` on the host, or from a laptop through
+`ssh -L 8090:localhost:8090 <host>`. Sign in with email and password: the copy has your
+accounts, but its sessions are signed with preview-only secrets. After switching branches,
+`scripts/preview up` again; if the previous branch added a migration the new one lacks,
+`up` stops and asks for `db-refresh`. It does not restart after a reboot.
+
 ### Analytics (optional)
 
 Aspiro can count page views and page-load speed with Cloudflare Web Analytics: free, no
