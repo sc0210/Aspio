@@ -16,7 +16,7 @@ import csv
 import io
 import pytest
 import pytest_asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch, call
 from uuid import uuid4
@@ -147,6 +147,17 @@ async def test_export_csv_date_format_is_yyyy_slash_mm_slash_dd():
 
 
 @pytest.mark.asyncio
+async def test_export_csv_dates_a_lot_by_its_taipei_day():
+    """A lot stored at 16:00Z is Taipei midnight of the NEXT day: that is its date."""
+    svc = make_portfolio_service()
+    holding = make_mock_holding(purchase_date=datetime(2025, 8, 31, 16, 0, tzinfo=timezone.utc))
+    _mock_execute(svc, [holding])
+
+    _, rows = _parse_csv(await svc.export_portfolio_csv(uuid4()))
+    assert rows[0][0] == "2025/09/01"
+
+
+@pytest.mark.asyncio
 async def test_export_csv_empty_date_when_no_purchase_date():
     svc = make_portfolio_service()
     holding = make_mock_holding()
@@ -252,6 +263,27 @@ async def test_export_csv_date_range_parameters_forwarded_to_query():
 
     svc.session.execute.assert_called_once()
 
+
+
+@pytest.mark.asyncio
+async def test_export_date_range_covers_whole_taipei_days():
+    """date_from/date_to (parsed as naive midnights) bound whole Taipei days, both
+    ends inclusive: from 00:00 Taipei on the first day to 00:00 Taipei the day
+    after the last. Compared raw they read as UTC midnights, which dropped a lot
+    stamped at Taipei midnight on the first day and cut the last day off at 08:00."""
+    svc = make_portfolio_service()
+    _mock_execute(svc, [])
+
+    await svc.export_portfolio_csv(
+        uuid4(), date_from=datetime(2025, 9, 1), date_to=datetime(2025, 9, 30)
+    )
+
+    compiled = svc.session.execute.call_args.args[0].compile()
+    sql = str(compiled)
+    assert "purchase_date >= :purchase_date_1" in sql
+    assert "purchase_date < :purchase_date_2" in sql
+    assert compiled.params["purchase_date_1"] == datetime(2025, 8, 31, 16, 0, tzinfo=timezone.utc)
+    assert compiled.params["purchase_date_2"] == datetime(2025, 9, 30, 16, 0, tzinfo=timezone.utc)
 
 # ─── add_holding creates a transaction record ─────────────────────────────────
 

@@ -7,7 +7,7 @@ including transaction processing, performance calculations, and analytics.
 
 import asyncio
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import List, Optional, Tuple
 from uuid import UUID
@@ -43,6 +43,7 @@ from .symbols import canonical_symbol, looks_like_stripped_tw_code
 from app.utils.datetime_helpers import (
     business_day_of,
     business_now,
+    business_timezone,
     business_today,
     utc_now,
 )
@@ -102,6 +103,15 @@ def plausible_beta(beta: Optional[float], benchmark_last: Optional[date], today:
     return beta if abs(beta) <= MAX_PLAUSIBLE_BETA else None
 
 settings = get_settings()
+
+
+def _export_day(purchase_date) -> str:
+    """A lot's purchase day as the export writes it, read in the app's timezone.
+
+    The stored stamp is UTC: a lot bought on 1 Sep Taipei time can be stored as
+    16:00Z on 31 Aug, and formatting that directly exported it a day early.
+    """
+    return business_day_of(purchase_date).strftime("%Y/%m/%d") if purchase_date else ""
 
 
 class PortfolioService:
@@ -1114,10 +1124,19 @@ class PortfolioService:
             )
             .order_by(PortfolioHolding.purchase_date.asc())
         )
+        # The range is in whole app days, both ends inclusive. Compared raw, the
+        # naive midnights the route parses read as UTC: a lot stamped at Taipei
+        # midnight on the first day (16:00Z the day before) fell outside, and
+        # anything bought after 08:00 Taipei on the last day was cut off.
+        tz = business_timezone()
         if date_from:
-            stmt = stmt.where(PortfolioHolding.purchase_date >= date_from)
+            start = datetime.combine(business_day_of(date_from), time.min, tzinfo=tz)
+            stmt = stmt.where(PortfolioHolding.purchase_date >= start)
         if date_to:
-            stmt = stmt.where(PortfolioHolding.purchase_date <= date_to)
+            end = datetime.combine(
+                business_day_of(date_to) + timedelta(days=1), time.min, tzinfo=tz
+            )
+            stmt = stmt.where(PortfolioHolding.purchase_date < end)
 
         result = await self.session.execute(stmt)
         return result.scalars().all()
@@ -1161,7 +1180,7 @@ class PortfolioService:
         num_fmt_net = '#,##0.00'
 
         for row_idx, h in enumerate(holdings, 2):
-            date_str = h.purchase_date.strftime("%Y/%m/%d") if h.purchase_date else ""
+            date_str = _export_day(h.purchase_date)
             price = float(h.average_cost) if h.average_cost else 0.0
             shares = float(h.quantity) if h.quantity else 0.0
             net = -(shares * price)
@@ -1216,7 +1235,7 @@ class PortfolioService:
         writer.writerow(["Date", "Type", "StockID", "Currency", "Shares",
                          "Price per shares", "Net income"])
         for h in holdings:
-            date_str = h.purchase_date.strftime("%Y/%m/%d") if h.purchase_date else ""
+            date_str = _export_day(h.purchase_date)
             price = float(h.average_cost) if h.average_cost else 0.0
             shares = float(h.quantity) if h.quantity else 0.0
             writer.writerow([
