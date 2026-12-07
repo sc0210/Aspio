@@ -7,6 +7,7 @@ import type { PeerConnectionOut, SharedGoalOut } from '@/shared/types';
 import type { Goal } from '@/hooks/useGoals';
 import { Modal } from '@/components/ui/Modal';
 import { formatCurrency as formatCurrencyUtil } from '@/utils/formatters';
+import { businessToday } from '@/lib/portfolio/businessDate';
 
 interface CreateGoalModalProps {
   isOpen: boolean;
@@ -286,7 +287,7 @@ export default function CreateGoalModal({
               type="date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
-              min={new Date().toISOString().split('T')[0]}
+              min={businessToday()}
               className={inputClass}
             />
           </div>

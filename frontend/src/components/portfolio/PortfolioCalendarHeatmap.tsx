@@ -7,6 +7,7 @@ import { formatCurrency, formatCompactChange } from '@/utils/formatters';
 import type { AssetTrendDataPoint } from './AssetTrendChart';
 import { buildMonthBlocks } from './calendarGrid';
 import { useMarketColors } from '@/hooks/useMarketColors';
+import { businessToday } from '@/lib/portfolio/businessDate';
 
 interface Props {
     data: AssetTrendDataPoint[];
@@ -43,6 +44,8 @@ export function PortfolioCalendarHeatmap({ data, isValueVisible }: Props) {
     // Taiwan convention (gains red) is the app-wide preference, also in Settings.
     const { redUp: invertColors, setRedUp } = useMarketColors();
     const blocks = useMemo(() => buildMonthBlocks(data), [data]);
+    // Data is dated by the app day; the UTC day lags it until 08:00.
+    const today = businessToday();
 
     const maxAbs = useMemo(() => {
         let m = 0;
@@ -146,7 +149,7 @@ export function PortfolioCalendarHeatmap({ data, isValueVisible }: Props) {
                                         if (!cell) {
                                             return <div key={`empty-${wi}-${i}`} className="h-10" />;
                                         }
-                                        const isToday = cell.dateStr === new Date().toISOString().slice(0, 10);
+                                        const isToday = cell.dateStr === today;
                                         return (
                                             <div
                                                 key={cell.dateStr}

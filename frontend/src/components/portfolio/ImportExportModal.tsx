@@ -23,6 +23,7 @@ import {
   ValidatedHolding,
 } from '@/utils/portfolioCsvUtils';
 import { Modal } from '@/components/ui/Modal';
+import { businessToday } from '@/lib/portfolio/businessDate';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 interface Holding {
@@ -54,7 +55,8 @@ type DatePreset = 'last30' | 'last90' | 'thisYear' | 'lastYear' | 'custom' | 'al
 
 function getPresetDates(preset: DatePreset): { from: string; to: string } {
   const today = new Date();
-  const fmt = (d: Date) => d.toISOString().split('T')[0];
+  // The app day: the UTC day lags it until 08:00, so "last 30 days" ended yesterday.
+  const fmt = (d: Date) => businessToday(d);
   const to = fmt(today);
   if (preset === 'last30') {
     const from = new Date(today); from.setDate(from.getDate() - 30);
