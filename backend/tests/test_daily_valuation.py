@@ -21,7 +21,7 @@ import pytest
 import pytest_asyncio
 from zoneinfo import ZoneInfo
 
-from app.modules.portfolio.daily_valuation import DailyFx, settled_quote_day
+from app.modules.portfolio.daily_valuation import DailyFx, purchase_day, settled_quote_day
 from app.modules.portfolio.historical_price_repository import _hist_cache
 from app.modules.portfolio.models import HistoricalPrice, Portfolio, PortfolioHolding
 from app.modules.portfolio.routers import performance_history
@@ -35,6 +35,27 @@ SAT_MORNING = datetime(2026, 11, 21, 2, 54, tzinfo=UTC)
 
 def _lot(market, stamped, price="10"):
     return SimpleNamespace(market=market, last_price_update_at=stamped, current_price=Decimal(price))
+
+
+class TestPurchaseDay:
+    """A lot's day is its Taipei day, as its Life Wallet leg's is."""
+
+    def test_utc_stamp_at_taipei_midnight_is_the_next_day(self):
+        # 16:00Z on 31 Aug is 00:00 on 1 Sep in Taipei; .date() said 31 Aug.
+        stamp = datetime(2025, 8, 31, 16, 0, tzinfo=UTC)
+        assert purchase_day(SimpleNamespace(purchase_date=stamp)) == date(2025, 9, 1)
+
+    def test_iso_string_with_offset_reads_the_taipei_day(self):
+        assert purchase_day({"purchase_date": "2025-08-31T16:00:00Z"}) == date(2025, 9, 1)
+
+    def test_naive_and_plain_dates_pass_through(self):
+        assert purchase_day({"purchase_date": datetime(2025, 9, 1)}) == date(2025, 9, 1)
+        assert purchase_day({"purchase_date": date(2025, 9, 1)}) == date(2025, 9, 1)
+        assert purchase_day({"purchase_date": "2025-09-01"}) == date(2025, 9, 1)
+
+    def test_missing_or_unparseable_is_none(self):
+        assert purchase_day({}) is None
+        assert purchase_day({"purchase_date": "not a date"}) is None
 
 
 class TestSettledQuoteDay:
