@@ -40,7 +40,21 @@ class TestApplicationSetup:
         # Without the X-Health-Key header the endpoint returns 401
         response = self.client.get("/health/detailed")
         assert response.status_code == 401
-    
+
+    @pytest.mark.parametrize("path", ["/health/detailed", "/health/scheduler"])
+    def test_health_key_gate(self, monkeypatch, path):
+        """Only the exact key opens the keyed health routes; an unset key opens nothing."""
+        monkeypatch.setenv("HEALTH_CHECK_KEY", "s3cret-key")
+        assert self.client.get(path, headers={"X-Health-Key": "s3cret-key"}).status_code == 200
+        for wrong in ("", "s3cret", "s3cret-key-and-more", "S3CRET-KEY"):
+            assert self.client.get(path, headers={"X-Health-Key": wrong}).status_code == 401
+        assert self.client.get(path).status_code == 401
+        # A non-ASCII value is a wrong key, not a 500 from compare_digest.
+        assert self.client.get(path, headers={"X-Health-Key": "s3crét".encode("latin-1")}).status_code == 401
+
+        monkeypatch.setenv("HEALTH_CHECK_KEY", "")
+        assert self.client.get(path, headers={"X-Health-Key": ""}).status_code == 401
+
     def test_openapi_docs_track_the_docs_flag(self):
         """Interactive docs are exposed only when ENABLE_API_DOCS is on.
 

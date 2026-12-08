@@ -9,6 +9,7 @@ and configuration for the Aspiro personal finance platform.
 import asyncio
 import logging
 import os
+import secrets
 import sys
 import tempfile
 from contextlib import asynccontextmanager
@@ -60,6 +61,23 @@ setup_logging()
 logger = get_logger(__name__)
 
 settings = get_settings()
+
+
+def _require_health_key(x_health_key: Optional[str]) -> None:
+    """Raise 401 unless X-Health-Key matches HEALTH_CHECK_KEY (unset = always 401).
+
+    Compared in constant time, as bytes: `!=` returns at the first differing
+    character, and these routes skip the rate limiter. A str compare_digest
+    raises TypeError on a non-ASCII header value, which would be a 500.
+    """
+    expected = os.getenv("HEALTH_CHECK_KEY", "")
+    if not expected or not secrets.compare_digest(
+        (x_health_key or "").encode(), expected.encode()
+    ):
+        raise HTTPException(
+            status_code=http_status.HTTP_401_UNAUTHORIZED,
+            detail="Valid X-Health-Key header required",
+        )
 
 
 @asynccontextmanager
@@ -286,15 +304,7 @@ def create_app() -> FastAPI:
     @app.get("/health/detailed", tags=["Health"])
     async def detailed_health_check(x_health_key: Optional[str] = Header(default=None)):
         """Detailed health check — requires X-Health-Key header matching HEALTH_CHECK_KEY env var."""
-        import os
-
-        health_key = os.getenv("HEALTH_CHECK_KEY", "")
-        if not health_key or x_health_key != health_key:
-            raise HTTPException(
-                status_code=http_status.HTTP_401_UNAUTHORIZED,
-                detail="Valid X-Health-Key header required",
-            )
-        """Detailed health check with service dependencies"""
+        _require_health_key(x_health_key)
         try:
             from app.core.database import get_db_health, engine
 
@@ -333,14 +343,7 @@ def create_app() -> FastAPI:
     @app.get("/health/scheduler", tags=["Health"])
     async def scheduler_status(x_health_key: Optional[str] = Header(default=None)):
         """Get scheduler status and upcoming jobs — requires X-Health-Key header."""
-        import os
-
-        health_key = os.getenv("HEALTH_CHECK_KEY", "")
-        if not health_key or x_health_key != health_key:
-            raise HTTPException(
-                status_code=http_status.HTTP_401_UNAUTHORIZED,
-                detail="Valid X-Health-Key header required",
-            )
+        _require_health_key(x_health_key)
         sched = get_scheduler_status()
         return {
             "status": "running" if sched["running"] else "stopped",
