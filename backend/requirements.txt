@@ -46,7 +46,7 @@ apscheduler==3.11.3
 structlog==26.1.0
 
 # Currency and localization
-babel==2.18.0
+babel==2.19.0
 pytz==2026.6
 
 # Market Data APIs
