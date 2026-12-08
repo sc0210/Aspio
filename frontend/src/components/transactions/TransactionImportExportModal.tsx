@@ -19,6 +19,7 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { unguardCell } from '@/utils/csvCell';
 import { businessToday } from '@/lib/portfolio/businessDate';
+import { toDateInputValue } from '@/utils/formatters';
 
 interface Transaction {
   id?: string;
@@ -314,11 +315,11 @@ export function TransactionImportExportModal({ transactions, onClose, onImport }
 
         // Detect potential duplicates: same date + amount + category as an existing transaction
         const existingKeys = new Set(
-          transactions.map(t => `${t.date?.toString().slice(0, 10)}|${t.amount}|${t.category}`)
+          transactions.map(t => `${t.date ? toDateInputValue(t.date) : ''}|${t.amount}|${t.category}`)
         );
         const dupes = new Set<number>();
         valid.forEach((row, i) => {
-          const key = `${row.date?.slice(0, 10)}|${row.amount}|${row.category}`;
+          const key = `${row.date ? toDateInputValue(row.date) : ''}|${row.amount}|${row.category}`;
           if (existingKeys.has(key)) dupes.add(i);
         });
 
