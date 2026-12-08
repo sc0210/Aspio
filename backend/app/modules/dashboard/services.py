@@ -14,6 +14,7 @@ from app.modules.transactions.repositories import (
     TransactionCategoryRepository,
 )
 from app.modules.transactions.models import TransactionType
+from app.utils.datetime_helpers import business_day_of
 from app.utils.fx_sql import to_twd
 from app.modules.portfolio.repositories import PortfolioRepository
 from app.modules.users.repositories import UserRepository
@@ -742,11 +743,7 @@ class DashboardService:
 
                             for holding in tradable_holdings:
                                 # Check if holding was owned on this day
-                                purchase_date = (
-                                    holding.purchase_date.date()
-                                    if isinstance(holding.purchase_date, datetime)
-                                    else holding.purchase_date
-                                )
+                                purchase_date = business_day_of(holding.purchase_date)
 
                                 if purchase_date and purchase_date <= current_date:
                                     # Get price for this day
@@ -1164,11 +1161,7 @@ class DashboardService:
 
                             for holding in holdings:
                                 # Check if holding was owned on this day
-                                purchase_date = (
-                                    holding.purchase_date.date()
-                                    if isinstance(holding.purchase_date, datetime)
-                                    else holding.purchase_date
-                                )
+                                purchase_date = business_day_of(holding.purchase_date)
 
                                 if purchase_date and purchase_date <= current_date:
                                     # Get price for this day

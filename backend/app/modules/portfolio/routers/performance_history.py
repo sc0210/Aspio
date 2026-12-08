@@ -10,7 +10,7 @@ from ._shared import (  # noqa: F401  explicit re-import for underscore-prefixed
     _mc,
     fetch_historical_data_background,
 )
-from app.utils.datetime_helpers import business_today
+from app.utils.datetime_helpers import business_day_of, business_today
 
 router = APIRouter()
 
@@ -194,11 +194,7 @@ async def get_daily_performance(
         earliest_purchase = None
         for holding in tradable_holdings:
             if holding.purchase_date:
-                purchase = (
-                    holding.purchase_date.date()
-                    if isinstance(holding.purchase_date, datetime)
-                    else holding.purchase_date
-                )
+                purchase = business_day_of(holding.purchase_date)
                 if earliest_purchase is None or purchase < earliest_purchase:
                     earliest_purchase = purchase
 
@@ -393,11 +389,8 @@ async def get_daily_performance(
                         continue
 
                 # Check if holding was owned on or before this day
-                purchase_date = (
-                    holding.purchase_date.date()
-                    if isinstance(holding.purchase_date, datetime)
-                    else holding.purchase_date
-                )
+                # The lot's Taipei day, not its UTC one (see business_day_of).
+                purchase_date = business_day_of(holding.purchase_date)
                 if purchase_date and purchase_date <= current_day:
                     # Calculate value in holding's currency
                     holding_value = Decimal(str(holding.quantity)) * price

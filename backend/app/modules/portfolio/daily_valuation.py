@@ -22,6 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Dict, Optional, Tuple
 
+from app.utils.datetime_helpers import business_day_of
 from app.utils.market_sessions import (
     last_settled_close,
     price_session_date,
@@ -149,17 +150,20 @@ class DailyFx:
 
 
 def purchase_day(holding) -> Optional[date]:
-    """The day a lot was bought, from an ORM row, a response model or a dict."""
+    """The day a lot was bought, from an ORM row, a response model or a dict.
+
+    Read in the app's timezone, as the lot's Life Wallet leg is: a lot bought at
+    Taipei midnight is stored as 16:00Z the day before, and its UTC day priced
+    its cost at the previous day's FX rate.
+    """
     raw = holding.get("purchase_date") if isinstance(holding, dict) else getattr(holding, "purchase_date", None)
-    if isinstance(raw, datetime):
-        return raw.date()
-    if isinstance(raw, date):
-        return raw
     if isinstance(raw, str) and raw:
         try:
-            return date.fromisoformat(raw[:10])
+            raw = datetime.fromisoformat(raw.replace("Z", "+00:00"))
         except ValueError:
             return None
+    if isinstance(raw, date):
+        return business_day_of(raw)
     return None
 
 
