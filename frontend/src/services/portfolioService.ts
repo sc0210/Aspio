@@ -601,77 +601,6 @@ class PortfolioService {
     }
   }
 
-  async getCashWallet(): Promise<ApiResponse<{
-    wallets: Array<{
-      portfolioId: string;
-      currency: string;
-      balance: number;
-      symbol: string;
-      walletType?: string;
-      name?: string;
-      lastUpdated: string;
-    }>;
-    totalWallets: number;
-  }>> {
-    try {
-      // In demo mode, return mock data
-      if (apiClient.mode === 'demo') {
-        return {
-          success: true,
-          message: 'Demo cash wallet',
-          data: {
-            wallets: [
-              {
-                portfolioId: 'demo-portfolio',
-                currency: 'TWD',
-                balance: 50000,
-                symbol: 'CASH-TWD',
-                walletType: 'portfolio',
-                name: 'Savings Cash',
-                lastUpdated: new Date().toISOString(),
-              }
-            ],
-            totalWallets: 1,
-          }
-        };
-      }
-
-      const response = await apiClient.get('/portfolio/cash-wallet');
-
-      if (response.success && response.data) {
-        return {
-          success: true,
-          message: response.message || 'Cash wallet retrieved successfully',
-          data: {
-            wallets: ((response.data as Record<string, unknown>).wallets as Record<string, unknown>[] | undefined)?.map((w) => ({
-              portfolioId: w.portfolio_id as string,
-              currency: w.currency as string,
-              balance: w.balance as number,
-              symbol: w.symbol as string,
-              walletType: w.wallet_type as string | undefined,
-              name: w.name as string | undefined,
-              lastUpdated: w.last_updated as string,
-            })) || [],
-            totalWallets: ((response.data as Record<string, unknown>).total_wallets as number) || 0,
-          }
-        };
-      }
-
-      return {
-        success: true,
-        message: 'No cash wallet found',
-        data: { wallets: [], totalWallets: 0 }
-      };
-    } catch (error) {
-      log.apiError('GET', '/portfolio/cash-wallet', error);
-      return {
-        success: false,
-        message: 'Failed to retrieve cash wallet',
-        data: { wallets: [], totalWallets: 0 }
-      };
-    }
-  }
-
   async refreshPortfolioPrices(force: boolean = false): Promise<ApiResponse<{
     total: number;
     updated: number;
@@ -1155,30 +1084,6 @@ class PortfolioService {
         data: [],
         message: error instanceof Error ? error.message : 'Failed to fetch daily performance'
       };
-    }
-  }
-
-  /**
-   * Get sparkline data for a symbol (lightweight historical prices)
-   */
-  async getSparklineData(symbol: string, days: number = 30): Promise<number[]> {
-    try {
-      const response = await apiClient.get<ApiResponse<{
-        symbol: string;
-        days: number;
-        prices: number[];
-        start_date: string;
-        end_date: string;
-      }>>(`/portfolio/historical-prices/${symbol}/sparkline?days=${days}`);
-
-      if (response.data?.success && response.data?.data) {
-        return (response.data.data as { prices?: number[] }).prices || [];
-      }
-
-      return [];
-    } catch (error) {
-      console.warn(`Failed to fetch sparkline data for ${symbol}:`, error);
-      return []; // Return empty array on error for graceful fallback
     }
   }
 
