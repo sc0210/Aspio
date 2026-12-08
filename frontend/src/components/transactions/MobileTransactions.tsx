@@ -43,7 +43,7 @@ export function MobileTransactions() {
     const { transactions, isLoading, error, refetch } = useTransactions({ dateRange: thisMonth, fetchAll: true });
     const { isValueVisible } = usePrivacy();
 
-    const rows = (transactions ?? []) as Transaction[];
+    const rows = useMemo(() => (transactions ?? []) as Transaction[], [transactions]);
 
     // The list has its own query: search, a type filter and "Load more". The phone
     // list was capped at 40 with none of these ("Filters, search… on tablet /
@@ -158,8 +158,11 @@ export function MobileTransactions() {
 
                 <DueBillsBanner />
 
-                {/* The totals come from the same rows: on a failed fetch they would read NT$0. */}
-                {!(error && rows.length === 0) && (<>
+                {/* The totals come from the same rows: on a failed fetch they would read NT$0,
+                    so say it failed and offer a retry instead of dropping the card silently. */}
+                {error && rows.length === 0 ? (
+                    <QueryErrorCard onRetry={() => refetch()} />
+                ) : (<>
                 {/* HERO — spent vs income this month */}
                 <section data-tour="tx-m-hero" className="rounded-3xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm p-5">
                     <p className="text-xs font-bold tracking-wide text-gray-500 dark:text-gray-400">
