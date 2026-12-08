@@ -202,6 +202,20 @@ describe('TransactionService', () => {
       await expect(transactionService.createTransaction(transactionData))
         .rejects.toThrow('Network error');
     });
+
+    it('dates an imported row with a slashed date on that day', async () => {
+      mockApiClient.get.mockResolvedValue({ success: true, data: [] });
+      mockApiClient.post.mockResolvedValue({ success: true, data: {} });
+
+      await transactionService.createTransaction({
+        type: 'expense', amount: 50, category: 'Food', description: 'Lunch',
+        date: '2026/12/09', currency: 'TWD',
+      });
+
+      expect(mockApiClient.post).toHaveBeenCalledWith('/transactions/', expect.objectContaining({
+        transaction_date: '2026-12-09',
+      }));
+    });
   });
 
   describe('updateTransaction', () => {
@@ -238,6 +252,22 @@ describe('TransactionService', () => {
       });
       expect(result.success).toBe(true);
       expect(result.data).toMatchObject({ id, amount: 75, description: 'Updated lunch' });
+    });
+
+    // The suite runs in Asia/Taipei. new Date('2026/12/09') is local midnight,
+    // which toISOString() read as the 8th in UTC, so an imported or edited row
+    // with a slashed date was saved a day early.
+    it('sends the day as written, not the UTC day of local midnight', async () => {
+      mockApiClient.put.mockResolvedValue({ success: true, data: {} });
+
+      await transactionService.updateTransaction('1', { date: '2026/12/09' });
+      await transactionService.updateTransaction('1', { date: new Date(2026, 11, 9) });
+      await transactionService.updateTransaction('1', { date: '2026-12-09' });
+
+      for (const call of mockApiClient.put.mock.calls) {
+        expect(call[1]).toEqual({ transaction_date: '2026-12-09' });
+      }
+      expect(mockApiClient.put).toHaveBeenCalledTimes(3);
     });
   });
 
