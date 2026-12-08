@@ -73,6 +73,17 @@ const mockLoan: DebtAccount = {
 beforeEach(() => jest.clearAllMocks());
 
 describe('RecordPaymentModal', () => {
+  it('defaults the payment date to the app day, not the UTC day', () => {
+    // 01:00 on 8 Dec in Taipei; still 7 Dec in UTC.
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-07T17:00:00Z'));
+    try {
+      const { container } = render(<RecordPaymentModal loan={mockLoan} onClose={jest.fn()} />);
+      expect(container.ownerDocument.querySelector('input[type="date"]')).toHaveValue('2026-12-08');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('renders modal title', () => {
     render(<RecordPaymentModal loan={mockLoan} onClose={jest.fn()} />);
     expect(screen.getByRole('heading', { name: 'Record Payment' })).toBeInTheDocument();

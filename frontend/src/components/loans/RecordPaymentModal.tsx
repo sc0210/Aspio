@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useRecordPayment } from '@/hooks/useLoans';
 import { DebtAccount } from '@/services/loanService';
 import { formatCurrency } from '@/utils/formatters';
+import { businessToday } from '@/lib/portfolio/businessDate';
 import { Modal } from '@/components/ui/Modal';
 
 const fmt = (value: number, currency = 'TWD') => formatCurrency(value, currency, { precision: 0 });
@@ -18,9 +19,9 @@ export function RecordPaymentModal({ loan, onClose }: Props) {
 
   const { t } = useTranslation('loans');
   const recordPayment = useRecordPayment();
-  const today = new Date().toISOString().split('T')[0];
-
-  const [paymentDate, setPaymentDate] = useState(today);
+  // The app day (Asia/Taipei), not the UTC day: that lags it until 08:00, so a
+  // payment recorded before then defaulted to yesterday.
+  const [paymentDate, setPaymentDate] = useState(businessToday);
   const [totalAmount, setTotalAmount] = useState(Number(loan.minimum_payment));
   const [principalPortion, setPrincipalPortion] = useState(0);
   const interestPortion = Math.max(0, totalAmount - principalPortion);

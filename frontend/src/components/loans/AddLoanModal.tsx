@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useCreateLoan } from '@/hooks/useLoans';
 import { DebtAccountCreate, LoanAccountType } from '@/services/loanService';
 import { Modal } from '@/components/ui/Modal';
+import { businessToday } from '@/lib/portfolio/businessDate';
 
 const ACCOUNT_TYPE_VALUES: LoanAccountType[] = [
   'personal_loan',
@@ -23,8 +24,6 @@ export function AddLoanModal({ onClose }: Props) {
 
   const { t } = useTranslation('loans');
   const createLoan = useCreateLoan();
-  const today = new Date().toISOString().split('T')[0];
-
   const [form, setForm] = useState<DebtAccountCreate>({
     name: '',
     lender_name: '',
@@ -33,7 +32,7 @@ export function AddLoanModal({ onClose }: Props) {
     interest_rate: 0,
     minimum_payment: 0,
     payment_due_day: 1,
-    start_date: today,
+    start_date: businessToday(), // the app day; the UTC day lags it until 08:00
     term_months: undefined,
     currency: 'TWD',
     notes: '',
