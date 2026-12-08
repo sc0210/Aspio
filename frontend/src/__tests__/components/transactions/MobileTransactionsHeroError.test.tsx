@@ -11,13 +11,13 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MobileTransactions } from '@/components/transactions/MobileTransactions';
 
-const heroRefetch = jest.fn();
-let heroState: Record<string, unknown> = {};
+const mockHeroRefetch = jest.fn();
+let mockHeroState: Record<string, unknown> = {};
 
 jest.mock('@/hooks/useTransactions', () => ({
   useTransactions: (options: { dateRange?: unknown } = {}) =>
     options.dateRange
-      ? { transactions: [], isLoading: false, isFetching: false, refetch: heroRefetch, ...heroState }
+      ? { transactions: [], isLoading: false, isFetching: false, refetch: mockHeroRefetch, ...mockHeroState }
       : { transactions: [], isLoading: false, isFetching: false, refetch: jest.fn() },
 }));
 jest.mock('@/contexts/PrivacyContext', () => ({ usePrivacy: () => ({ isValueVisible: true }) }));
@@ -36,19 +36,19 @@ jest.mock('react-i18next', () => ({
 
 describe('MobileTransactions hero on a failed month query', () => {
   beforeEach(() => {
-    heroRefetch.mockClear();
-    heroState = {};
+    mockHeroRefetch.mockClear();
+    mockHeroState = {};
   });
 
   it('shows an error with a retry instead of dropping the hero silently', () => {
-    heroState = { error: new Error('network') };
+    mockHeroState = { error: new Error('network') };
     render(<MobileTransactions />);
 
     expect(screen.queryByText('Cash flow this month')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'errorState.tryAgain' }));
-    expect(heroRefetch).toHaveBeenCalledTimes(1);
+    expect(mockHeroRefetch).toHaveBeenCalledTimes(1);
   });
 
   it('shows the hero, not an error, when the month loads', () => {
