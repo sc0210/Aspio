@@ -1,11 +1,14 @@
 """GET /metrics: request counts by route template, and price freshness read live."""
 
+import asyncio
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY, generate_latest
 
+from app.core.metrics import MetricsMiddleware
 from app.main import app
 from app.modules.portfolio.historical_price_repository import HistoricalPriceRepository
 
@@ -88,6 +91,26 @@ def test_a_database_failure_is_a_zero_not_a_500(client, monkeypatch):
     assert _sample(response.text, "aspiro_database_up") == 0
     assert "aspiro_price_newest_date_seconds{" not in response.text
     assert "aspiro_http_requests_total" in response.text
+
+
+@pytest.mark.parametrize(
+    "error, expected",
+    [(RuntimeError("handler crashed"), "5xx"), (asyncio.CancelledError(), "none")],
+)
+def test_a_crash_is_5xx_but_an_abandoned_request_is_not(error, expected):
+    async def app_that_fails(scope, receive, send):
+        raise error
+
+    middleware = MetricsMiddleware(app_that_fails)
+    scope = {"type": "http", "method": "GET", "path": f"/x-{uuid4().hex}"}
+    labels = dict(method="GET", route="unmatched", status=expected)
+    before = _sample(generate_latest(REGISTRY).decode(), "aspiro_http_requests_total", **labels) or 0
+
+    with pytest.raises(type(error)):
+        asyncio.run(middleware(scope, None, None))
+
+    after = _sample(generate_latest(REGISTRY).decode(), "aspiro_http_requests_total", **labels)
+    assert after == before + 1
 
 
 def test_not_in_the_public_api_schema(client):

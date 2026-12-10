@@ -76,7 +76,7 @@ class TestReads:
         assert set(rows) == {"US", "TW"}
         assert rows["US"][0] == date(2026, 10, 9)
         assert rows["TW"][0] == date(2026, 10, 2)
-        assert rows["US"][1] is not None  # created_at stands in until a row is updated
+        assert rows["US"][1] is not None
 
     async def test_price_history_respects_limit(self, seeded):
         rows = await seeded.get_price_history(

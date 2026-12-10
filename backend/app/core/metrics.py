@@ -99,20 +99,28 @@ class MetricsMiddleware:
             return
 
         start = time.perf_counter()
-        status = 500
+        # "none": the request ended without an answer (the client left, or the
+        # worker shut down), which is not a server error.
+        status = "none"
 
         async def send_and_record_status(message):
             nonlocal status
             if message["type"] == "http.response.start":
-                status = message["status"]
+                status = f"{message['status'] // 100}xx"
             await send(message)
 
         try:
             await self.app(scope, receive, send_and_record_status)
+        except Exception:
+            # Unhandled: Starlette's outermost error middleware turns it into
+            # the 500 after we return, so this layer never sees that response.
+            if status == "none":
+                status = "5xx"
+            raise
         finally:
             route = _route_template(scope)
             method = scope["method"] if scope["method"] in _METHODS else "other"
-            REQUESTS.labels(method, route, f"{status // 100}xx").inc()
+            REQUESTS.labels(method, route, status).inc()
             LATENCY.labels(method, route).observe(time.perf_counter() - start)
 
 

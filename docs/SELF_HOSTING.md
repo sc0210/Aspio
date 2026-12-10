@@ -213,7 +213,7 @@ not only `/metrics`, the same exposure Postgres has on `127.0.0.1:5433`. To coll
 
 | Metric | What it tells you |
 |---|---|
-| `aspiro_http_requests_total{method,route,status}` | Requests by route template and status class (`2xx`…`5xx`); `route="unmatched"` is a 404 or a request refused before routing |
+| `aspiro_http_requests_total{method,route,status}` | Requests by route template and status class (`2xx`…`5xx`, or `none` when the client left before an answer); `route="unmatched"` is a 404 or a request refused before routing |
 | `aspiro_http_request_duration_seconds` | Latency histogram, same labels minus status |
 | `aspiro_database_up` | 0 when the scrape could not query Postgres |
 | `aspiro_price_newest_date_seconds{market}` | Start of the newest day with a stored price. Stuck while the refresh runs = the provider keeps returning an old bar |

@@ -124,7 +124,7 @@ class HistoricalPriceRepository:
         stmt = select(
             HistoricalPrice.market,
             func.max(HistoricalPrice.date),
-            func.max(func.coalesce(HistoricalPrice.updated_at, HistoricalPrice.created_at)),
+            func.max(HistoricalPrice.updated_at),
         ).group_by(HistoricalPrice.market)
         return [tuple(row) for row in (await self.session.execute(stmt)).all()]
 
