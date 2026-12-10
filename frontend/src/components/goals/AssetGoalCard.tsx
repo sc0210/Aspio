@@ -6,7 +6,7 @@ import { formatCashAmount } from '@/utils/formatters';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { GOAL_CATEGORIES } from '@/utils/constants';
 import { Card } from '@/components/ui/Card';
-import { canMoveGoalCash, goalHorizonRisk, goalProgressAmount, goalReached, monthsUntil } from '@/lib/goals/goalMoney';
+import { canMoveGoalCash, daysUntilTarget, goalHorizonRisk, goalProgressAmount, goalReached, monthsUntil } from '@/lib/goals/goalMoney';
 import { cn } from '@/utils/cn';
 
 /** Quarter marks on the progress bar, as on a shared goal (SharedGoalCard). */
@@ -107,8 +107,7 @@ export function AssetGoalCard({
 
     const getDateUrgency = () => {
         if (!targetDate) return { text: '', className: 'text-gray-600 dark:text-gray-400' };
-        const diff = targetDate.getTime() - Date.now();
-        const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+        const days = daysUntilTarget(targetDate);
 
         let text: string;
         if (days < 0) text = t('goals:card.date.overdue');
@@ -131,7 +130,7 @@ export function AssetGoalCard({
 
     // ── Dense variant (dashboard overview list) ─────────────────────────────
     if (dense) {
-        const isOverdue = !!targetDate && targetDate.getTime() < Date.now() && !isCompleted;
+        const isOverdue = !!targetDate && daysUntilTarget(targetDate) < 0 && !isCompleted;
         // Soften the date: overdue reads as muted amber, not an alarming bold red.
         const denseDateClass = isOverdue
             ? 'text-amber-700 dark:text-amber-500'

@@ -53,3 +53,34 @@ describe('AssetGoalCard surplus basis', () => {
         expect(screen.queryByText(/^goals:card\.over:/)).toBeNull();
     });
 });
+
+describe('AssetGoalCard target day', () => {
+    afterEach(() => jest.useRealTimers());
+    const due = new Date('2026-12-01'); // as the API sends it: UTC midnight
+
+    it('says "today" all through the target day in Taipei', () => {
+        // 04:00 on Dec 1 in Taipei: the clock-based count said "1 day left".
+        jest.useFakeTimers().setSystemTime(new Date('2026-11-30T20:00:00Z'));
+        const { unmount } = render(<AssetGoalCard title="Trip" currentAmount={1} targetAmount={10} currency="TWD" targetDate={due} />);
+        expect(screen.getByText('goals:card.date.today')).toBeInTheDocument();
+        unmount();
+        // 23:00 on Dec 1 in Taipei.
+        jest.setSystemTime(new Date('2026-12-01T15:00:00Z'));
+        render(<AssetGoalCard title="Trip" currentAmount={1} targetAmount={10} currency="TWD" targetDate={due} />);
+        expect(screen.getByText('goals:card.date.today')).toBeInTheDocument();
+    });
+
+    it('is overdue from the next Taipei day, not still "today"', () => {
+        jest.useFakeTimers().setSystemTime(new Date('2026-12-01T20:00:00Z')); // 04:00 on Dec 2
+        render(<AssetGoalCard title="Trip" currentAmount={1} targetAmount={10} currency="TWD" targetDate={due} />);
+        expect(screen.getByText('goals:card.date.overdue')).toBeInTheDocument();
+    });
+
+    it('does not mark the dense card overdue on its own target day', () => {
+        jest.useFakeTimers().setSystemTime(new Date('2026-12-01T06:00:00Z')); // 14:00 on Dec 1
+        const { container } = render(
+            <AssetGoalCard title="Trip" currentAmount={1} targetAmount={10} currency="TWD" targetDate={due} dense />,
+        );
+        expect(container.querySelector('.text-amber-700')).toBeNull();
+    });
+});

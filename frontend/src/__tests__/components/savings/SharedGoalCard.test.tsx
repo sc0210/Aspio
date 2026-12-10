@@ -79,6 +79,17 @@ describe('SharedGoalCard', () => {
       expect(screen.getByText(/a month between you reaches it on time/)).toHaveTextContent(/^NT\$6,691 a month/);
     });
 
+    it('counts days to the target in Taipei calendar days', () => {
+      // 04:00 on Dec 1 in Taipei: the clock-based count said "1d left".
+      jest.useFakeTimers().setSystemTime(new Date('2026-11-30T20:00:00Z'));
+      const { rerender } = render(<SharedGoalCard goal={BASE_GOAL} onViewHistory={onViewHistory} onDelete={onDelete} />);
+      expect(screen.getByText('Due today!')).toBeInTheDocument();
+      // 04:00 on Dec 2: overdue, not still "Due today!".
+      jest.setSystemTime(new Date('2026-12-01T20:00:00Z'));
+      rerender(<SharedGoalCard goal={{ ...BASE_GOAL }} onViewHistory={onViewHistory} onDelete={onDelete} />);
+      expect(screen.getByText('1d overdue')).toBeInTheDocument();
+    });
+
     it('asks for no pace once the goal is reached or its date has passed', () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-09-01T00:00:00Z'));
       const { rerender } = render(

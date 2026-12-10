@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { TrashIcon, CheckCircleIcon, ChartBarIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
 import type { SharedGoalOut } from '@/shared/types';
 import { formatCurrency as formatCurrencyUtil } from '@/utils/formatters';
+import { daysUntilTarget } from '@/lib/goals/goalMoney';
 
 import { Card } from '@/components/ui/Card';
 interface SharedGoalCardProps {
@@ -25,7 +26,7 @@ export default function SharedGoalCard({ goal, onViewHistory, onDelete, onEdit, 
   const isCompleted = goal.status === 'completed';
 
   const daysLeft = goal.target_date
-    ? Math.ceil((new Date(goal.target_date).getTime() - Date.now()) / 86_400_000)
+    ? daysUntilTarget(goal.target_date)
     : null;
 
   // What a month takes to land on the date: the gap over the months left (at least one).
