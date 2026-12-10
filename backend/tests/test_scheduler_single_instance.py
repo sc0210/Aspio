@@ -46,6 +46,9 @@ class _FakeConn:
         result.scalar.return_value = self._acquired
         return result
 
+    async def commit(self):
+        pass
+
     async def close(self):
         self._calls["closed"] += 1
 
@@ -146,3 +149,34 @@ class TestSchedulerLeaderElection:
         conn.close = _close
         await release_scheduler_lock(conn)
         assert closed["n"] == 1
+
+
+@pytest.mark.unit
+class TestSchedulerLockConnectionState:
+    """The leader holds its lock connection for the life of the process."""
+
+    @pytest.mark.asyncio
+    async def test_held_connection_is_not_left_inside_a_transaction(self):
+        """SQLAlchemy autobegins on the lock query; left open, the leader's
+        connection sat "idle in transaction" until the process exited."""
+        from sqlalchemy import event
+        from sqlalchemy.ext.asyncio import create_async_engine
+
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+
+        @event.listens_for(engine.sync_engine, "connect")
+        def _advisory_lock_stubs(dbapi_conn, _record):
+            dbapi_conn.create_function("pg_try_advisory_lock", 1, lambda _key: 1)
+            dbapi_conn.create_function("pg_advisory_unlock", 1, lambda _key: 1)
+
+        try:
+            with patch.object(scheduler_module, "engine", engine):
+                conn = await try_acquire_scheduler_lock()
+                assert conn is not None
+                assert not conn.in_transaction(), (
+                    "the leader's lock connection must not hold an open transaction"
+                )
+                await release_scheduler_lock(conn)
+                assert conn.closed
+        finally:
+            await engine.dispose()
