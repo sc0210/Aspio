@@ -66,6 +66,14 @@ async def test_fetch_all_stores_a_crypto_lot_under_crypto(authenticated_client, 
     assert r.json()["data"]["markets"]["BTC-USD"] == "CRYPTO"
 
 
+async def test_fetch_all_resolves_disagreeing_lots_like_the_nightly_sync(authenticated_client, portfolios, async_session, fetcher):
+    """A TW code also labelled US is TW, whichever lot the query returns last."""
+    async_session.add(lot(portfolios["main"], await _owner(async_session, portfolios), "0050", market="US"))
+    await async_session.commit()
+    r = authenticated_client.post(f"{BASE}/historical-prices/fetch-all")
+    assert r.json()["data"]["markets"]["0050"] == "TW"
+
+
 async def _owner(session, portfolios):
     from app.modules.users.models import User
     return await session.get(User, portfolios["main"].user_id)
