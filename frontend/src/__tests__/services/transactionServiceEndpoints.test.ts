@@ -213,6 +213,14 @@ describe('transfers', () => {
     expect(api.put).toHaveBeenCalledWith('/transactions/transfer/g1', { ...expectedPayload, notes: 'top up' });
   });
 
+  it('dates a transfer given as local midnight on that day, not the UTC day before', async () => {
+    api.post.mockResolvedValue({ success: true, data: {} });
+
+    await transactionService.createTransfer({ ...form, date: new Date(2026, 9, 20) });
+
+    expect(api.post).toHaveBeenCalledWith('/transactions/transfer', expectedPayload);
+  });
+
   it('both writes rethrow, so the form can show the error', async () => {
     api.post.mockRejectedValue(new Error('Insufficient balance'));
     api.put.mockRejectedValue(new Error('Not found'));

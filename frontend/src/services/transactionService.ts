@@ -1,7 +1,7 @@
 import { apiClient } from '@/lib/api-client';
 import { getPublicApiUrl } from '@/lib/api-url';
 import { Transaction, TransactionCategory, ApiResponse, PaginationParams, ChartDataPoint } from '@/shared/types';
-import { localDateString } from '@/utils/formatters';
+import { localDateString, toDateInputValue } from '@/utils/formatters';
 import { log } from '@/utils/logger';
 
 interface TransactionFilters extends PaginationParams {
@@ -403,9 +403,7 @@ class TransactionService {
         amount: transaction.amount,
         currency: transaction.currency || 'TWD',
         description: transaction.description,
-        transaction_date: transaction.date instanceof Date
-          ? transaction.date.toISOString().split('T')[0]
-          : new Date(transaction.date).toISOString().split('T')[0],
+        transaction_date: toDateInputValue(transaction.date),
         wallet_type: transaction.walletType || 'life',
         subcategory: transaction.subcategory,
         payment_method: transaction.paymentMethod || null,
@@ -535,9 +533,7 @@ class TransactionService {
       if (updates.currency !== undefined) backendUpdates.currency = updates.currency;
       if (updates.description !== undefined) backendUpdates.description = updates.description;
       if (updates.date !== undefined) {
-        backendUpdates.transaction_date = updates.date instanceof Date
-          ? updates.date.toISOString().split('T')[0]
-          : new Date(updates.date).toISOString().split('T')[0];
+        backendUpdates.transaction_date = toDateInputValue(updates.date);
       }
       if (updates.category !== undefined) {
         // Always send category_name as a resilient fallback (see createTransaction),
@@ -629,9 +625,7 @@ class TransactionService {
         to_wallet: transferData.toWallet,
         amount: transferData.amount,
         currency: transferData.currency || 'TWD',
-        transaction_date: transferData.date instanceof Date
-          ? transferData.date.toISOString().split('T')[0]
-          : new Date(transferData.date).toISOString().split('T')[0],
+        transaction_date: toDateInputValue(transferData.date),
         notes: transferData.notes || null
       };
 
@@ -711,9 +705,7 @@ class TransactionService {
         to_wallet: transferData.toWallet,
         amount: transferData.amount,
         currency: transferData.currency || 'TWD',
-        transaction_date: transferData.date instanceof Date
-          ? transferData.date.toISOString().split('T')[0]
-          : new Date(transferData.date).toISOString().split('T')[0],
+        transaction_date: toDateInputValue(transferData.date),
         notes: transferData.notes || null
       };
 
