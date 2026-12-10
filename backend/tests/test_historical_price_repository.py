@@ -67,6 +67,17 @@ class TestReads:
         )
         assert [r.date for r in rows] == [date(2026, 10, 6), date(2026, 10, 8)]
 
+    async def test_freshness_is_newest_day_and_last_write_per_market(
+        self, seeded, async_session
+    ):
+        async_session.add(_price("2330", date(2026, 10, 2), "900", market="TW"))
+        await async_session.commit()
+        rows = {m: (d, w) for m, d, w in await seeded.freshness_by_market()}
+        assert set(rows) == {"US", "TW"}
+        assert rows["US"][0] == date(2026, 10, 9)
+        assert rows["TW"][0] == date(2026, 10, 2)
+        assert rows["US"][1] is not None  # created_at stands in until a row is updated
+
     async def test_price_history_respects_limit(self, seeded):
         rows = await seeded.get_price_history(
             "AAPL", date(2026, 10, 1), date(2026, 10, 31), limit=2

@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import List, Optional, Dict, Any
 
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.dialects.postgresql import insert
 
@@ -114,6 +114,19 @@ class HistoricalPriceRepository:
             days.setdefault((market or "").upper(), set()).add(day)
         _hcache_set(cache_key, days, 600)
         return days
+
+    async def freshness_by_market(self) -> List[tuple]:
+        """(market, newest price date, last row write) per market, for /metrics.
+
+        Two signals because they fail apart: a refresh that keeps rewriting the
+        same old bar moves the write time but not the date.
+        """
+        stmt = select(
+            HistoricalPrice.market,
+            func.max(HistoricalPrice.date),
+            func.max(func.coalesce(HistoricalPrice.updated_at, HistoricalPrice.created_at)),
+        ).group_by(HistoricalPrice.market)
+        return [tuple(row) for row in (await self.session.execute(stmt)).all()]
 
     async def get_batch_price_history(
         self,
