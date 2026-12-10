@@ -4,6 +4,8 @@
  * Decimals arrive as strings, so every figure goes through Number().
  */
 
+import { businessToday } from '@/lib/portfolio/businessDate';
+
 /** Money needed within this many months should not ride a market: a fall may
  *  not recover in time. */
 export const HORIZON_MONTHS = 36;
@@ -41,6 +43,20 @@ export function goalProgressAmount(goal: GoalMoneyFields): number {
 export function monthsUntil(targetDate: GoalMoneyFields['targetDate']): number | null {
   if (!targetDate) return null;
   return (new Date(targetDate).getTime() - Date.now()) / MONTH_MS;
+}
+
+/**
+ * Calendar days from the app day to the target day: 0 on the day itself,
+ * negative once it has passed. A target date is a calendar day stored at UTC
+ * midnight ("2026-12-01" or "2026-12-01T00:00:00+00:00"), so its UTC date is
+ * the day. Timing it against the clock instead put the count a day off for
+ * part of every day and called a goal overdue on its own target day.
+ */
+export function daysUntilTarget(targetDate: string | Date, today: string = businessToday()): number {
+  const target = typeof targetDate === 'string' ? new Date(targetDate) : targetDate;
+  const targetDay = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
+  const [y, m, d] = today.split('-').map(Number);
+  return Math.round((targetDay - Date.UTC(y, m - 1, d)) / 86_400_000);
 }
 
 /**
