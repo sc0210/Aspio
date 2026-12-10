@@ -653,16 +653,18 @@ class ReportsService:
                 )
                 days_remaining = (target_date_only - business_today()).days
 
-                if days_remaining > 0:
-                    remaining_amount = target - current
+                if days_remaining < 0:
+                    # Past its date and still open: behind unless it got there.
+                    # Skipping these left every overdue goal counted on track.
+                    on_track = progress_pct >= 100
+                else:
                     months_remaining = days_remaining / 30.0
-                    monthly_required = (
-                        remaining_amount / months_remaining
-                        if months_remaining > 0
-                        else remaining_amount
-                    )
+                    if days_remaining > 0:
+                        monthly_required = (target - current) / months_remaining
 
-                    # Check if on track (simplified)
+                    # Check if on track (simplified). The target day itself
+                    # counts too: a goal under half way with a day left was
+                    # behind, and on the day, on track.
                     if progress_pct < 50 and months_remaining < 6:
                         on_track = False
 
