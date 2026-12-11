@@ -157,8 +157,9 @@ class RebalancingService:
                 "type": str(getattr(holding.type, "value", holding.type)).lower(), "price": None,
             })
             bucket["value"] += value
-            # A grouped bucket (CRYPTO) has no single price to size shares by.
-            bucket["price"] = price if key == holding.symbol.upper() and price > 0 else None
+            # The first priced lot sets it; a grouped bucket (CRYPTO) has no single price.
+            if bucket["price"] is None and key == holding.symbol.upper() and price > 0:
+                bucket["price"] = price
 
         total_value = safe_decimal(total_value, Decimal("0"))
 
@@ -341,7 +342,8 @@ class RebalancingService:
 
         # Second pass: Calculate buys (use funds)
         for alloc in allocation_summary.allocations:
-            if alloc.action == ActionType.BUY:
+            # Cash is not bought; what is not spent simply stays cash.
+            if alloc.action == ActionType.BUY and alloc.asset_type != "cash":
                 # Amount to buy (positive delta means we need more)
                 buy_amount = alloc.delta_amount
                 fee_rate = self._get_fee_rate(alloc.asset_type)

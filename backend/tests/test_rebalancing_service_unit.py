@@ -227,6 +227,19 @@ class TestPlan:
         assert sell.priority == 1 and buy.priority == 2
         assert plan.available_funds == D("299.57")
 
+    async def test_a_cash_target_is_never_bought(self):
+        pf = portfolio({"target_allocations": {
+            "0050": {"targetPct": 0.9, "assetName": "0050", "assetType": "etf"},
+            "CASH": {"targetPct": 0.1, "assetName": "Cash", "assetType": "cash"}}})
+        plan = await make_service([holding("0050", D("1000"), "etf")], pf).calculate_rebalancing_plan(USER)
+        assert "CASH" not in {t.asset_symbol for t in plan.transactions}
+
+    async def test_an_unpriced_lot_does_not_wipe_the_price(self):
+        holdings = [holding("VT", D("100"), "etf", price=D("50")), holding("VT", D("100"), "etf", price=None),
+                    holding("0050", D("800"), "etf")]
+        summary = await make_service(holdings, targets(VT=0.5, **{"0050": 0.5})).get_current_allocation(USER)
+        assert {a.asset_symbol: a for a in summary.allocations}["VT"].price == D("50")
+
     async def test_overweight_cash_is_never_sold(self):
         holdings = [holding("CASH-TWD", D("1000"), "cash")]
         plan = await make_service(holdings, targets(VT=1.0)).calculate_rebalancing_plan(USER)
