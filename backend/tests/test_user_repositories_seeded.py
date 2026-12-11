@@ -167,6 +167,24 @@ class TestRefreshTokens:
         assert row.is_active is False
         assert await tokens.revoke_refresh_token("unknown") is False
 
+    async def test_issuing_a_token_drops_the_users_dead_ones(self, repo, async_session):
+        u = await self.setup_user(repo)
+        other = await repo.create_user(data("rt-other@example.com"))
+        tokens = RefreshTokenRepository(async_session)
+        await tokens.create_refresh_token(u.id, "revoked", NOW() + timedelta(days=7))
+        await tokens.revoke_refresh_token("revoked")
+        await tokens.create_refresh_token(u.id, "expired", NOW() - timedelta(minutes=1))
+        live = await tokens.create_refresh_token(u.id, "live", NOW() + timedelta(days=7))
+        theirs = await tokens.create_refresh_token(other.id, "theirs", NOW() - timedelta(minutes=1))
+
+        await tokens.create_refresh_token(u.id, "new", NOW() + timedelta(days=7))
+
+        assert await tokens.get_refresh_token("revoked") is None
+        assert await tokens.get_refresh_token("expired") is None
+        assert (await tokens.get_refresh_token("live")).id == live.id
+        # Another user's rows wait for their own next sign-in.
+        assert (await tokens.get_refresh_token("theirs")).id == theirs.id
+
     async def test_duplicate_token_returns_the_existing_row(self, repo, async_session):
         u = await self.setup_user(repo)
         tokens = RefreshTokenRepository(async_session)

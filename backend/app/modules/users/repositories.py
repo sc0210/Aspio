@@ -360,6 +360,16 @@ class RefreshTokenRepository:
         try:
             token_hash = security_utils.hash_token(token)
 
+            # Every refresh rotates the token, so revoked and expired rows pile up
+            # (thousands per user). Refresh rejects them exactly as it rejects a
+            # missing one, so nothing reads them: drop this user's on each issue.
+            await self.session.execute(
+                delete(RefreshToken).where(
+                    RefreshToken.user_id == user_id,
+                    or_(RefreshToken.is_active.is_(False), RefreshToken.expires_at < datetime.now(timezone.utc)),
+                ).execution_options(synchronize_session=False)
+            )
+
             refresh_token = RefreshToken(
                 user_id=user_id,
                 token_hash=token_hash,
