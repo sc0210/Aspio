@@ -20,6 +20,9 @@ PyJWT==2.15.1
 pydantic[email]==2.14.4
 pydantic-settings==2.16.4
 
+# Metrics (scraped by the host's Prometheus; see app/core/metrics.py)
+prometheus-client==0.26.0
+
 # Rate limiting
 slowapi==0.1.10
 

@@ -199,6 +199,29 @@ Browsers with Do Not Track on send nothing, and amounts or account details are n
 
 Clear the variable and update again to switch analytics off; the banner disappears with it.
 
+### Metrics (optional)
+
+The backend serves Prometheus metrics at `/metrics`. Caddy never forwards it; instead the
+backend's port is published on `127.0.0.1:9480` (set `BACKEND_METRICS_PORT` to move it), which
+is loopback only, so nothing off the machine can reach it. It is the whole API on that port,
+not only `/metrics`, the same exposure Postgres has on `127.0.0.1:5433`. To collect them, add a job to a Prometheus on the same host:
+
+```yaml
+  - job_name: aspiro
+    static_configs: [{ targets: ["127.0.0.1:9480"] }]
+```
+
+| Metric | What it tells you |
+|---|---|
+| `aspiro_http_requests_total{method,route,status}` | Requests by route template and status class (`2xx`…`5xx`, or `none` when the client left before an answer); `route="unmatched"` is a 404 or a request refused before routing |
+| `aspiro_http_request_duration_seconds` | Latency histogram, same labels minus status |
+| `aspiro_database_up` | 0 when the scrape could not query Postgres |
+| `aspiro_price_newest_date_seconds{market}` | Start of the newest day with a stored price. Stuck while the refresh runs = the provider keeps returning an old bar |
+| `aspiro_price_last_write_seconds{market}` | When a price row was last written. Stuck = the refresh is not running |
+| `aspiro_build_info{commit}` | The deployed commit |
+
+Counters restart from zero when the backend container restarts; `rate()` handles that.
+
 ## 4b. Run it without Docker
 
 Mirror what the images do. Create a Postgres database and user, then:
@@ -347,7 +370,7 @@ Caddy caps request bodies at 11 MiB, the backend's `MAX_FILE_SIZE_MB` (10) plus 
 - [ ] If a secret leaks: `aspiro setup --force --rotate-secrets`; rotate the tunnel token in
       Cloudflare, or remove the machine in the Tailscale admin console and set a new auth key;
       changing `POSTGRES_PASSWORD` also needs an `ALTER USER` in Postgres.
-- [ ] Postgres listens on loopback only, Caddy too on a tunnel or Tailscale host
+- [ ] Postgres and the backend's metrics port listen on loopback only, Caddy too on a tunnel or Tailscale host
       (`CADDY_BIND=127.0.0.1`), and no router port is forwarded.
 - [ ] `aspiro admin list` shows only the admins you expect, and a public instance leaves
       `ADMIN_EMAILS` unset.
