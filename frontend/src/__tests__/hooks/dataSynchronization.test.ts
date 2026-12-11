@@ -69,7 +69,7 @@ describe('a transaction or portfolio change invalidates everything derived from 
         [QUERY_KEYS.REVIEW_SPENDING, '/review spending'],
         [QUERY_KEYS.REVIEW_GOALS, '/review goals'],
         [QUERY_KEYS.REVIEW_CONTEXT, '/review context'],
-        [QUERY_KEYS.REVIEW_TOP_EXPENSES, '/review biggest expenses'],
+        [QUERY_KEYS.REVIEW_TOP_TRANSACTIONS, '/review biggest expenses and income'],
         [QUERY_KEYS.TRANSACTION_PAGE_STATS, 'the /transactions summary tiles'],
         [QUERY_KEYS.INCOME_BY_CATEGORY, 'the cash-flow insight card'],
         [QUERY_KEYS.CASHFLOW_SPENDING_BY_CATEGORY, 'the cash-flow insight card'],

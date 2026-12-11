@@ -1208,8 +1208,11 @@
     "exportFailed": "無法匯出本月資料，請再試一次。",
     "topExpenses": {
       "title": "最大筆支出",
-      "unavailable": "目前無法載入本月支出。",
-      "note": "自己錢包之間的轉帳不計入。"
+      "unavailable": "目前無法載入本月支出。"
+    },
+    "topIncome": {
+      "title": "最大筆收入",
+      "unavailable": "目前無法載入本月收入。"
     },
     "next": {
       "title": "下個月可以這樣做",

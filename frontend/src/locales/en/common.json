@@ -1210,8 +1210,11 @@
     "exportFailed": "The month couldn't be exported. Try again.",
     "topExpenses": {
       "title": "Biggest expenses",
-      "unavailable": "The month's expenses couldn't be loaded just now.",
-      "note": "Transfers between your own wallets are left out."
+      "unavailable": "The month's expenses couldn't be loaded just now."
+    },
+    "topIncome": {
+      "title": "Biggest income",
+      "unavailable": "The month's income couldn't be loaded just now."
     },
     "next": {
       "title": "For next month",

@@ -5,21 +5,24 @@ import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { formatCurrency } from '@/utils/formatters';
-import { useReviewTopExpenses } from '@/hooks/useReviewTopExpenses';
+import { useReviewTopTransactions } from '@/hooks/useReviewTopTransactions';
 import type { MonthRange } from '@/lib/review';
 
 interface Props {
     range: MonthRange;
+    kind: 'expense' | 'income';
 }
 
 /**
- * The month's biggest single expenses — the rows behind "Where it went". A
- * category total says Shopping was high; this says it was one pair of shoes.
+ * The month's five biggest single expenses or incomes — the rows behind "Where
+ * it went" and "Where it came from". A category total says Shopping was high;
+ * this says it was one pair of shoes. Both cards share one request.
  */
-export function TopExpensesCard({ range }: Props) {
+export function TopTransactionsCard({ range, kind }: Props) {
     const { t, i18n } = useTranslation('common');
     const { maskValue } = usePrivacy();
-    const { data, isLoading, isError } = useReviewTopExpenses(range);
+    const { data, isLoading, isError } = useReviewTopTransactions(range);
+    const rows = kind === 'expense' ? data?.expenses : data?.income;
 
     const day = (date: string) => {
         const [y, m, d] = date.split('-').map(Number);
@@ -30,7 +33,9 @@ export function TopExpensesCard({ range }: Props) {
         <Card as="section">
             <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                    {t('review.topExpenses.title', 'Biggest expenses')}
+                    {kind === 'expense'
+                        ? t('review.topExpenses.title', 'Biggest expenses')
+                        : t('review.topIncome.title', 'Biggest income')}
                 </h2>
                 <Link href="/transactions" className="inline-block py-3.5 -my-3.5 sm:py-1 sm:-my-1 text-xs font-medium text-prosperity-700 dark:text-prosperity-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-prosperity-500 rounded">
                     {t('review.allTransactions', 'All transactions')}
@@ -43,13 +48,19 @@ export function TopExpensesCard({ range }: Props) {
                 </div>
             ) : isError ? (
                 <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-                    {t('review.topExpenses.unavailable', "The month's expenses couldn't be loaded just now.")}
+                    {kind === 'expense'
+                        ? t('review.topExpenses.unavailable', "The month's expenses couldn't be loaded just now.")
+                        : t('review.topIncome.unavailable', "The month's income couldn't be loaded just now.")}
                 </p>
-            ) : !data || data.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">{t('review.noSpending', 'No spending recorded in this month.')}</p>
+            ) : !rows || rows.length === 0 ? (
+                <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+                    {kind === 'expense'
+                        ? t('review.noSpending', 'No spending recorded in this month.')
+                        : t('review.noIncome', 'No income recorded in this month.')}
+                </p>
             ) : (
                 <ol className="mt-3 divide-y divide-gray-100 dark:divide-gray-800">
-                    {data.map((e, i) => (
+                    {rows.map((e, i) => (
                         <li key={e.id} className="flex items-center gap-3 py-2.5">
                             <span className="w-4 text-xs tabular-nums text-gray-500 dark:text-gray-400">{i + 1}</span>
                             <div className="min-w-0 flex-1">
@@ -65,9 +76,6 @@ export function TopExpensesCard({ range }: Props) {
                     ))}
                 </ol>
             )}
-            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                {t('review.topExpenses.note', 'Transfers between your own wallets are left out.')}
-            </p>
         </Card>
     );
 }
