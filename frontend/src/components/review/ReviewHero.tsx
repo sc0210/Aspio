@@ -13,10 +13,12 @@ import { ChangeChip } from './ChangeChip';
 /**
  * The one figure the month is about: what was left after living on it.
  *
- * Net, not income and not spending — either alone can be read as a good month
- * and a bad one. The verdict sentence above it and the colour of the number
- * come from the same `verdict`, so the words and the colour cannot say
- * different things.
+ * Kept, not income and not spending — either alone can be read as a good month
+ * and a bad one. Kept is measured on the user's own money (`MonthReview.kept`):
+ * the bars below show every row that moved, but a stock purchase or a top-up
+ * of Emergency is not a month that overspent. The verdict sentence above it
+ * and the colour of the number come from the same `verdict`, so the words and
+ * the colour cannot say different things.
  */
 interface ReviewHeroProps {
     review: MonthReview;
@@ -50,11 +52,13 @@ export function ReviewHero({ review }: ReviewHeroProps) {
     const { t, i18n } = useTranslation('common');
     const { maskValue } = usePrivacy();
 
-    const { income, expenses, net, savingsRate, verdict } = review;
+    const { income, expenses, kept, savingsRate, verdict } = review;
     const partial = review.range.partial;
     // Not green for a month in progress: it is not a result yet.
     const tone = partial && verdict !== 'over' ? 'text-gray-900 dark:text-white' : TONE[verdict];
-    const saved = net >= 0;
+    const saved = kept >= 0;
+    // The bars count every row; say so when that differs from what "kept" counts.
+    const ownDiffers = review.ownIncome !== income || review.livingExpenses !== expenses;
     // Both bars share one scale, so their lengths are comparable to each other
     // rather than each filling its own row.
     const scale = Math.max(income, expenses, 1);
@@ -70,16 +74,16 @@ export function ReviewHero({ review }: ReviewHeroProps) {
 
                 <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">
                     <p className={cn('text-3xl sm:text-4xl font-bold tracking-tight', tone)}>
-                        {maskValue(formatTWD(Math.abs(net)))}
+                        {maskValue(formatTWD(Math.abs(kept)))}
                     </p>
                     <div className="pb-1 flex items-center gap-2">
                         <span className="text-sm text-gray-500 dark:text-gray-400">
                             {saved
                                 ? t('review.kept', 'kept')
-                                : t('review.overspent', 'over what came in')}
+                                : t('review.overspent', 'more than your own income')}
                         </span>
                         <ChangeChip
-                            change={review.netChange}
+                            change={review.keptChange}
                             moreIsBetter
                             unavailable={!review.hasPrevious}
                         />
@@ -88,8 +92,10 @@ export function ReviewHero({ review }: ReviewHeroProps) {
 
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     {savingsRate === undefined
-                        ? t('review.noIncomeRecorded', 'No income recorded this month')
-                        : t('review.savingsRate', '{{rate}}% of income kept', {
+                        ? income > 0
+                            ? t('review.noIncomeEarned', 'No income of your own this month')
+                            : t('review.noIncomeRecorded', 'No income recorded this month')
+                        : t('review.savingsRate', '{{rate}}% of your own income kept', {
                               rate: savingsRate.toFixed(0),
                           })}
                 </p>
@@ -114,6 +120,19 @@ export function ReviewHero({ review }: ReviewHeroProps) {
                         positive={false}
                     />
                 </div>
+
+                {ownDiffers && (
+                    <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                        {t(
+                            'review.ownMoneyNote',
+                            'Income and spending include transfers between your wallets, investment trades, loans and money that wasn\'t yours. What you kept counts only your own: {{earned}} of own income, {{living}} of living costs.',
+                            {
+                                earned: maskValue(formatTWD(review.ownIncome)),
+                                living: maskValue(formatTWD(review.livingExpenses)),
+                            },
+                        )}
+                    </p>
+                )}
 
                 {review.hasPrevious && (
                     <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">

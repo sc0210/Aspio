@@ -12,7 +12,10 @@ jest.mock('@/contexts/PrivacyContext', () => ({
 }));
 jest.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
-  useTranslation: () => ({ t: (_k: string, f: string) => f, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    t: (k: string, f?: string | { defaultValue?: string }) => (typeof f === 'string' ? f : f?.defaultValue ?? k),
+    i18n: { language: 'en' },
+  }),
 }));
 
 const range = monthRange('2026-09', new Date(2026, 9, 20));
@@ -22,7 +25,7 @@ const rows = [
 ];
 const incomeRows = [
   { id: 'c', description: 'September pay', category: 'Salary', amount: 68_000, currency: 'TWD', date: '2026-09-05' },
-  { id: 'd', description: 'To emergency fund', category: 'Transfer', amount: 10_000, currency: 'TWD', date: '2026-09-06' },
+  { id: 'd', description: 'To emergency fund', category: 'Transfer', amount: 10_000, currency: 'TWD', date: '2026-09-06', tag: 'transfer' },
 ];
 
 beforeEach(() => {
@@ -57,6 +60,19 @@ it('lists the income side, transfers into a wallet included', () => {
   const items = screen.getAllByRole('listitem').map((li) => li.textContent);
   expect(items[0]).toMatch(/September pay.*Salary.*68,000/);
   expect(items[1]).toMatch(/To emergency fund.*Transfer.*10,000/);
+});
+
+it('opens the reviewed month, not this one, and says why a transfer tops the list', () => {
+  render(<TopTransactionsCard range={range} kind="income" />);
+  const month = '/transactions?range=custom&from=2026-09-01&to=2026-09-30&type=income';
+  expect(screen.getByRole('link', { name: 'All transactions' })).toHaveAttribute('href', month);
+  // A row opens its edit page, which comes back to that same month.
+  expect(screen.getByRole('link', { name: 'September pay' })).toHaveAttribute(
+    'href',
+    `/transactions/edit/c?returnTo=${encodeURIComponent(month)}`,
+  );
+  const [, transfer] = screen.getAllByRole('listitem');
+  expect(transfer).toHaveTextContent('Transfer · Sep 6Transfer');
 });
 
 it('says so when the month has no income', () => {

@@ -23,12 +23,20 @@ interface MonthlyPoint {
     income?: number;
     expenses?: number;
     net?: number;
+    /** The month on the user's own money; see `SpendingLike.ownIncome`. */
+    ownIncome?: number;
+    livingExpenses?: number;
 }
 
 export interface ContextMonth {
     key: string;
     income: number;
     expenses: number;
+    /**
+     * What the month saved: own income less living costs, so a month that
+     * bought stock or sold some is ranked on its saving, not on the trade.
+     * Income less expenses when the series predates those fields.
+     */
     net: number;
     /** The month under review. */
     selected: boolean;
@@ -85,7 +93,12 @@ export function buildMonthContext(
             key,
             income,
             expenses,
-            net: point?.net !== undefined ? num(point.net) : income - expenses,
+            net:
+                point?.ownIncome !== undefined && point?.livingExpenses !== undefined
+                    ? num(point.ownIncome) - num(point.livingExpenses)
+                    : point?.net !== undefined
+                      ? num(point.net)
+                      : income - expenses,
             selected: key === range.key,
             partial: key === currentKey,
             empty: !point || (income === 0 && expenses === 0),

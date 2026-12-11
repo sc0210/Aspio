@@ -603,7 +603,8 @@
   },
   "types": {
     "expense": "Expense",
-    "income": "Income"
+    "income": "Income",
+    "transfer": "Transfer"
   },
   "wallet": {
     "emergency": "Emergency Wallet",
@@ -616,7 +617,16 @@
     "noMatch": "No transactions match",
     "searchLabel": "Search transactions",
     "searchPlaceholder": "Search transactions…",
-    "typeFilter": "Type"
+    "typeFilter": "Type",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "backToThisMonth": "Back to this month",
+    "cashFlow": "Cash flow",
+    "net": "net",
+    "whereItWent": "Where it went",
+    "searchAllMonths": "Search results, every month",
+    "clearCategory": "Stop filtering by {{category}}",
+    "inMonth": "{{month}}"
   },
   "passThrough": {
     "chip": "Not my spending",

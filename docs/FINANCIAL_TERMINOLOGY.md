@@ -175,6 +175,12 @@ Savings Rate = (Total Income - Total Expenses) / Total Income × 100%
 - Expenses: NT$70,000/month
 - **Savings Rate = 30%**
 
+On `/review` the rate, the month's verdict, "kept", the next-month prompts and the twelve-month ranking use the user's **own money** (`TransactionRepository.own_income()` / `living_expense()`, sent as `ownIncome` / `livingExpenses` on the spending report and its monthly trends):
+- own income leaves out wallet transfers in, sale proceeds (`holding_id`), money borrowed (`loan_id`, or for one entered by hand a category named like a loan received: "loan receipt", 借款, 借入, 借貸) and pass-through money;
+- living costs (`living_expenses`) leave out wallet transfers out, holding purchases and pass-through money; loan payments stay in.
+
+The income and spending totals beside them still count every row (the money that moved), so a month that bought NT$300k of stock reads NT$300k of spending and still a good month for saving. The dashboard still computes the rate from every row.
+
 ### Pass-through money (`transactions.pass_through`, "Not my own spending")
 Money that only passed through the user: a deposit (押金, 訂金), something bought for a friend (代購), a bill paid for family, and the refund or repayment that comes back. The wallet still moves, so every balance counts it, and so does every month's money flow: the Transactions page totals and top 5 lists (desktop and phone), the dashboard month figures, and `/review`, where it is its own "Pass-through" slice rather than under its category and can be one of the biggest expenses or income. Wallet transfers count the same way, both legs. The figures that answer "what do I normally spend or earn" leave it out, the same places a wallet transfer is left out:
 - the Monthly Summary (no bucket, not in `total` or `income`; the page says how much it left out);

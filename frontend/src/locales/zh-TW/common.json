@@ -1217,11 +1217,11 @@
     "next": {
       "title": "下個月可以這樣做",
       "titleRunning": "本月到目前為止",
-      "overspent": "你花的比收入多了 {{amount}}。{{category}} 是最大的一筆——先從這裡看起。",
-      "overspentPlain": "你花的比收入多了 {{amount}}。",
+      "overspent": "你花的比自己的收入多了 {{amount}}。{{category}} 是最大的一筆——先從這裡看起。",
+      "overspentPlain": "你花的比自己的收入多了 {{amount}}。",
       "categorySpike": "{{category}} 花了 {{amount}}，上個月是 {{previous}}。控制在上個月的水準可省下 {{diff}}。",
       "newCategory": "{{category}} 是本月新出現的支出，共 {{amount}}。值得想想這是一次性的，還是新的固定開銷。",
-      "saveMore": "你存下了收入的 {{rate}}%。要達到 20%，還需多存 {{gap}}——設個目標會更容易。",
+      "saveMore": "你存下了自己收入的 {{rate}}%。要達到 20%，還需多存 {{gap}}——設個目標會更容易。",
       "putToWork": "表現很好：存下了 {{amount}}。可以考慮轉一部分到緊急預備金，或拿去投資。",
       "belowAverage": "你存下的比過去十二個月的平均 {{average}} 少了 {{gap}}。",
       "pace": "照這個速度，本月支出會接近 {{projected}}，上個月是 {{previous}}。",
@@ -1250,8 +1250,8 @@
       "strong": "到目前為止，收入多於支出 — 但這個月還沒結束。"
     },
     "kept": "存下",
-    "overspent": "超出收入",
-    "savingsRate": "收入的 {{rate}}% 存了下來",
+    "overspent": "超出自己的收入",
+    "savingsRate": "自己收入的 {{rate}}% 存了下來",
     "noIncomeRecorded": "這個月沒有記錄到收入",
     "income": "收入",
     "expenses": "支出",
@@ -1303,7 +1303,24 @@
     "errorBody": "無法取得這個月的數字，請重試或選擇其他月份。",
     "emptyTitle": "這個月沒有任何記錄",
     "emptyBody": "這個月沒有收入或支出記錄，還沒有東西可以回顧。",
-    "addTransaction": "新增一筆交易"
+    "addTransaction": "新增一筆交易",
+    "noIncomeEarned": "這個月沒有自己的收入",
+    "ownMoneyNote": "收入與支出包含錢包間轉帳、投資買賣、借款與代墊的錢。「存下」只計算自己的收支：自己的收入 {{earned}}，生活花費 {{living}}。",
+    "earned": "本月工作收入：{{amount}}",
+    "source": {
+      "work": "工作收入",
+      "investment": "投資收益",
+      "sale": "賣出回收",
+      "other": "其他收入",
+      "loan": "借入",
+      "transfer": "錢包轉入",
+      "passThrough": "代墊收回"
+    },
+    "rowTag": {
+      "transfer": "轉帳",
+      "holding": "投資"
+    },
+    "sideSwitch": "支出或收入"
   },
   "analyticsConsent": {
     "title": "隱私與使用分析",
