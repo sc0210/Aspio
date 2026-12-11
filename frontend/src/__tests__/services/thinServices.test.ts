@@ -203,12 +203,6 @@ describe('rebalancingService', () => {
           { asset_symbol: 'X', asset_name: 'X', action: 'buy', amount: '1', priority: 7 },
         ],
       },
-      fx_accumulation: [
-        {
-          currency: 'USD', accumulated_amount: '100', accumulated_twd: '3200', conversion_threshold: '1000',
-          current_fx_rate: '32', ready_to_convert: false, next_conversion_target: '900',
-        },
-      ],
     }));
 
     const data = await rebalancingService.getRebalancingDashboard();
@@ -224,10 +218,6 @@ describe('rebalancingService', () => {
       ['BUY', 'medium', 300, ''],
       ['BUY', 'low', 1, ''],
     ]);
-    expect(data.fxAccumulation[0]).toMatchObject({
-      currency: 'USD', accumulatedTwd: 3200, currentFxRate: 32, estimatedConversionFee: 0,
-      lastConversionDate: undefined,
-    });
     expect(data).toMatchObject({
       totalAssets: 1000, availableFunds: 200, requiresRebalancing: true, largestDeviation: 15.5,
     });
@@ -252,8 +242,22 @@ describe('rebalancingService', () => {
 
     await expect(rebalancingService.getDashboardData()).resolves.toEqual({
       allocations: [], actions: [], totalAssets: 0, availableFunds: 0, totalDeficit: 0,
-      fxAccumulation: [], requiresRebalancing: false, largestDeviation: 0, lastRebalanceDate: undefined,
+      requiresRebalancing: false, largestDeviation: 0, lastRebalanceDate: undefined,
     });
+  });
+
+  it('asks for a buy-only plan when given new money, and reads share counts', async () => {
+    api.get.mockResolvedValue(ok({
+      rebalancing_plan: {
+        available_funds: '10000', total_buy_amount: '9600', total_sell_amount: '0', total_fees: '13.68',
+        transactions: [{ asset_symbol: 'VT', asset_name: 'VT', action: 'buy', quantity: '3', price: '3200', amount: '9600', priority: 1 }],
+      },
+    }));
+
+    const data = await rebalancingService.getRebalancingDashboard(10000);
+
+    expect(api.get).toHaveBeenCalledWith('/portfolio/rebalancing/dashboard?contribution=10000');
+    expect(data.actions[0]).toMatchObject({ action: 'BUY', shares: 3, currentPrice: 3200, amount: 9600 });
   });
 
   it('throws when the dashboard call is unsuccessful', async () => {
