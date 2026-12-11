@@ -191,6 +191,8 @@ class GoalResponse(GoalBase):
     tracks_emergency: bool = Field(False, serialization_alias="tracksEmergency")
     invested_amount: Decimal = Field(Decimal("0"), serialization_alias="investedAmount")
     at_risk_amount: Decimal = Field(Decimal("0"), serialization_alias="atRiskAmount")
+    # What the goal's lots cost (TWD, today's rate): investedAmount − this is their gain.
+    invested_cost: Decimal = Field(Decimal("0"), serialization_alias="investedCost")
     value_amount: Optional[Decimal] = Field(None, serialization_alias="valueAmount")
     status: str
     started_at: datetime = Field(serialization_alias="startedAt")

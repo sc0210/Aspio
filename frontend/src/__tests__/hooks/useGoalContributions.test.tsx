@@ -2,12 +2,12 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { useEditContribution, useGoalContributions } from '@/hooks/useGoals';
+import { useEditContribution, useGoalContributions, useLinkHolding } from '@/hooks/useGoals';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'react-hot-toast';
 
 jest.mock('@/lib/api-client', () => ({
-  apiClient: { get: jest.fn(), patch: jest.fn(), delete: jest.fn() },
+  apiClient: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), delete: jest.fn() },
 }));
 jest.mock('react-hot-toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/hooks/useAppMode', () => ({ useAppMode: () => ({ isDemo: false }) }));
@@ -52,4 +52,18 @@ it('says why a refused edit failed', async () => {
   const { result } = renderHook(() => useEditContribution(), { wrapper });
   await act(() => result.current.mutateAsync({ goalId: 'g1', id: 'r1', data: { amount: 9 } }).catch(() => undefined));
   expect(toast.error).toHaveBeenCalled();
+});
+
+it('links a holding to a goal with a POST and unlinks with a DELETE', async () => {
+  api.post.mockResolvedValue({} as never);
+  api.delete.mockResolvedValue({} as never);
+  const { result } = renderHook(() => useLinkHolding(), { wrapper });
+
+  await act(() => result.current.mutateAsync({ goalId: 'g1', holdingId: 'h1', link: true }));
+  expect(api.post).toHaveBeenCalledWith('/goals/g1/holdings/h1', {});
+  expect(toast.success).toHaveBeenLastCalledWith('goals:link.linked');
+
+  await act(() => result.current.mutateAsync({ goalId: 'g1', holdingId: 'h1', link: false }));
+  expect(api.delete).toHaveBeenCalledWith('/goals/g1/holdings/h1');
+  expect(toast.success).toHaveBeenLastCalledWith('goals:link.unlinked');
 });

@@ -53,3 +53,38 @@ describe('AssetGoalCard surplus basis', () => {
         expect(screen.queryByText(/^goals:card\.over:/)).toBeNull();
     });
 });
+
+describe('AssetGoalCard invested gain', () => {
+    it("shows what the goal's holdings gained since bought", () => {
+        render(<AssetGoalCard title="House" currentAmount={100_000} targetAmount={1_000_000}
+            investedAmount={110_000} investedCost={100_000} currency="TWD" />);
+        expect(screen.getByText(/\+NT\$10,000.*\(\+10\.0%\)/)).toBeInTheDocument();
+    });
+
+    it('shows a loss with a minus sign, and nothing without a cost', () => {
+        const { rerender } = render(<AssetGoalCard title="House" currentAmount={100_000} targetAmount={1_000_000}
+            investedAmount={90_000} investedCost={100_000} currency="TWD" />);
+        expect(screen.getByText(/−NT\$10,000.*\(−10\.0%\)/)).toBeInTheDocument();
+        rerender(<AssetGoalCard title="House" currentAmount={100_000} targetAmount={1_000_000}
+            investedAmount={90_000} currency="TWD" />);
+        expect(screen.queryByText(/NT\$10,000/)).toBeNull();
+    });
+});
+
+describe('AssetGoalCard invest link', () => {
+    it('opens Portfolio → Add with the goal chosen, when the goal holds cash', () => {
+        render(<AssetGoalCard title="House" goalId="g1" currentAmount={20_000} targetAmount={1_000_000}
+            reservedAmount={20_000} currency="TWD" />);
+        expect(screen.getByRole('link', { name: /goals:invest\.investThis/ }))
+            .toHaveAttribute('href', '/portfolio/add?goalId=g1');
+    });
+
+    it('is not offered with no reserved cash, or for the emergency fund', () => {
+        const { rerender } = render(<AssetGoalCard title="House" goalId="g1" currentAmount={0}
+            targetAmount={1_000_000} currency="TWD" />);
+        expect(screen.queryByRole('link')).toBeNull();
+        rerender(<AssetGoalCard title="Emergency" goalId="g1" currentAmount={20_000} targetAmount={100_000}
+            reservedAmount={20_000} tracksEmergency currency="TWD" />);
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+});

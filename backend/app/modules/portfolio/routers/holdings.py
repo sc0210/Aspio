@@ -357,6 +357,20 @@ async def update_holding(
                 detail="This holding changed since the form was opened (a sale or another edit). Reload and try again.",
             )
 
+        # Moving a lot into the Emergency wallet must leave the emergency fund
+        # cash or fixed deposits. Only a move: a market lot parked there before
+        # this rule still takes ordinary edits.
+        from ..models import emergency_type_error
+
+        stored_wallet = getattr(original_holding.wallet_type, "value", original_holding.wallet_type)
+        wallet_error = (
+            emergency_type_error(holding_updates.wallet_type, original_holding.type)
+            if holding_updates.wallet_type and holding_updates.wallet_type != stored_wallet
+            else None
+        )
+        if wallet_error:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=wallet_error)
+
         # A price can be set by hand only where no feed sets it: the next price
         # refresh would silently overwrite it on a quoted holding.
         if holding_updates.current_price is not None and not is_manually_priced(

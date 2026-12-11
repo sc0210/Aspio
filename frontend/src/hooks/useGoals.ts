@@ -39,6 +39,8 @@ export interface Goal {
      *  it in stocks/funds/crypto, and progress at market value. */
     investedAmount?: number;
     atRiskAmount?: number;
+    /** What those holdings cost (TWD, today's rate): investedAmount − this is their gain. */
+    investedCost?: number;
     valueAmount?: number | null;
     /** An emergency-fund goal: valueAmount is the Emergency Wallet balance. */
     tracksEmergency?: boolean;
@@ -71,7 +73,7 @@ export interface GoalContribution {
     id: string;
     goalId: string;
     /** reserve / release / legacy. amount is signed: a release is negative. */
-    kind?: 'reserve' | 'release' | 'legacy' | 'gain';
+    kind?: 'reserve' | 'release' | 'legacy' | 'gain' | 'assign';
     amount: number;
     contributionDate: string;
     notes?: string;
@@ -479,6 +481,28 @@ export function useGoalContributions(goalId: string | undefined) {
 }
 
 /** Correct a row's amount (always positive), date or note; or delete it (`data` null). */
+/** Count a Portfolio lot the user already owns toward a goal, or stop counting it. No cash moves. */
+export function useLinkHolding() {
+    const queryClient = useQueryClient();
+    const { t } = useTranslation(['goals']);
+    return useMutation({
+        mutationFn: async ({ goalId, holdingId, link }: { goalId: string; holdingId: string; link: boolean }) => {
+            const url = `/goals/${goalId}/holdings/${holdingId}`;
+            return link ? apiClient.post(url, {}) : apiClient.delete(url);
+        },
+        onSuccess: (_result, variables) => {
+            queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GOALS] });
+            queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.HOLDINGS] });
+            queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.PORTFOLIO] });
+            invalidateDashboardData(queryClient);
+            toast.success(t(variables.link ? 'goals:link.linked' : 'goals:link.unlinked'));
+        },
+        onError: (error: unknown) => {
+            toast.error(serverMessage(error, t('goals:link.failed')));
+        },
+    });
+}
+
 export function useEditContribution() {
     const queryClient = useQueryClient();
     const { t } = useTranslation(['goals']);

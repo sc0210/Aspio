@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState, useEffect, useMemo } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -60,7 +60,16 @@ function endOfDay(day: string): Date {
 
 
 
+// useSearchParams needs a Suspense boundary on a statically rendered route.
 export default function AddInvestmentPage() {
+  return (
+    <Suspense>
+      <AddInvestmentForm />
+    </Suspense>
+  );
+}
+
+function AddInvestmentForm() {
   const router = useRouter();
   const { t } = useTranslation(['portfolio', 'common']);
 
@@ -141,7 +150,9 @@ export default function AddInvestmentPage() {
   const [popularSymbols, setPopularSymbols] = useState<PopularSymbol[]>([]);
   const [isLoadingQuote, setIsLoadingQuote] = useState(false);
   // Paid with a goal's reserved cash ('' = the user's own free cash).
-  const [goalId, setGoalId] = useState('');
+  // ?goalId= arrives from a goal's "invest this money" link.
+  const searchParams = useSearchParams();
+  const [goalId, setGoalId] = useState(searchParams.get('goalId') ?? '');
   const { data: allGoals = [] } = useGoals();
 
   const {
