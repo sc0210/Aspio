@@ -205,3 +205,31 @@ class TestEmergencyFundMonthsScaling:
         assert service._calc_emergency_fund_months(
             self.FUND, Decimal("0"), PeriodEnum.THIRTY_DAYS
         ) == 0.0
+
+
+# ─── DashboardService.get_dashboard_stats: savings rate ─────────────────────
+
+class TestSavingsRateIsOnOwnMoney:
+    """The rate /review shows: own income less living costs, over own income."""
+
+    @pytest.mark.asyncio
+    async def test_a_stock_purchase_and_a_transfer_in_do_not_move_the_rate(self):
+        svc = make_service()
+        db_result = MagicMock()
+        db_result.scalars.return_value.all.return_value = []
+        svc.db.execute = AsyncMock(return_value=db_result)
+        # 100k salary + 50k moved in from Emergency; 30k living + 200k of shares.
+        svc.transaction_repo.get_summary = AsyncMock(return_value={
+            "total_income": Decimal("150000"), "total_expenses": Decimal("230000"),
+            "own_income": Decimal("100000"), "living_expenses": Decimal("30000"),
+        })
+        svc._get_goals_summary = AsyncMock(return_value={})
+        svc._get_portfolio_summary = AsyncMock(return_value={})
+        svc._calculate_all_wallets = AsyncMock(return_value=(Decimal("0"),) * 3)
+        svc._get_total_debt = AsyncMock(return_value=Decimal("0"))
+
+        stats = await svc.get_dashboard_stats("00000000-0000-0000-0000-000000000001", PeriodEnum.MONTH)
+
+        assert stats.savings_rate == 70.0  # every row would say -53.3%
+        assert stats.own_income == Decimal("100000") and stats.living_expenses == Decimal("30000")
+        assert stats.total_income == Decimal("150000")  # cash flow still counts everything
