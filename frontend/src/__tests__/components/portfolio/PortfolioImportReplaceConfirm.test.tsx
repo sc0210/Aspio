@@ -51,7 +51,7 @@ const reachConfirm = async () => {
   const file = Object.assign(new File([CSV], 'holdings.csv', { type: 'text/csv' }), { text: async () => CSV });
   fireEvent.change(input, { target: { files: [file] } });
   // The import button's label is still a literal; switch to its key once translated.
-  const importButton = await screen.findByRole('button', { name: /Import 1 Lot/ });
+  const importButton = await screen.findByRole('button', { name: '匯入 1 筆批次' });
   fireEvent.click(document.body.querySelector('input[type="radio"][value="replace"]') as HTMLInputElement);
   fireEvent.click(importButton);
   return { onImport, onClose };
