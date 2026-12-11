@@ -264,7 +264,8 @@ class TestPersonalMonth:
         food = TransactionCategory(id=uuid.uuid4(), name="Food", type=CategoryType.EXPENSE, is_active=True)
         async_session.add(food)
         await async_session.flush()
-        for amount, day in (("250", date(2026, 11, 1)), ("999", date(2026, 10, 20))):
+        # 999 and 777 sit either side of November: the 1st of next month was once counted.
+        for amount, day in (("250", date(2026, 11, 1)), ("999", date(2026, 10, 20)), ("777", date(2026, 12, 1))):
             async_session.add(Transaction(
                 id=uuid.uuid4(), user_id=alice.id, amount=Decimal(amount), currency="TWD",
                 type=TransactionType.EXPENSE, wallet_type=TransactionWalletType.LIFE,
@@ -284,11 +285,11 @@ class TestPersonalMonth:
         image, card = send.await_args.args[1]
         text = card["altText"] + json.dumps(card["contents"], ensure_ascii=False)
         assert image["type"] == "image"
-        assert "November 2026" in text and "250" in text and "999" not in text
+        assert "November 2026" in text and "250" in text and "999" not in text and "777" not in text
 
     async def test_dm_balance(self, async_session, ledger, sent):
         a, b = self.frozen()
         with a, b:
             await svc.handle_dm_balance_command(async_session, "Ualice", RT)
         text = sent[0][0] + sent[0][1]
-        assert "November 2026" in text and "250" in text and "999" not in text
+        assert "November 2026" in text and "250" in text and "999" not in text and "777" not in text
