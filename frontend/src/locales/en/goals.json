@@ -553,5 +553,21 @@
     "title": "No goals match these filters",
     "subtitle": "Your goals are still here. Change or clear the filters to see them.",
     "clear": "Clear filters"
+  },
+  "history": {
+    "title": "History",
+    "save": "Save",
+    "confirmDelete": "Delete",
+    "editAria": "Edit the entry of {{date}}",
+    "deleteAria": "Delete the entry of {{date}}",
+    "updated": "Entry updated",
+    "deleted": "Entry deleted",
+    "failed": "Could not change this entry",
+    "kind": {
+      "reserve": "Set aside",
+      "release": "Taken back",
+      "legacy": "Earlier progress",
+      "gain": "Sale gain or loss"
+    }
   }
 }

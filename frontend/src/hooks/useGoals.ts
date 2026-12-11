@@ -71,7 +71,7 @@ export interface GoalContribution {
     id: string;
     goalId: string;
     /** reserve / release / legacy. amount is signed: a release is negative. */
-    kind?: 'reserve' | 'release' | 'legacy';
+    kind?: 'reserve' | 'release' | 'legacy' | 'gain';
     amount: number;
     contributionDate: string;
     notes?: string;
@@ -463,4 +463,42 @@ export function useAddContribution() {
 /** Release a goal's reserved cash back to the Life Wallet's free money. */
 export function useReleaseFromGoal() {
     return useGoalCash('release');
+}
+
+/** A goal's rows (reserve, release, legacy, sale gain), newest first. Demo mode has none. */
+export function useGoalContributions(goalId: string | undefined) {
+    const { isDemo } = useAppMode();
+    return useQuery({
+        queryKey: [QUERY_KEYS.GOALS, goalId, 'contributions'],
+        queryFn: async (): Promise<GoalContribution[]> => {
+            const response = await apiClient.get<GoalContribution[]>(`/goals/${goalId}/contributions`);
+            return (response.data ?? []).map((r) => ({ ...r, amount: Number(r.amount) || 0 }));
+        },
+        enabled: !!goalId && !isDemo,
+    });
+}
+
+/** Correct a row's amount (always positive), date or note; or delete it (`data` null). */
+export function useEditContribution() {
+    const queryClient = useQueryClient();
+    const { t } = useTranslation(['goals']);
+    return useMutation({
+        mutationFn: async ({ goalId, id, data }: {
+            goalId: string; id: string;
+            data: { amount?: number; contributionDate?: string; notes?: string } | null;
+        }) => {
+            const url = `/goals/${goalId}/contributions/${id}`;
+            return data ? apiClient.patch(url, data) : apiClient.delete(url);
+        },
+        onSuccess: (_result, variables) => {
+            // The goals key prefixes the list, the goal and its rows alike.
+            queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GOALS] });
+            queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.LIFE_CASH] });
+            invalidateDashboardData(queryClient);
+            toast.success(t(variables.data ? 'goals:history.updated' : 'goals:history.deleted'));
+        },
+        onError: (error: unknown) => {
+            toast.error(serverMessage(error, t('goals:history.failed')));
+        },
+    });
 }

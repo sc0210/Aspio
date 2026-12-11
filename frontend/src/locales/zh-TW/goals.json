@@ -548,5 +548,21 @@
     "title": "沒有符合篩選條件的目標",
     "subtitle": "你的目標都還在，調整或清除篩選即可看到。",
     "clear": "清除篩選"
+  },
+  "history": {
+    "title": "紀錄",
+    "save": "儲存",
+    "confirmDelete": "刪除",
+    "editAria": "編輯 {{date}} 的紀錄",
+    "deleteAria": "刪除 {{date}} 的紀錄",
+    "updated": "已更新紀錄",
+    "deleted": "已刪除紀錄",
+    "failed": "無法修改這筆紀錄",
+    "kind": {
+      "reserve": "存入",
+      "release": "取回",
+      "legacy": "先前進度",
+      "gain": "賣出損益"
+    }
   }
 }
