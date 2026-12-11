@@ -102,9 +102,9 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
     try {
       const { from, to } = getExportDates();
       await portfolioService.downloadCSV(from, to);
-      toast.success('Portfolio holdings exported to XLSX');
+      toast.success(t('portfolio:importExport.toast.exported'));
     } catch (err: unknown) {
-      toast.error(`Export failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      toast.error(t('portfolio:importExport.toast.exportFailed', { message: err instanceof Error ? err.message : t('portfolio:importExport.toast.unknownError') }));
     } finally {
       setIsExporting(false);
     }
@@ -118,7 +118,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
       await portfolioService.downloadTemplate();
       toast.success(t('portfolio:toast.csvTemplateDownloaded'));
     } catch (err: unknown) {
-      toast.error(`Template download failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      toast.error(t('portfolio:importExport.toast.templateFailed', { message: err instanceof Error ? err.message : t('portfolio:importExport.toast.unknownError') }));
     }
   };
 
@@ -135,7 +135,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
     const isCsv  = file.name.toLowerCase().endsWith('.csv');
 
     if (!isXlsx && !isCsv) {
-      toast.error('Please upload a .csv or .xlsx file');
+      toast.error(t('portfolio:importExport.toast.wrongFileType'));
       return;
     }
 
@@ -178,13 +178,13 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
       setImportErrors(errors);
 
       if (errors.length > 0) {
-        toast.error(`Found ${errors.length} validation errors`);
+        toast.error(t('portfolio:importExport.toast.validationErrors', { count: errors.length }));
       } else {
-        toast.success(`Preview: ${valid.length} holdings ready to import`);
+        toast.success(t('portfolio:importExport.toast.previewReady', { count: valid.length }));
       }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Unknown error';
-      toast.error(`Failed to parse file: ${msg}`);
+      const msg = error instanceof Error ? error.message : t('portfolio:importExport.toast.unknownError');
+      toast.error(t('portfolio:importExport.toast.parseFailed', { message: msg }));
       setImportErrors([msg]);
     } finally {
       setIsImporting(false);
@@ -230,19 +230,19 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
             await portfolioService.addHolding(h as never, { aggregate: false });
             successCount++;
           } catch (err: unknown) {
-            rowErrors.push(`Row ${i + 2} (${h.symbol}): ${err instanceof Error ? err.message : 'Unknown error'}`);
+            rowErrors.push(t('portfolio:importExport.rowError', { row: i + 2, symbol: h.symbol, message: err instanceof Error ? err.message : t('portfolio:importExport.toast.unknownError') }));
           }
           setImportProgress({ done: i + 1, total: importPreview.length });
         }
 
         if (rowErrors.length > 0) {
           setImportErrors(prev => [...prev, ...rowErrors]);
-          toast.error(`Imported ${successCount} of ${importPreview.length} holdings — ${rowErrors.length} failed`);
+          toast.error(t('portfolio:importExport.toast.partialImport', { done: successCount, total: importPreview.length, failed: rowErrors.length }));
         } else {
           toast.success(
             importMode === 'replace'
-              ? `Replaced all holdings with ${successCount} new lots`
-              : `Successfully imported ${successCount} lot${successCount !== 1 ? 's' : ''}`
+              ? t('portfolio:importExport.toast.replaced', { count: successCount })
+              : t('portfolio:importExport.toast.imported', { count: successCount })
           );
           setImportPreview([]);
           setImportErrors([]);
@@ -254,15 +254,15 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
 
       toast.success(
         importMode === 'replace'
-          ? `Replaced all holdings with ${importPreview.length} new holdings`
-          : `Successfully imported ${importPreview.length} holdings`
+          ? t('portfolio:importExport.toast.replaced', { count: importPreview.length })
+          : t('portfolio:importExport.toast.imported', { count: importPreview.length })
       );
       setImportPreview([]);
       setImportErrors([]);
       onImportSuccess?.();
       onClose();
     } catch (error: unknown) {
-      toast.error(`Import failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(t('portfolio:importExport.toast.importFailed', { message: error instanceof Error ? error.message : t('portfolio:importExport.toast.unknownError') }));
     } finally {
       setIsImporting(false);
       setImportProgress(null);
@@ -275,8 +275,8 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
         isOpen
         onClose={onClose}
         size="xl"
-        title={<>Import / Export Holdings</>}
-        description={<>Import holdings from CSV or XLSX, or export your current portfolio</>}
+        title={t('portfolio:importExport.title')}
+        description={t('portfolio:importExport.description')}
       >
         <div className="space-y-6">
           {/* Export Section */}
@@ -287,17 +287,17 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                  Export Holdings
+                  {t('portfolio:importExport.export')}
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                  Download your portfolio holdings as an XLSX file. Filter by purchase date range.
+                  {t('portfolio:importExport.exportHint')}
                 </p>
 
                 {/* Date Range Selector */}
                 <div className="mb-4 p-4 bg-white dark:bg-gray-800 rounded-lg border border-blue-200 dark:border-blue-700">
                   <div className="flex items-center gap-2 mb-3">
                     <CalendarDaysIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Purchase Date Range</span>
+                    <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{t('portfolio:importExport.dateRange')}</span>
                   </div>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {(['all', 'last30', 'last90', 'thisYear', 'lastYear', 'custom'] as DatePreset[]).map(p => (
@@ -311,14 +311,14 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                             : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-blue-400'
                         )}
                       >
-                        {p === 'all' ? 'All Time' : p === 'last30' ? 'Last 30 days' : p === 'last90' ? 'Last 90 days' : p === 'thisYear' ? 'This Year' : p === 'lastYear' ? 'Last Year' : 'Custom'}
+                        {t(`portfolio:importExport.presets.${p}`)}
                       </button>
                     ))}
                   </div>
                   {datePreset === 'custom' && (
                     <div className="flex gap-3">
                       <div className="flex-1">
-                        <label htmlFor="importexpo-from" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">From</label>
+                        <label htmlFor="importexpo-from" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{t('portfolio:importExport.from')}</label>
                         <input
                           id="importexpo-from"
                           type="date"
@@ -328,7 +328,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                         />
                       </div>
                       <div className="flex-1">
-                        <label htmlFor="importexpo-to" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">To</label>
+                        <label htmlFor="importexpo-to" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{t('portfolio:importExport.to')}</label>
                         <input
                           id="importexpo-to"
                           type="date"
@@ -353,7 +353,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                   leftIcon={<DocumentArrowDownIcon className="w-5 h-5" />}
                   className="bg-blue-600 hover:bg-blue-700"
                 >
-                  {isExporting ? 'Exporting...' : 'Export to Excel (XLSX)'}
+                  {isExporting ? t('portfolio:importExport.exporting') : t('portfolio:importExport.exportButton')}
                 </Button>
               </div>
             </div>
@@ -367,16 +367,16 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                  Import Holdings
+                  {t('portfolio:importExport.import')}
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                  Upload a CSV or XLSX file with your holdings. You can re-import the exported XLSX directly.
+                  {t('portfolio:importExport.importHint')}
                 </p>
 
                 {/* Import Mode Selection */}
                 <div className="mb-4 p-4 bg-white dark:bg-gray-800 rounded-lg border-2 border-green-300 dark:border-green-700">
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
-                    Import Mode:
+                    {t('portfolio:importExport.importMode')}
                   </p>
                   <div className="flex gap-3">
                     <label className="flex-1 flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition-all hover:bg-green-50 dark:hover:bg-green-900/20"
@@ -395,10 +395,10 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                       />
                       <div className="flex-1">
                         <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                          Append (Add to existing)
+                          {t('portfolio:importExport.append.label')}
                         </div>
                         <div className="text-xs text-gray-600 dark:text-gray-400">
-                          Keep current holdings and add new ones
+                          {t('portfolio:importExport.append.hint')}
                         </div>
                       </div>
                     </label>
@@ -419,10 +419,10 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                       />
                       <div className="flex-1">
                         <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                          Replace (Delete all first)
+                          {t('portfolio:importExport.replace.label')}
                         </div>
                         <div className="text-xs text-gray-600 dark:text-gray-400">
-                          Remove all current holdings before importing
+                          {t('portfolio:importExport.replace.hint')}
                         </div>
                       </div>
                     </label>
@@ -431,7 +431,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                   {importMode === 'replace' && (
                     <div className="mt-3 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-300 dark:border-orange-700 rounded-lg">
                       <p className="text-xs text-orange-800 dark:text-orange-300 font-semibold">
-                        ⚠️ Warning: This will delete all {holdings.length} existing holdings before importing!
+                        {t('portfolio:importExport.replaceWarning', { count: holdings.length })}
                       </p>
                     </div>
                   )}
@@ -444,13 +444,13 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                     leftIcon={<DocumentTextIcon className="w-5 h-5" />}
                     className="bg-green-600 hover:bg-green-700"
                   >
-                    {isImporting ? 'Processing...' : 'Choose File (CSV / XLSX)'}
+                    {isImporting ? t('portfolio:importExport.processing') : t('portfolio:importExport.chooseFile')}
                   </Button>
                   <Button
                     variant="secondary"
                     onClick={handleDownloadTemplate}
                   >
-                    Download Template
+                    {t('portfolio:importExport.downloadTemplate')}
                   </Button>
                   <input
                     ref={fileInputRef}
@@ -464,7 +464,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                 {/* CSV Format Info */}
                 <div className="p-3 bg-white dark:bg-gray-800 rounded-lg border border-green-300 dark:border-green-700">
                   <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    Columns (CSV or XLSX trade log format):
+                    {t('portfolio:importExport.columnsTitle')}
                   </p>
                   <div className="grid grid-cols-2 gap-2 text-xs mb-2">
                     <span className="text-gray-600 dark:text-gray-400">• Date <span className="text-gray-500 dark:text-gray-400">(YYYY/MM/DD)</span></span>
@@ -472,9 +472,9 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                     <span className="text-gray-600 dark:text-gray-400">• StockID</span>
                     <span className="text-gray-600 dark:text-gray-400">• Currency <span className="text-gray-500 dark:text-gray-400">(TWD / USD)</span></span>
                     <span className="text-gray-600 dark:text-gray-400">• Shares</span>
-                    <span className="text-gray-600 dark:text-gray-400">• Price per shares <span className="text-gray-500 dark:text-gray-400">(plain number)</span></span>
+                    <span className="text-gray-600 dark:text-gray-400">• Price per shares<span className="text-gray-500 dark:text-gray-400">{t('portfolio:importExport.plainNumber')}</span></span>
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Net income is optional and ignored on import. Sell rows are skipped.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{t('portfolio:importExport.columnsNote')}</p>
                 </div>
               </div>
             </div>
@@ -485,7 +485,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
             <div className="border-2 border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
               <div className="p-4 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
                 <h4 className="text-base font-semibold text-gray-900 dark:text-white">
-                  Import Preview
+                  {t('portfolio:importExport.previewTitle')}
                 </h4>
               </div>
 
@@ -496,14 +496,14 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                     <ExclamationTriangleIcon className="w-5 h-5 text-red-700 dark:text-red-400 flex-shrink-0 mt-0.5" />
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-red-800 dark:text-red-300 mb-2">
-                        {importErrors.length} Validation Error{importErrors.length > 1 ? 's' : ''}:
+                        {t('portfolio:importExport.validationErrors', { count: importErrors.length })}
                       </p>
                       <ul className="text-xs text-red-700 dark:text-red-400 space-y-1">
                         {importErrors.slice(0, 10).map((error, i) => (
                           <li key={i}>• {error}</li>
                         ))}
                         {importErrors.length > 10 && (
-                          <li className="font-semibold">... and {importErrors.length - 10} more errors</li>
+                          <li className="font-semibold">{t('portfolio:importExport.moreErrors', { count: importErrors.length - 10 })}</li>
                         )}
                       </ul>
                     </div>
@@ -517,11 +517,11 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                   <div className="flex items-center gap-2 mb-3">
                     <CheckCircleIcon className="w-5 h-5 text-green-700 dark:text-green-400" />
                     <p className="text-sm font-semibold text-green-800 dark:text-green-300">
-                      {importPreview.length} valid lot{importPreview.length > 1 ? 's' : ''} ready to import
+                      {t('portfolio:importExport.validLots', { count: importPreview.length })}
                       {(() => {
                         const uniqueSymbols = new Set(importPreview.map(h => h.symbol)).size;
                         const multipleLots = uniqueSymbols < importPreview.length;
-                        return multipleLots ? ` (${uniqueSymbols} unique symbol${uniqueSymbols > 1 ? 's' : ''})` : '';
+                        return multipleLots ? t('portfolio:importExport.uniqueSymbols', { count: uniqueSymbols }) : '';
                       })()}
                     </p>
                   </div>
@@ -530,13 +530,13 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                     <table className="w-full text-xs">
                       <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
                         <tr>
-                          <th className="px-3 py-2 text-left font-semibold">Date</th>
-                          <th className="px-3 py-2 text-center font-semibold">StockID</th>
-                          <th className="px-3 py-2 text-left font-semibold">Currency</th>
-                          <th className="px-3 py-2 text-right font-semibold">Shares</th>
-                          <th className="px-3 py-2 text-right font-semibold">Price/share</th>
-                          <th className="px-3 py-2 text-right font-semibold">Net</th>
-                          <th className="px-3 py-2 text-center font-semibold">Lot</th>
+                          <th className="px-3 py-2 text-left font-semibold">{t('portfolio:importExport.columns.date')}</th>
+                          <th className="px-3 py-2 text-center font-semibold">{t('portfolio:importExport.columns.symbol')}</th>
+                          <th className="px-3 py-2 text-left font-semibold">{t('portfolio:importExport.columns.currency')}</th>
+                          <th className="px-3 py-2 text-right font-semibold">{t('portfolio:importExport.columns.shares')}</th>
+                          <th className="px-3 py-2 text-right font-semibold">{t('portfolio:importExport.columns.price')}</th>
+                          <th className="px-3 py-2 text-right font-semibold">{t('portfolio:importExport.columns.net')}</th>
+                          <th className="px-3 py-2 text-center font-semibold">{t('portfolio:importExport.columns.lot')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
@@ -568,7 +568,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                                   )}
                                 >
                                   <td className="px-3 py-2 text-gray-600 dark:text-gray-400">
-                                    {row.purchaseDate || 'Not set'}
+                                    {row.purchaseDate || t('portfolio:importExport.dateNotSet')}
                                   </td>
                                   <td className={cn(
                                     "px-3 py-2 font-medium text-center",
@@ -609,10 +609,10 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                       className="flex-1 bg-green-600 hover:bg-green-700"
                     >
                       {importProgress
-                        ? `Importing ${importProgress.done}/${importProgress.total}...`
+                        ? t('portfolio:importExport.importingProgress', { done: importProgress.done, total: importProgress.total })
                         : isImporting
-                          ? 'Importing...'
-                          : `Import ${importPreview.length} Lot${importPreview.length !== 1 ? 's' : ''}`}
+                          ? t('portfolio:importExport.importing')
+                          : t('portfolio:importExport.importButton', { count: importPreview.length })}
                     </Button>
                     <Button
                       variant="secondary"
@@ -624,7 +624,7 @@ export function ImportExportModal({ holdings = [], onClose, onImport, onImportSu
                         }
                       }}
                     >
-                      Cancel
+                      {t('portfolio:importExport.cancel')}
                     </Button>
                   </div>
                 </div>
