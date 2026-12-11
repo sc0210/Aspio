@@ -59,7 +59,6 @@ import {
 } from '@/hooks/transactions';
 
 /** Remembers the totals' transfer preference across visits. */
-const HIDE_TRANSFERS_KEY = 'aspiro-txn-hide-transfers';
 
 /** The bar holds a search and four buttons; at 1280px with the sidebar open the
  * labels wrapped and squeezed the title to "Transact…". The secondary buttons go
@@ -149,34 +148,11 @@ function DesktopTransactionsPage() {
 
   // Stats, category breakdowns, and top transactions come from aggregate
   // queries (or fixture math in demo mode) — not from fetching every row.
-  // Leaving transfers out of the totals is a reading preference, so it survives a
-  // reload the way the heatmap's own transfer toggle does. Read in the initializer,
-  // not an effect: starting false and correcting afterwards fired the whole
-  // five-query aggregate twice on every visit and painted the wrong totals first.
-  const [excludeTransfers, setExcludeTransfers] = useState(() => {
-    try {
-      // Hidden unless the reader turned it off. Counting both legs of a move
-      // between one's own wallets put the same money in Income and in Expenses,
-      // and the phone view's totals already leave transfers out.
-      return localStorage.getItem(HIDE_TRANSFERS_KEY) !== 'false';
-    } catch {
-      return true; // private window or blocked storage: the default stands
-    }
-  });
-  const toggleTransfers = useCallback((next: boolean) => {
-    setExcludeTransfers(next);
-    try {
-      localStorage.setItem(HIDE_TRANSFERS_KEY, String(next));
-    } catch {
-      /* not worth failing the click over */
-    }
-  }, []);
-
   const {
     pageStats,
     error: pageStatsError,
     refetch: refetchPageStats,
-  } = useTransactionPageStats(filters, searchQuery, dateRange, excludeTransfers);
+  } = useTransactionPageStats(filters, searchQuery, dateRange);
   const statsFailed = !!pageStatsError;
   // Wrapped so the click event isn't forwarded into refetch's options argument.
   const retryPageStats = useCallback(() => {
@@ -344,8 +320,6 @@ function DesktopTransactionsPage() {
             }}
             error={statsFailed}
             onRetry={retryPageStats}
-            excludeTransfers={excludeTransfers}
-            onToggleTransfers={toggleTransfers}
           />
         </div>
 

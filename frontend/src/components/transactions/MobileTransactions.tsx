@@ -17,7 +17,7 @@ import { formatTWD, formatTWDCompact, toTWD } from '@/utils/formatters';
 import { cn } from '@/utils/cn';
 import type { Transaction } from '@/shared/types';
 import { Card } from '@/components/ui/Card';
-import { isPassThrough, isWalletTransfer } from '@/utils/expenseGroups';
+import { isWalletTransfer } from '@/utils/expenseGroups';
 import { useAddHref, useEditHref } from '@/lib/transactions/returnTo';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { DueBillsBanner } from '@/components/transactions/DueBillsBanner';
@@ -80,10 +80,8 @@ export function MobileTransactions() {
         let income = 0;
         let expense = 0;
         for (const tx of rows) {
-            // Not `type === 'transfer'`: create_transfer writes the two legs as an
-            // ordinary expense and income, so that test never matched and a wallet
-            // top-up counted as both earning and spending on this hero.
-            if (isWalletTransfer(tx) || isPassThrough(tx)) continue;
+            // Every row counts, transfer legs and pass-through money included, so
+            // this hero matches the desktop tiles: each one moved a wallet.
             const d = typeof tx.date === 'string' ? new Date(tx.date) : tx.date;
             if (!(d >= monthStart)) continue;
             const twd = toTWD(tx.amount || 0, tx.currency || 'TWD');

@@ -2,7 +2,7 @@
 // before it, at the demo story's monthly scale: income NT$78,000 a month.
 
 import type { SpendingReport } from '@/services/reportsService';
-import type { ReviewExpense } from '@/hooks/useReviewTopExpenses';
+import type { ReviewTopRow, ReviewTopTransactions } from '@/hooks/useReviewTopTransactions';
 
 const MONTHLY_INCOME = 78_000;
 
@@ -153,16 +153,28 @@ const DEMO_TOP_EXPENSES = [
     { id: 'demo-top-5', description: 'Concert tickets', category: 'Entertainment', amount: 1_200, currency: 'TWD', day: 21 },
 ];
 
+/** The month's biggest single incomes, for the "Biggest income" card. Drawn from
+ *  INCOME_THIS_MONTH, so the rows add up to the income card's categories. */
+const DEMO_TOP_INCOME = [
+    { id: 'demo-in-1', description: 'Monthly salary', category: 'Salary', amount: 68_000, currency: 'TWD', day: 5 },
+    { id: 'demo-in-2', description: 'Project bonus', category: 'Bonus', amount: 6_000, currency: 'TWD', day: 10 },
+    { id: 'demo-in-3', description: 'Logo design', category: 'Freelance', amount: 2_000, currency: 'TWD', day: 14 },
+    { id: 'demo-in-4', description: '0050 dividend', category: 'Dividends', amount: 1_000, currency: 'TWD', day: 18 },
+    { id: 'demo-in-5', description: 'Website fix', category: 'Freelance', amount: 1_000, currency: 'TWD', day: 24 },
+];
+
 /**
  * Demo rows dated inside the month on screen, never after its last elapsed day
  * — a running month shows no expense from the future.
  */
-export function demoReviewTopExpenses(range: { key: string; days: number }): ReviewExpense[] {
+export function demoReviewTopTransactions(range: { key: string; days: number }): ReviewTopTransactions {
     const last = Math.max(1, range.days);
-    return DEMO_TOP_EXPENSES.map(({ day, ...row }) => ({
-        ...row,
-        date: `${range.key}-${String(Math.min(day, last)).padStart(2, '0')}`,
-    }));
+    const dated = (rows: typeof DEMO_TOP_EXPENSES): ReviewTopRow[] =>
+        rows.map(({ day, ...row }) => ({
+            ...row,
+            date: `${range.key}-${String(Math.min(day, last)).padStart(2, '0')}`,
+        }));
+    return { expenses: dated(DEMO_TOP_EXPENSES), income: dated(DEMO_TOP_INCOME) };
 }
 
 /** Whole months from `monthKey` back to today's month (0 = this month). */
@@ -219,7 +231,7 @@ export function demoReviewForMonth(monthKey: string, today: Date = new Date()): 
     return scaledMonth(TRAILING_EXPENSES[at], at > 0 ? TRAILING_EXPENSES[at - 1] : null);
 }
 
-/** Top expenses only for months that have a demo report; an empty month has none. */
-export function demoReviewTopExpensesForMonth(range: { key: string; days: number }, today: Date = new Date()): ReviewExpense[] {
-    return demoReviewForMonth(range.key, today) ? demoReviewTopExpenses(range) : [];
+/** Top rows only for months that have a demo report; an empty month has none. */
+export function demoReviewTopTransactionsForMonth(range: { key: string; days: number }, today: Date = new Date()): ReviewTopTransactions {
+    return demoReviewForMonth(range.key, today) ? demoReviewTopTransactions(range) : { expenses: [], income: [] };
 }

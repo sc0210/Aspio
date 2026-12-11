@@ -20,13 +20,7 @@ import { isWalletTransfer } from '@/utils/expenseGroups';
 export function computeClientPageStats(
   rawTransactions: Transaction[],
   filteredTransactions: Transaction[],
-  /** Leave both legs of a wallet transfer out of the totals, as the aggregate
-   *  query does for an authenticated account. */
-  { excludeTransfers = false }: { excludeTransfers?: boolean } = {},
 ): TransactionPageStats {
-  if (excludeTransfers) {
-    filteredTransactions = filteredTransactions.filter(t => !isWalletTransfer(t) && !t.passThrough);
-  }
   const totalIncome = filteredTransactions
     .filter(t => t.type === 'income')
     .reduce((sum, t) => sum + toTWD(Number(t.amount), t.currency), 0);
@@ -147,10 +141,6 @@ export function useTransactionPageStats(
   filters: TransactionFilters,
   searchQuery: string,
   dateRange: { start: Date; end: Date } | undefined,
-  /** Leave both legs of a wallet transfer out of the totals. The rows below the
-   *  cards are untouched, so the cards stop equalling them — which is the point
-   *  of asking, and what the toggle's own caption says. */
-  excludeTransfers = false,
 ) {
   const { demoTransactions, demoRevision } = useDemo();
   const debouncedSearch = useDebounce(searchQuery, 500);
@@ -165,7 +155,6 @@ export function useTransactionPageStats(
       debouncedSearch,
       dateRange?.start?.toISOString(),
       dateRange?.end?.toISOString(),
-      excludeTransfers,
       demoRevision ?? 0,
     ],
     async () => {
@@ -176,7 +165,6 @@ export function useTransactionPageStats(
         sharedOnly: filters.shared === 'shared' || undefined,
         search: debouncedSearch || undefined,
         dateRange,
-        excludeTransfers,
       });
       if (!res.success || !res.data) {
         throw new Error(res.message || 'Failed to load transaction stats');
@@ -190,14 +178,13 @@ export function useTransactionPageStats(
         searchQuery,
         dateRange,
       );
-      // Demo mode computes the same shape client-side, so it honours the toggle
-      // the same way rather than quietly ignoring it.
-      return computeClientPageStats(raw, filtered, { excludeTransfers });
+      // Demo mode computes the same shape client-side.
+      return computeClientPageStats(raw, filtered);
     },
     {
       staleTime: 1000 * 60 * 2,
       refetchOnWindowFocus: false,
-      // Flipping the transfer switch (or any filter) changes the key, and with no
+      // Changing any filter changes the key, and with no
       // cache entry for the new one the page falls back to its zeros — three cards
       // reading a confident NT$0 with error=false, which TransactionStats exists to
       // avoid. Hold the last figures until the new ones land.

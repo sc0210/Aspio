@@ -10,6 +10,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MobileTransactions } from '@/components/transactions/MobileTransactions';
+import { formatTWDCompact } from '@/utils/formatters';
 
 const mockHeroRefetch = jest.fn();
 let mockHeroState: Record<string, unknown> = {};
@@ -56,5 +57,27 @@ describe('MobileTransactions hero on a failed month query', () => {
 
     expect(screen.getByText('Cash flow this month')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('MobileTransactions hero totals', () => {
+  beforeEach(() => {
+    mockHeroState = {};
+  });
+
+  it('counts transfer legs and pass-through money, like the desktop tiles', () => {
+    const today = new Date().toISOString();
+    mockHeroState = {
+      transactions: [
+        { id: 1, type: 'income', amount: 30000, currency: 'TWD', date: today, category: 'Salary' },
+        { id: 2, type: 'income', amount: 50000, currency: 'TWD', date: today, category: 'Transfer', transferGroupId: 'g1' },
+        { id: 3, type: 'expense', amount: 50000, currency: 'TWD', date: today, category: 'Transfer', transferGroupId: 'g1' },
+        { id: 4, type: 'expense', amount: 2000, currency: 'TWD', date: today, category: 'Shopping', passThrough: true },
+      ],
+    };
+    render(<MobileTransactions />);
+
+    expect(screen.getByText(formatTWDCompact(80000))).toBeInTheDocument();
+    expect(screen.getByText(formatTWDCompact(52000))).toBeInTheDocument();
   });
 });

@@ -36,9 +36,9 @@ const fixtures = [
   tx({ id: 'old', category: 'Dining', amount: 999, date: '2026-01-05', subcategory: 'Dessert' }),
 ];
 
-function render(filters = all, search = '', range?: { start: Date; end: Date }, excludeTransfers = false) {
+function render(filters = all, search = '', range?: { start: Date; end: Date }) {
   dualMode.mockReturnValue({ data: 'stats', isLoading: false, isFetching: true, error: null, refetch: jest.fn() });
-  const { result } = renderHook(() => useTransactionPageStats(filters, search, range, excludeTransfers));
+  const { result } = renderHook(() => useTransactionPageStats(filters, search, range));
   const [key, authFn, demoFn, options] = dualMode.mock.calls.at(-1)!;
   return { result: result.current, key, authFn, demoFn, options };
 }
@@ -53,12 +53,12 @@ it('exposes the query state', () => {
   expect(result).toMatchObject({ pageStats: 'stats', isLoading: false, isFetching: true, error: null });
 });
 
-it('keys on every filter, the search, the window, the toggle and the demo revision', () => {
+it('keys on every filter, the search, the window and the demo revision', () => {
   const range = { start: new Date('2026-10-01T00:00:00Z'), end: new Date('2026-10-31T00:00:00Z') };
-  const { key } = render({ ...all, type: 'expense', category: 'Dining' }, 'ra', range, true);
+  const { key } = render({ ...all, type: 'expense', category: 'Dining' }, 'ra', range);
   expect(key).toEqual([
     'transaction-page-stats', 'expense', 'Dining', 'all', 'all', 'ra',
-    range.start.toISOString(), range.end.toISOString(), true, 3,
+    range.start.toISOString(), range.end.toISOString(), 3,
   ]);
 });
 
@@ -70,11 +70,11 @@ it('holds the previous figures while a new key loads', () => {
 describe('authenticated request', () => {
   it('sends only the active filters', async () => {
     getPageStats.mockResolvedValue({ success: true, data: { stats: {} } });
-    const { authFn } = render({ ...all, walletType: 'emergency' }, 'coffee', undefined, true);
+    const { authFn } = render({ ...all, walletType: 'emergency' }, 'coffee', undefined);
     await authFn();
     expect(getPageStats).toHaveBeenCalledWith({
       type: undefined, category: undefined, walletType: 'emergency', search: 'coffee',
-      dateRange: undefined, excludeTransfers: true,
+      dateRange: undefined,
     });
   });
 

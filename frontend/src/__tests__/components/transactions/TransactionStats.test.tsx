@@ -98,44 +98,10 @@ describe('TransactionStats', () => {
   });
 });
 
-describe('TransactionStats — hide-transfers switch', () => {
-  it('stays out of the way when the page does not offer the choice', () => {
+describe('TransactionStats — every row counts', () => {
+  it('offers no switch and no caveat: the totals add up to the list', () => {
     render(<TransactionStats stats={baseStats} />);
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-  });
-
-  it('reports its state to assistive tech rather than by colour alone', () => {
-    const { rerender } = render(
-      <TransactionStats stats={baseStats} excludeTransfers={false} onToggleTransfers={jest.fn()} />,
-    );
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
-
-    rerender(
-      <TransactionStats stats={baseStats} excludeTransfers onToggleTransfers={jest.fn()} />,
-    );
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
-  });
-
-  it('asks for the opposite of what is currently set', () => {
-    const onToggle = jest.fn();
-    render(<TransactionStats stats={baseStats} excludeTransfers onToggleTransfers={onToggle} />);
-
-    fireEvent.click(screen.getByRole('switch'));
-
-    expect(onToggle).toHaveBeenCalledWith(false);
-  });
-
-  it('admits the cost only while transfers are hidden', () => {
-    const note = /no longer match/;
-    const { rerender } = render(
-      <TransactionStats stats={baseStats} excludeTransfers={false} onToggleTransfers={jest.fn()} />,
-    );
-    expect(screen.queryByText(note)).not.toBeInTheDocument();
-
-    rerender(
-      <TransactionStats stats={baseStats} excludeTransfers onToggleTransfers={jest.fn()} />,
-    );
-    // The totals stop equalling the rows listed below them; saying so is the deal.
-    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.queryByText(/transactions:stats\.hideTransfers/)).not.toBeInTheDocument();
   });
 });

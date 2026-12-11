@@ -554,8 +554,6 @@
   "splitBadge": "Split",
   "stats": {
     "averageTransaction": "Average Transaction",
-    "hideTransfers": "Only my own money in totals",
-    "hideTransfersNote": "Transfers between your own wallets and money that only passed through you (deposits, purchases for others) are left out. The list below still shows them, so these totals no longer match it.",
     "loadFailed": "Couldn't load totals",
     "netIncome": "Net Income",
     "totalExpenses": "Total Expenses",
@@ -624,10 +622,10 @@
     "chip": "Not my spending",
     "label": "Not my own spending",
     "labelIncome": "Not my own income",
-    "hint": "A deposit, something bought for a friend, or a bill paid for family. Your wallet still pays it; your spending figures leave it out.",
-    "hintIncome": "A deposit returned, or someone paying you back. Your wallet still goes up; your income figures leave it out.",
+    "hint": "A deposit, something bought for a friend, or a bill paid for family. Your wallet still pays it and the month's totals show it; the Monthly Summary and spending averages leave it out.",
+    "hintIncome": "A deposit returned, or someone paying you back. Your wallet still goes up and the month's totals show it; the Monthly Summary and income averages leave it out.",
     "badge": "Not mine",
-    "badgeTitle": "Not your own money: left out of spending and income figures"
+    "badgeTitle": "Not your own money: left out of the Monthly Summary and averages"
   },
   "bills": {
     "title": "Bills",
