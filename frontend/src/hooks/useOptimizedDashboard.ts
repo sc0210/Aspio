@@ -71,6 +71,10 @@ interface DashboardStatsData {
   totalIncome?: number;
   total_expenses?: number;
   totalExpenses?: number;
+  own_income?: number;
+  ownIncome?: number;
+  living_expenses?: number;
+  livingExpenses?: number;
   savings_rate?: number;
   savingsRate?: number;
   portfolio_change?: number;
@@ -105,6 +109,9 @@ interface OptimizedDashboardData {
     totalBalance: number;
     monthlyIncome: number;
     monthlyExpenses: number;
+    /** Own money (see docs/FINANCIAL_TERMINOLOGY.md): what the savings rate is measured on. */
+    ownIncome?: number;
+    livingExpenses?: number;
     netWorth: number;
     savingsRate: number;
     portfolioValue: number;
@@ -380,6 +387,8 @@ export function useOptimizedDashboard(dateRange: '7d' | '14d' | 'month' | '30d' 
             totalBalance: life_wallet,
             monthlyIncome: safeNumber(statsData?.total_income ?? statsData?.totalIncome, 0),
             monthlyExpenses: safeNumber(statsData?.total_expenses ?? statsData?.totalExpenses, 0),
+            ownIncome: safeNumber(statsData?.own_income ?? statsData?.ownIncome ?? statsData?.total_income ?? statsData?.totalIncome, 0),
+            livingExpenses: safeNumber(statsData?.living_expenses ?? statsData?.livingExpenses ?? statsData?.total_expenses ?? statsData?.totalExpenses, 0),
             netWorth: net_worth,
             savingsRate: safeNumber(statsData?.savings_rate ?? statsData?.savingsRate, 0),
             portfolioValue: portfolio_wallet,

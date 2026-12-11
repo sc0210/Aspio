@@ -117,6 +117,8 @@ export function ComprehensiveDashboard() {
           totalBalance:     0,
           monthlyIncome:    0,
           monthlyExpenses:  0,
+          ownIncome:        0,
+          livingExpenses:   0,
           savingsRate:      0,
           netWorth:         0,
           portfolioValue:   0,
@@ -360,8 +362,9 @@ export function ComprehensiveDashboard() {
             so the layout does not jump when the trend lands. */}
         <section aria-label="This period" data-tour="dash-flow" className="animate-fade-in-up animation-delay-200">
           <DashboardTodayStrip
-            income={memoizedDashboardData.stats.monthlyIncome}
-            expenses={memoizedDashboardData.stats.monthlyExpenses}
+            // "Saved" is own money, as on /review: no transfers, trades, loans or pass-through.
+            income={memoizedDashboardData.stats.ownIncome ?? memoizedDashboardData.stats.monthlyIncome}
+            expenses={memoizedDashboardData.stats.livingExpenses ?? memoizedDashboardData.stats.monthlyExpenses}
             leverage={leverage}
             hasDebt={hasDebt}
             leverageLoading={walletTrendsLoading}
