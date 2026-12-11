@@ -7,7 +7,7 @@ FX accumulation management, and generating rebalancing recommendations based on 
 
 import logging
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from typing import List, Optional, Tuple, Dict
 from uuid import UUID
 
@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
 
 from ...core.exceptions import AspiroException, NotFoundException, BusinessLogicException
-from .models import PortfolioHolding, Portfolio
+from .models import HoldingWalletType, PortfolioHolding, Portfolio
 from .repositories import PortfolioRepository, HoldingRepository
 from .rebalancing_schemas import (
     AssetAllocationSummary, CurrentAssetAllocation,
@@ -71,58 +71,8 @@ def safe_decimal_division(numerator: Decimal, denominator: Decimal, default: Dec
 class RebalancingService:
     """Service for portfolio rebalancing operations"""
 
-    # Default allocation targets based on the investment plan
-    DEFAULT_TARGETS = [
-        {
-            "asset_symbol": "0050",
-            "asset_name": "台股ETF 0050",
-            "asset_type": "etf",
-            "target_percentage": Decimal("45.0"),
-            "deviation_threshold": Decimal("5.0")
-        },
-        {
-            "asset_symbol": "VT",
-            "asset_name": "美股ETF VT",
-            "asset_type": "etf",
-            "target_percentage": Decimal("20.0"),
-            "deviation_threshold": Decimal("5.0")
-        },
-        {
-            "asset_symbol": "CRYPTO",
-            "asset_name": "加密貨幣",
-            "asset_type": "crypto",
-            "target_percentage": Decimal("10.0"),
-            "deviation_threshold": Decimal("5.0")
-        },
-        {
-            "asset_symbol": "CASH",
-            "asset_name": "現金與活存",
-            "asset_type": "cash",
-            "target_percentage": Decimal("10.0"),
-            "deviation_threshold": Decimal("5.0")
-        },
-        {
-            "asset_symbol": "SAVINGS",
-            "asset_name": "緊急備用金",
-            "asset_type": "cash",
-            "target_percentage": Decimal("10.0"),
-            "deviation_threshold": Decimal("5.0")
-        },
-        {
-            "asset_symbol": "STOCK_LOCKED",
-            "asset_name": "台股未實現(已鎖定)",
-            "asset_type": "stock",
-            "target_percentage": Decimal("5.0"),
-            "deviation_threshold": Decimal("5.0")
-        }
-    ]
-
-    # FX conversion threshold
-    FX_CONVERSION_THRESHOLD_TWD = Decimal("80000")  # NT$80,000
-
     # Transaction fee rates
     TW_STOCK_FEE_RATE = Decimal("0.001425")  # 0.1425%
-    US_STOCK_FEE_RATE = Decimal("0.00")  # Assuming no fee for simplicity
     CRYPTO_FEE_RATE = Decimal("0.001")  # 0.1%
 
     def __init__(self, session: AsyncSession):
@@ -176,38 +126,62 @@ class RebalancingService:
             portfolio.id, user_id, limit=None
         )
 
-        # Calculate total portfolio value
-        total_value = Decimal("0")
-        holdings_by_type: Dict[str, Decimal] = {}
+        target_allocations = self._get_target_allocations(portfolio)
+        target_symbols = {t["asset_symbol"] for t in target_allocations}
 
-        # total_value is in the holding's own currency; the buckets and the
-        # target percentages are TWD, so convert before summing.
+        # One bucket per symbol, valued in TWD (holdings carry their own currency).
+        # Emergency-wallet holdings are the emergency fund, never traded to rebalance.
+        total_value = Decimal("0")
+        buckets: Dict[str, Dict] = {}
         fx_rates: Dict[str, Decimal] = {}
 
         for holding in holdings:
             if not holding.is_active:
                 continue
+            if getattr(getattr(holding, "wallet_type", None), "value", getattr(holding, "wallet_type", None)) == HoldingWalletType.EMERGENCY.value:
+                continue
 
-            # Safely get holding value, handle NaN/Infinity
             value = safe_decimal(holding.total_value, Decimal("0"))
+            price = safe_decimal(getattr(holding, "current_price", None), Decimal("0"))
             currency = (getattr(holding, "currency", None) or "TWD").upper()
             if currency != "TWD" and value:  # a zero holding needs no rate
                 if currency not in fx_rates:
                     fx_rates[currency] = await self._twd_rate(currency)
                 value = value * fx_rates[currency]
+                price = price * fx_rates[currency]
             total_value += value
 
-            # Group by asset category
-            category = self._categorize_holding(holding)
-            holdings_by_type[category] = holdings_by_type.get(category, Decimal("0")) + value
+            key = self._categorize_holding(holding, target_symbols)
+            bucket = buckets.setdefault(key, {
+                "value": Decimal("0"), "name": getattr(holding, "name", None) or key,
+                "type": str(getattr(holding.type, "value", holding.type)).lower(), "price": None,
+            })
+            bucket["value"] += value
+            # A grouped bucket (CRYPTO) has no single price to size shares by.
+            bucket["price"] = price if key == holding.symbol.upper() and price > 0 else None
 
-        # Ensure total_value is valid
         total_value = safe_decimal(total_value, Decimal("0"))
 
-        logger.info(f"Total portfolio value: {total_value}, Holdings by type: {holdings_by_type}")
+        if not target_allocations:
+            # Nothing saved yet: the targets are where the portfolio stands, so the
+            # page starts from the user's own holdings rather than a made-up mix.
+            target_allocations = [
+                {
+                    "asset_symbol": key, "asset_name": b["name"], "asset_type": b["type"],
+                    "target_percentage": safe_decimal_division(b["value"] * 100, total_value).quantize(Decimal("0.01")),
+                    "deviation_threshold": Decimal("5.0"),
+                }
+                for key, b in sorted(buckets.items(), key=lambda kv: -kv[1]["value"])
+            ]
+        else:
+            # Held but not targeted: a 0% target, so the plan says to sell it.
+            target_allocations = target_allocations + [
+                {"asset_symbol": key, "asset_name": b["name"], "asset_type": b["type"],
+                 "target_percentage": Decimal("0"), "deviation_threshold": Decimal("5.0")}
+                for key, b in buckets.items() if key not in target_symbols
+            ]
 
-        # Get target allocations (user-customized or defaults)
-        target_allocations = self._get_target_allocations(portfolio)
+        logger.info(f"Total portfolio value: {total_value}, buckets: {list(buckets)}")
 
         # Calculate current allocations and deviations
         allocations: List[CurrentAssetAllocation] = []
@@ -216,7 +190,8 @@ class RebalancingService:
 
         for target in target_allocations:
             asset_symbol = target["asset_symbol"]
-            current_value = safe_decimal(holdings_by_type.get(asset_symbol, Decimal("0")), Decimal("0"))
+            bucket = buckets.get(asset_symbol, {})
+            current_value = safe_decimal(bucket.get("value", Decimal("0")), Decimal("0"))
 
             # Use safe division to calculate percentage
             current_pct = safe_decimal_division(
@@ -262,7 +237,8 @@ class RebalancingService:
                 deviation=deviation.quantize(Decimal("0.01")),
                 delta_amount=delta_amount.quantize(Decimal("0.01")),
                 action=action,
-                color_code=color_code
+                color_code=color_code,
+                price=bucket.get("price"),
             ))
 
         # Get last rebalance date from portfolio metadata
@@ -301,13 +277,20 @@ class RebalancingService:
     async def calculate_rebalancing_plan(
         self,
         user_id: UUID,
-        portfolio_id: Optional[UUID] = None
+        portfolio_id: Optional[UUID] = None,
+        contribution: Decimal = Decimal("0"),
     ) -> RebalancingPlan:
         """
         Generate a detailed rebalancing plan with recommended transactions.
+
+        With a `contribution` (new TWD to invest) the plan only buys: the money goes
+        to what is furthest below target, in whole shares, and nothing is sold.
         """
         # Get current allocation
         allocation_summary = await self.get_current_allocation(user_id, portfolio_id)
+
+        if contribution > 0:
+            return self._contribution_plan(allocation_summary, contribution)
 
         if allocation_summary.in_balance:
             # No rebalancing needed
@@ -344,6 +327,8 @@ class RebalancingService:
                     asset_symbol=alloc.asset_symbol,
                     asset_name=alloc.asset_name,
                     action=ActionType.SELL,
+                    quantity=self._shares(sell_amount, alloc),
+                    price=alloc.price,
                     amount=sell_amount.quantize(Decimal("0.01")),
                     estimated_fees=estimated_fee.quantize(Decimal("0.01")),
                     priority=1,
@@ -366,6 +351,8 @@ class RebalancingService:
                     asset_symbol=alloc.asset_symbol,
                     asset_name=alloc.asset_name,
                     action=ActionType.BUY,
+                    quantity=self._shares(buy_amount, alloc),
+                    price=alloc.price,
                     amount=buy_amount.quantize(Decimal("0.01")),
                     estimated_fees=estimated_fee.quantize(Decimal("0.01")),
                     priority=2,
@@ -393,64 +380,79 @@ class RebalancingService:
             currency="TWD"
         )
 
+    @staticmethod
+    def _shares(amount: Decimal, alloc: CurrentAssetAllocation) -> Optional[Decimal]:
+        """Units `amount` buys: whole shares, or to 8 places for crypto. None without a price."""
+        if not alloc.price or alloc.price <= 0:
+            return None
+        step = Decimal("0.00000001") if alloc.asset_type in ("crypto", "cryptocurrency") else Decimal("1")
+        return (amount / alloc.price).quantize(step, rounding=ROUND_DOWN)
+
+    def _contribution_plan(self, summary: AssetAllocationSummary, cash: Decimal) -> RebalancingPlan:
+        """Buy-only: split `cash` over each target's shortfall at the new total."""
+        new_total = summary.total_portfolio_value + cash
+        gaps = {
+            a.asset_symbol: max(Decimal("0"), new_total * (a.target_percentage or 0) / 100 - a.current_value)
+            for a in summary.allocations if a.asset_type != "cash"
+        }
+        gap_sum = sum(gaps.values(), Decimal("0"))
+        # Not enough to close every gap: each gets the same share of its own.
+        scale = min(Decimal("1"), cash / gap_sum) if gap_sum > 0 else Decimal("0")
+
+        transactions: List[RebalancingTransaction] = []
+        total_buy = total_fees = Decimal("0")
+        for a in summary.allocations:
+            want = gaps.get(a.asset_symbol, Decimal("0")) * scale
+            if want <= 0:
+                continue
+            fee_rate = self._get_fee_rate(a.asset_type)
+            budget = want / (1 + fee_rate)  # the fee comes out of the same money
+            quantity = self._shares(budget, a)
+            if quantity is not None:
+                if quantity <= 0:
+                    continue  # not enough for one share
+                amount = quantity * a.price
+            else:
+                amount = budget
+            fee = amount * fee_rate
+            transactions.append(RebalancingTransaction(
+                asset_symbol=a.asset_symbol,
+                asset_name=a.asset_name,
+                action=ActionType.BUY,
+                quantity=quantity,
+                price=a.price,
+                amount=amount.quantize(Decimal("0.01")),
+                estimated_fees=fee.quantize(Decimal("0.01")),
+                priority=1,
+                notes=f"Toward {a.target_percentage}% (now {a.current_percentage}%)",
+            ))
+            total_buy += amount
+            total_fees += fee
+
+        return RebalancingPlan(
+            total_portfolio_value=summary.total_portfolio_value,
+            available_funds=cash.quantize(Decimal("0.01")),
+            transactions=transactions,
+            total_buy_amount=total_buy.quantize(Decimal("0.01")),
+            total_sell_amount=Decimal("0"),
+            total_fees=total_fees.quantize(Decimal("0.01")),
+            # What is left of the contribution after the buys and their fees.
+            net_cash_after=(cash - total_buy - total_fees).quantize(Decimal("0.01")),
+            target_cash_after=Decimal("0"),
+            currency="TWD",
+        )
+
     async def calculate_fx_accumulation(
         self,
         user_id: UUID,
         portfolio_id: Optional[UUID] = None
     ) -> List[FXAccumulation]:
+        """No FX tracking: nothing records foreign cash waiting to convert.
+
+        This returned a hardcoded US$2,500 as if it were the user's; an empty
+        list is the truth until there is a real balance to read.
         """
-        Calculate FX (foreign exchange) accumulation for currency conversion tracking.
-        Monitors accumulated foreign currency and alerts when conversion threshold is met.
-        """
-        # For MVP, we'll track USD accumulation
-        # In production, this would query actual cash balances or income in foreign currency
-
-        # Mock FX accumulation calculation
-        # In real implementation: sum all USD income/cash holdings
-        usd_accumulated = Decimal("2500.00")  # Example: $2,500 USD accumulated
-
-        # Try to fetch real-time USD to TWD exchange rate with timeout
-        # If it takes too long, use cached/fallback rate to avoid slow dashboard loads
-        try:
-            from app.utils.exchange_rate_service import get_exchange_rate_service
-            exchange_service = get_exchange_rate_service()
-
-            # Set a short timeout for dashboard requests to avoid slow page loads
-            import asyncio
-            current_usd_twd_rate = await asyncio.wait_for(
-                exchange_service.get_usd_to_twd_rate(),
-                timeout=3.0  # 3 second timeout
-            )
-        except asyncio.TimeoutError:
-            logger.warning("Exchange rate API timeout, using fallback rate")
-            current_usd_twd_rate = Decimal("32.50")
-        except Exception as e:
-            logger.warning(f"Exchange rate fetch error: {e}, using fallback rate")
-            current_usd_twd_rate = Decimal("32.50")
-
-        # Fallback to approximate rate if API fails
-        if current_usd_twd_rate is None:
-            current_usd_twd_rate = Decimal("32.50")
-            logger.warning("Using fallback USD/TWD rate")
-
-        accumulated_twd = usd_accumulated * current_usd_twd_rate
-
-        ready_to_convert = accumulated_twd >= self.FX_CONVERSION_THRESHOLD_TWD
-        estimated_fee = accumulated_twd * Decimal("0.001") if ready_to_convert else Decimal("0")  # 0.1% fee
-
-        fx_accumulation = FXAccumulation(
-            currency="USD",
-            accumulated_amount=usd_accumulated.quantize(Decimal("0.01")),
-            accumulated_twd=accumulated_twd.quantize(Decimal("0.01")),
-            conversion_threshold=self.FX_CONVERSION_THRESHOLD_TWD,
-            current_fx_rate=current_usd_twd_rate,
-            ready_to_convert=ready_to_convert,
-            estimated_conversion_fee=estimated_fee.quantize(Decimal("0.01")),
-            last_conversion_date=None,
-            next_conversion_target=self.FX_CONVERSION_THRESHOLD_TWD
-        )
-
-        return [fx_accumulation]
+        return []
 
     async def get_rebalancing_alerts(
         self,
@@ -511,7 +513,8 @@ class RebalancingService:
     async def get_dashboard_rebalancing_data(
         self,
         user_id: UUID,
-        portfolio_id: Optional[UUID] = None
+        portfolio_id: Optional[UUID] = None,
+        contribution: Decimal = Decimal("0"),
     ) -> DashboardRebalancingData:
         """
         Get complete rebalancing data for dashboard display.
@@ -528,7 +531,7 @@ class RebalancingService:
 
         # Calculate all rebalancing components
         allocation_summary = await self.get_current_allocation(user_id, portfolio_id)
-        rebalancing_plan = await self.calculate_rebalancing_plan(user_id, portfolio_id)
+        rebalancing_plan = await self.calculate_rebalancing_plan(user_id, portfolio_id, contribution)
         fx_accumulation = await self.calculate_fx_accumulation(user_id, portfolio_id)
         alerts = await self.get_rebalancing_alerts(user_id, portfolio_id)
 
@@ -567,7 +570,7 @@ class RebalancingService:
         return DashboardRebalancingData(
             metrics=metrics,
             allocation_summary=allocation_summary,
-            rebalancing_plan=rebalancing_plan if allocation_summary.requires_rebalancing else None,
+            rebalancing_plan=rebalancing_plan if allocation_summary.requires_rebalancing or contribution > 0 else None,
             fx_accumulation=fx_accumulation,
             alerts=alerts
         )
@@ -597,10 +600,8 @@ class RebalancingService:
                 else:
                     # Old format (just percentage number)
                     target_pct = Decimal(str(target_data)) * Decimal("100")
-                    # Try to find name/type from defaults
-                    default_target = next((t for t in self.DEFAULT_TARGETS if t["asset_symbol"] == asset_symbol), None)
-                    asset_name = default_target["asset_name"] if default_target else asset_symbol
-                    asset_type = default_target["asset_type"] if default_target else "unknown"
+                    asset_name = asset_symbol
+                    asset_type = "unknown"
 
                 target_list.append({
                     "asset_symbol": asset_symbol,
@@ -611,32 +612,22 @@ class RebalancingService:
                 })
 
             return target_list
-        else:
-            logger.info("Using default target allocations")
-            return self.DEFAULT_TARGETS
+        # None saved: the caller derives targets from the holdings themselves.
+        return []
 
-    def _categorize_holding(self, holding: PortfolioHolding) -> str:
-        """Categorize holding into asset allocation buckets"""
+    def _categorize_holding(self, holding: PortfolioHolding, target_symbols=frozenset()) -> str:
+        """The bucket a holding counts toward: its own symbol, or CRYPTO when that is a target.
+
+        Every symbol it did not recognise used to fall into "0050", so a US stock
+        counted as Taiwan's index and a custom target always read 0%.
+        """
         symbol = holding.symbol.upper()
-        asset_type = holding.type.lower()
-
-        # Match to predefined categories
-        if "0050" in symbol:
-            return "0050"
-        elif "VT" in symbol or "VTI" in symbol:
-            return "VT"
-        elif asset_type in ["crypto", "cryptocurrency"]:
+        if symbol in target_symbols:
+            return symbol
+        asset_type = str(getattr(holding.type, "value", holding.type)).lower()
+        if "CRYPTO" in target_symbols and asset_type in ("crypto", "cryptocurrency"):
             return "CRYPTO"
-        elif asset_type == "cash" or "CASH" in symbol:
-            # Distinguish between regular cash and emergency fund
-            if "EMERGENCY" in symbol or "SAVINGS" in symbol:
-                return "SAVINGS"
-            return "CASH"
-        elif "LOCKED" in symbol or holding.item_metadata.get("locked"):
-            return "STOCK_LOCKED"
-        else:
-            # Default to closest match
-            return "0050"  # Treat other Taiwan stocks as part of 0050 allocation
+        return symbol
 
     def _get_fee_rate(self, asset_type: str) -> Decimal:
         """Get transaction fee rate based on asset type"""

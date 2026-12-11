@@ -1,6 +1,5 @@
 """RebalancingService maths, with the repositories stubbed (no DB)."""
 
-import asyncio
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
@@ -25,11 +24,19 @@ D = Decimal
 USER = uuid4()
 
 
-def holding(symbol, value, type_="stock", active=True, metadata=None, currency="TWD"):
+def holding(symbol, value, type_="stock", active=True, metadata=None, currency="TWD",
+            price=None, wallet="portfolio"):
     return SimpleNamespace(
-        symbol=symbol, type=type_, total_value=value, is_active=active, currency=currency,
+        symbol=symbol, name=f"{symbol} name", type=type_, total_value=value, is_active=active,
+        currency=currency, current_price=price, wallet_type=wallet,
         item_metadata=metadata if metadata is not None else {},
     )
+
+
+def targets(**pcts):
+    """A portfolio with saved targets, as fractions the way the PUT stores them."""
+    return portfolio({"target_allocations": {
+        sym: {"targetPct": pct, "assetName": sym, "assetType": "etf"} for sym, pct in pcts.items()}})
 
 
 def portfolio(meta=None, last_rebalance=None):
@@ -68,19 +75,18 @@ class TestSafeDecimal:
 class TestCategorise:
     svc = RebalancingService(MagicMock())
 
-    @pytest.mark.parametrize("symbol,type_,meta,bucket", [
-        ("0050", "etf", {}, "0050"),
-        ("vt", "etf", {}, "VT"),
-        ("BTC-USD", "crypto", {}, "CRYPTO"),
-        ("ETH", "Cryptocurrency", {}, "CRYPTO"),
-        ("TWD-CASH", "cash", {}, "CASH"),
-        ("EMERGENCY-CASH", "cash", {}, "SAVINGS"),
-        ("2330", "stock", {"locked": True}, "STOCK_LOCKED"),
-        ("LOCKED-1", "stock", {}, "STOCK_LOCKED"),
-        ("2330", "stock", {}, "0050"),
+    @pytest.mark.parametrize("symbol,type_,target_symbols,bucket", [
+        ("0050", "etf", set(), "0050"),
+        ("vt", "etf", set(), "VT"),
+        # A US stock is itself, not Taiwan's index (everything unknown was "0050").
+        ("AAPL", "stock", {"0050"}, "AAPL"),
+        ("2330", "stock", set(), "2330"),
+        ("BTC-USD", "crypto", set(), "BTC-USD"),
+        ("ETH", "Cryptocurrency", {"CRYPTO"}, "CRYPTO"),
+        ("BTC-USD", "crypto", {"BTC-USD", "CRYPTO"}, "BTC-USD"),  # its own target wins
     ])
-    def test_bucket(self, symbol, type_, meta, bucket):
-        assert self.svc._categorize_holding(holding(symbol, 1, type_, metadata=meta)) == bucket
+    def test_bucket(self, symbol, type_, target_symbols, bucket):
+        assert self.svc._categorize_holding(holding(symbol, 1, type_), target_symbols) == bucket
 
     def test_fee_rates(self):
         s = self.svc
@@ -93,22 +99,20 @@ class TestCategorise:
 class TestTargets:
     svc = RebalancingService(MagicMock())
 
-    def test_defaults_when_no_metadata(self):
-        assert self.svc._get_target_allocations(portfolio()) is self.svc.DEFAULT_TARGETS
-        assert sum(t["target_percentage"] for t in self.svc.DEFAULT_TARGETS) == D("100.0")
+    def test_none_saved(self):
+        assert self.svc._get_target_allocations(portfolio()) == []
 
     def test_saved_new_and_old_formats(self):
         pf = portfolio({"target_allocations": {
             "VT": {"targetPct": 0.3, "assetName": "World", "assetType": "etf"},
             "CASH": 0.1,
-            "MYSTERY": 0.05,
         }})
         by_symbol = {t["asset_symbol"]: t for t in self.svc._get_target_allocations(pf)}
         assert by_symbol["VT"]["target_percentage"] == D("30.0")
         assert by_symbol["VT"]["asset_name"] == "World"
-        assert by_symbol["CASH"]["asset_name"] == "現金與活存"
+        assert by_symbol["CASH"]["asset_name"] == "CASH"
         assert by_symbol["CASH"]["target_percentage"] == D("10.0")
-        assert by_symbol["MYSTERY"]["asset_type"] == "unknown"
+        assert by_symbol["CASH"]["asset_type"] == "unknown"
 
 
 @pytest.mark.asyncio
@@ -119,35 +123,44 @@ class TestAllocation:
         with pytest.raises(NotFoundException):
             await svc.get_current_allocation(USER)
 
-    async def test_empty_portfolio_is_in_balance_at_zero(self):
+    async def test_empty_portfolio_has_nothing_to_rebalance(self):
         summary = await make_service([]).get_current_allocation(USER)
         assert summary.total_portfolio_value == D("0.00")
-        # 0% current vs 45% target is a 45-point deviation: not "in balance".
-        assert summary.requires_rebalancing
+        assert summary.allocations == [] and summary.in_balance
 
-    async def test_balanced_portfolio_holds_everything(self):
-        holdings = [
-            holding("0050", D("450"), "etf"), holding("VT", D("200"), "etf"),
-            holding("BTC", D("100"), "crypto"), holding("CASH", D("100"), "cash"),
-            holding("SAVINGS-CASH", D("100"), "cash"), holding("LOCKED", D("50")),
-        ]
+    async def test_without_saved_targets_the_holdings_are_the_targets(self):
+        holdings = [holding("2330", D("600")), holding("AAPL", D("300"), price=D("30")), holding("0050", D("100"), "etf")]
         summary = await make_service(holdings).get_current_allocation(USER)
-        assert summary.in_balance and not summary.requires_rebalancing
-        assert all(a.action == ActionType.HOLD for a in summary.allocations)
-        assert summary.largest_deviation == D("0.00")
+        assert [a.asset_symbol for a in summary.allocations] == ["2330", "AAPL", "0050"]
+        assert [a.target_percentage for a in summary.allocations] == [D("60.00"), D("30.00"), D("10.00")]
+        assert summary.in_balance and all(a.action == ActionType.HOLD for a in summary.allocations)
+        assert summary.allocations[1].price == D("30") and summary.allocations[1].asset_name == "AAPL name"
 
-    async def test_inactive_holdings_ignored_and_actions_assigned(self):
+    async def test_saved_targets_match_real_symbols_and_untargeted_holdings_show(self):
         holdings = [
-            holding("0050", D("800"), "etf"), holding("VT", D("200"), "etf"),
+            holding("0050", D("600"), "etf"), holding("0050", D("200"), "etf"),  # two lots, one bucket
+            holding("VT", D("100"), "etf"), holding("AAPL", D("100")),
             holding("GHOST", D("99999"), active=False),
         ]
-        summary = await make_service(holdings).get_current_allocation(USER)
+        summary = await make_service(holdings, targets(**{"0050": 0.5, "VT": 0.5})).get_current_allocation(USER)
         assert summary.total_portfolio_value == D("1000.00")
         by = {a.asset_symbol: a for a in summary.allocations}
-        assert by["0050"].action == ActionType.SELL and by["0050"].deviation == D("35.00")
-        assert by["0050"].delta_amount == D("-350.00")
-        assert by["CASH"].action == ActionType.BUY and by["CASH"].delta_amount == D("100.00")
-        assert by["VT"].action == ActionType.HOLD
+        assert by["0050"].current_value == D("800.00") and by["0050"].action == ActionType.SELL
+        assert by["0050"].delta_amount == D("-300.00")
+        assert by["VT"].action == ActionType.BUY and by["VT"].delta_amount == D("400.00")
+        # Held, not targeted: a 0% row (10 points over the 5-point band means sell).
+        assert by["AAPL"].target_percentage == D("0") and by["AAPL"].action == ActionType.SELL
+        assert "GHOST" not in by
+
+    async def test_emergency_fund_holdings_are_left_out(self):
+        holdings = [holding("0050", D("1000"), "etf"), holding("EMERGENCY-TWD", D("5000"), "cash", wallet="emergency")]
+        summary = await make_service(holdings).get_current_allocation(USER)
+        assert summary.total_portfolio_value == D("1000.00")
+        assert [a.asset_symbol for a in summary.allocations] == ["0050"]
+
+    async def test_a_custom_target_no_longer_reads_zero(self):
+        summary = await make_service([holding("006208", D("1000"), "etf")], targets(**{"006208": 1.0})).get_current_allocation(USER)
+        assert summary.allocations[0].current_percentage == D("100.00") and summary.in_balance
 
     async def test_foreign_holdings_are_valued_in_twd(self):
         svc = make_service([holding("0050", D("800"), "etf"), holding("VT", D("10"), "etf", currency="USD")])
@@ -199,82 +212,78 @@ class TestAllocation:
 @pytest.mark.asyncio
 class TestPlan:
     async def test_balanced_portfolio_has_empty_plan(self):
-        holdings = [
-            holding("0050", D("450"), "etf"), holding("VT", D("200"), "etf"),
-            holding("BTC", D("100"), "crypto"), holding("CASH", D("100"), "cash"),
-            holding("SAVINGS-CASH", D("100"), "cash"), holding("LOCKED", D("50")),
-        ]
+        holdings = [holding("0050", D("450"), "etf"), holding("VT", D("550"), "etf")]
         plan = await make_service(holdings).calculate_rebalancing_plan(USER)
         assert plan.transactions == [] and plan.total_buy_amount == D("0")
 
-    async def test_sells_fund_buys_and_fees_are_counted(self):
-        holdings = [holding("0050", D("800"), "etf"), holding("VT", D("200"), "etf")]
-        plan = await make_service(holdings).calculate_rebalancing_plan(USER)
-        sells = [t for t in plan.transactions if t.action == ActionType.SELL]
-        buys = [t for t in plan.transactions if t.action == ActionType.BUY]
-        assert [t.asset_symbol for t in sells] == ["0050"]
-        assert sells[0].amount == D("350.00")
-        assert sells[0].estimated_fees == D("0.50")  # 350 * 0.1425%
-        assert sells[0].priority == 1 and all(b.priority == 2 for b in buys)
-        assert plan.total_sell_amount == D("350.00")
-        assert plan.total_buy_amount == sum((b.amount for b in buys), D("0"))
-        assert plan.available_funds == D("349.50")
-        assert plan.target_cash_after == D("100.00")
-        assert plan.net_cash_after == D("0") + plan.available_funds - plan.total_buy_amount
+    async def test_sells_fund_buys_with_share_counts(self):
+        holdings = [holding("0050", D("800"), "etf", price=D("100")), holding("VT", D("200"), "etf", price=D("33"))]
+        plan = await make_service(holdings, targets(**{"0050": 0.5, "VT": 0.5})).calculate_rebalancing_plan(USER)
+        (sell,) = [t for t in plan.transactions if t.action == ActionType.SELL]
+        (buy,) = [t for t in plan.transactions if t.action == ActionType.BUY]
+        assert sell.asset_symbol == "0050" and sell.amount == D("300.00") and sell.quantity == D("3")
+        assert sell.estimated_fees == D("0.43")  # 300 * 0.1425%
+        assert buy.asset_symbol == "VT" and buy.quantity == D("9") and buy.price == D("33")  # 300 / 33, whole shares
+        assert sell.priority == 1 and buy.priority == 2
+        assert plan.available_funds == D("299.57")
 
     async def test_overweight_cash_is_never_sold(self):
-        holdings = [holding("CASH", D("1000"), "cash")]
-        plan = await make_service(holdings).calculate_rebalancing_plan(USER)
-        assert all(t.asset_symbol != "CASH" or t.action == ActionType.BUY
-                   for t in plan.transactions)
+        holdings = [holding("CASH-TWD", D("1000"), "cash")]
+        plan = await make_service(holdings, targets(VT=1.0)).calculate_rebalancing_plan(USER)
+        assert all(t.action == ActionType.BUY for t in plan.transactions)
+
+
+@pytest.mark.asyncio
+class TestContribution:
+    async def test_new_money_only_buys_what_is_under_target_in_whole_shares(self):
+        holdings = [holding("0050", D("800"), "etf", price=D("100")), holding("VT", D("200"), "etf", price=D("50"))]
+        plan = await make_service(holdings, targets(**{"0050": 0.5, "VT": 0.5})).calculate_rebalancing_plan(
+            USER, contribution=D("1000"))
+        # New total 2000: 0050 is 200 short of its 1000, VT 800 short. Nothing is sold.
+        by = {t.asset_symbol: t for t in plan.transactions}
+        assert all(t.action == ActionType.BUY for t in plan.transactions)
+        assert by["0050"].quantity == D("1") and by["0050"].amount == D("100.00")  # 200 less fees: 1 whole share
+        assert by["VT"].quantity == D("15") and by["VT"].amount == D("750.00")
+        assert plan.total_sell_amount == D("0")
+        assert plan.net_cash_after == D("1000") - plan.total_buy_amount - plan.total_fees
+
+    async def test_not_enough_to_close_every_gap_splits_by_shortfall(self):
+        holdings = [holding("A", D("0"), price=D("10")), holding("B", D("0"), price=D("10")), holding("C", D("1000"), price=D("10"))]
+        plan = await make_service(holdings, targets(A=0.3, B=0.1, C=0.6)).calculate_rebalancing_plan(
+            USER, contribution=D("400"))
+        # New total 1400: A short 420, B short 140 (3:1). 400 is less than 560.
+        by = {t.asset_symbol: t for t in plan.transactions}
+        assert set(by) == {"A", "B"}
+        assert by["A"].quantity == D("29") and by["B"].quantity == D("9")
+
+    async def test_crypto_buys_a_fraction(self):
+        holdings = [holding("BTC-USD", D("3000000"), "crypto", price=D("3000000"))]
+        plan = await make_service(holdings, targets(**{"BTC-USD": 0.5, "VT": 0.5})).calculate_rebalancing_plan(
+            USER, contribution=D("3000000"))
+        by = {t.asset_symbol: t for t in plan.transactions}
+        assert by["VT"].quantity is None  # not held: no price, so an amount only
+        assert "BTC-USD" not in by  # already at 50% of the new total
+
+    async def test_a_share_too_dear_is_skipped_not_bought_at_zero(self):
+        holdings = [holding("0050", D("0"), "etf", price=D("200")), holding("VT", D("1000"), "etf", price=D("10"))]
+        plan = await make_service(holdings, targets(**{"0050": 0.5, "VT": 0.5})).calculate_rebalancing_plan(
+            USER, contribution=D("100"))
+        assert plan.transactions == [] and plan.net_cash_after == D("100.00")
 
 
 @pytest.mark.asyncio
 class TestFxAndAlerts:
-    async def _fx(self, rate=None, exc=None):
-        svc = make_service([])
-        fake = MagicMock()
-        if exc:
-            fake.get_usd_to_twd_rate = AsyncMock(side_effect=exc)
-        else:
-            fake.get_usd_to_twd_rate = AsyncMock(return_value=rate)
-        with patch("app.utils.exchange_rate_service.get_exchange_rate_service", return_value=fake):
-            return svc, await svc.calculate_fx_accumulation(USER)
+    async def test_no_made_up_fx_balance(self):
+        assert await make_service([]).calculate_fx_accumulation(USER) == []
 
-    async def test_live_rate_above_threshold_is_ready(self):
-        _, (fx,) = await self._fx(D("32"))
-        assert fx.accumulated_twd == D("80000.00") and fx.ready_to_convert
-        assert fx.estimated_conversion_fee == D("80.00")
+    async def test_alerts_cover_rebalance_and_low_cash(self):
+        svc = make_service([holding("0050", D("1000"), "etf")], targets(**{"0050": 0.9, "CASH": 0.1}))
+        kinds = {a.alert_type for a in await svc.get_rebalancing_alerts(USER)}
+        assert kinds == {AlertType.REBALANCE_REQUIRED, AlertType.LOW_CASH}
 
-    async def test_low_rate_is_not_ready_and_free(self):
-        _, (fx,) = await self._fx(D("30"))
-        assert not fx.ready_to_convert and fx.estimated_conversion_fee == D("0.00")
-
-    @pytest.mark.parametrize("kwargs", [
-        {"rate": None}, {"exc": asyncio.TimeoutError()}, {"exc": RuntimeError("down")},
-    ])
-    async def test_failures_fall_back_to_32_50(self, kwargs):
-        _, (fx,) = await self._fx(**kwargs)
-        assert fx.current_fx_rate == D("32.50")
-
-    async def test_alerts_cover_rebalance_fx_and_low_cash(self):
-        svc = make_service([holding("0050", D("1000"), "etf")])
-        with patch.object(svc, "calculate_fx_accumulation", AsyncMock(return_value=[
-            SimpleNamespace(ready_to_convert=True, currency="USD", accumulated_twd=D("90000"),
-                            conversion_threshold=D("80000"), accumulated_amount=D("2500"))])):
-            kinds = {a.alert_type for a in await svc.get_rebalancing_alerts(USER)}
-        assert kinds == {AlertType.REBALANCE_REQUIRED, AlertType.FX_CONVERT_READY, AlertType.LOW_CASH}
-
-    async def test_no_alerts_when_balanced_and_fx_not_ready(self):
-        holdings = [
-            holding("0050", D("450"), "etf"), holding("VT", D("200"), "etf"),
-            holding("BTC", D("100"), "crypto"), holding("CASH", D("100"), "cash"),
-            holding("SAVINGS-CASH", D("100"), "cash"), holding("LOCKED", D("50")),
-        ]
-        svc = make_service(holdings)
-        with patch.object(svc, "calculate_fx_accumulation", AsyncMock(return_value=[
-            SimpleNamespace(ready_to_convert=False, currency="USD")])):
-            assert await svc.get_rebalancing_alerts(USER) == []
+    async def test_no_alerts_when_balanced(self):
+        svc = make_service([holding("0050", D("450"), "etf"), holding("VT", D("550"), "etf")])
+        assert await svc.get_rebalancing_alerts(USER) == []
 
 
 @pytest.mark.asyncio
@@ -286,27 +295,20 @@ class TestDashboard:
             await svc.get_dashboard_rebalancing_data(USER)
 
     async def test_assembles_everything(self):
-        pf = portfolio(last_rebalance=datetime.now(timezone.utc) - timedelta(days=10, hours=1))
-        svc = make_service([holding("0050", D("1000"), "etf")], pf)
-        with patch("app.utils.exchange_rate_service.get_exchange_rate_service") as g:
-            g.return_value.get_usd_to_twd_rate = AsyncMock(return_value=D("30"))
-            data = await svc.get_dashboard_rebalancing_data(USER)
+        pf = targets(**{"0050": 0.5, "VT": 0.5})
+        pf.last_rebalance_at = datetime.now(timezone.utc) - timedelta(days=10, hours=1)
+        data = await make_service([holding("0050", D("1000"), "etf")], pf).get_dashboard_rebalancing_data(USER)
         assert data.metrics.days_since_rebalance == 10
         assert data.metrics.rebalancing_required and data.rebalancing_plan is not None
         assert data.metrics.portfolio_growth == D("4.5")
-        assert data.metrics.fx_accumulation_twd == D("75000.00")
+        assert data.metrics.fx_accumulation_twd == D("0") and data.fx_accumulation == []
 
-    async def test_balanced_portfolio_omits_plan(self):
-        holdings = [
-            holding("0050", D("450"), "etf"), holding("VT", D("200"), "etf"),
-            holding("BTC", D("100"), "crypto"), holding("CASH", D("100"), "cash"),
-            holding("SAVINGS-CASH", D("100"), "cash"), holding("LOCKED", D("50")),
-        ]
-        svc = make_service(holdings)
-        with patch("app.utils.exchange_rate_service.get_exchange_rate_service") as g:
-            g.return_value.get_usd_to_twd_rate = AsyncMock(return_value=D("30"))
-            data = await svc.get_dashboard_rebalancing_data(USER)
+    async def test_balanced_portfolio_omits_plan_unless_investing(self):
+        holdings = [holding("0050", D("1000"), "etf", price=D("100"))]
+        data = await make_service(holdings).get_dashboard_rebalancing_data(USER)
         assert data.rebalancing_plan is None and data.metrics.days_since_rebalance is None
+        data = await make_service(holdings).get_dashboard_rebalancing_data(USER, contribution=D("500"))
+        assert data.rebalancing_plan is not None and data.rebalancing_plan.transactions[0].quantity == D("4")
 
 
 def test_factory():

@@ -249,6 +249,9 @@ async def get_rebalancing_plan(
     portfolio_id: Optional[UUID] = Query(
         None, description="Portfolio ID (default portfolio if not specified)"
     ),
+    contribution: Decimal = Query(
+        Decimal("0"), ge=0, description="New TWD to invest: a buy-only plan in whole shares"
+    ),
     session: AsyncSession = Depends(get_db),
 ):
     """
@@ -265,7 +268,7 @@ async def get_rebalancing_plan(
 
         rebalancing_service = get_rebalancing_service(session)
         rebalancing_plan = await rebalancing_service.calculate_rebalancing_plan(
-            user_id=current_user.id, portfolio_id=portfolio_id
+            user_id=current_user.id, portfolio_id=portfolio_id, contribution=contribution
         )
 
         logger.info(f"Rebalancing plan generated for user {current_user.id}")
@@ -338,6 +341,9 @@ async def get_rebalancing_dashboard(
     portfolio_id: Optional[UUID] = Query(
         None, description="Portfolio ID (default portfolio if not specified)"
     ),
+    contribution: Decimal = Query(
+        Decimal("0"), ge=0, description="New TWD to invest: a buy-only plan in whole shares"
+    ),
     session: AsyncSession = Depends(get_db),
 ):
     """
@@ -366,7 +372,7 @@ async def get_rebalancing_dashboard(
 
         rebalancing_service = get_rebalancing_service(session)
         dashboard_data = await rebalancing_service.get_dashboard_rebalancing_data(
-            user_id=current_user.id, portfolio_id=portfolio_id
+            user_id=current_user.id, portfolio_id=portfolio_id, contribution=contribution
         )
 
         logger.info(f"Rebalancing dashboard data retrieved for user {current_user.id}")
