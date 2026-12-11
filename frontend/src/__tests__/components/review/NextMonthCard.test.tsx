@@ -14,8 +14,8 @@ jest.mock('@/contexts/PrivacyContext', () => ({
 jest.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
-    t: (_k: string, fallback: string, o?: Record<string, unknown>) =>
-      (typeof fallback === 'string' ? fallback : _k).replace(/\{\{(\w+)\}\}/g, (_m, n) => String(o?.[n] ?? '')),
+    t: (_k: string, fallback?: unknown, o?: Record<string, unknown>) =>
+      (typeof fallback === 'string' ? fallback : (fallback as { defaultValue?: string } | undefined)?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_m, n) => String(o?.[n] ?? '')),
   }),
 }));
 
@@ -32,8 +32,12 @@ it('says what overspending cost and where to look, with a link', () => {
   const r = buildMonthReview(sep, spending(50_000, { Rent: 40_000, Dining: 15_000 }), spending(50_000, { Rent: 40_000, Dining: 5_000 }));
   render(<NextMonthCard review={r} />);
   expect(screen.getByRole('heading', { name: 'For next month' })).toBeInTheDocument();
-  expect(screen.getByText(/more than came in\. Rent is the biggest line/)).toBeInTheDocument();
-  expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/transactions');
+  expect(screen.getByText(/more than your own income\. Rent is the biggest line/)).toBeInTheDocument();
+  // September, reviewed in October: the link opens September's rent, not October's list.
+  expect(screen.getAllByRole('link')[0]).toHaveAttribute(
+    'href',
+    '/transactions?range=custom&from=2026-09-01&to=2026-09-30&type=expense&category=Rent',
+  );
 });
 
 it('masks every amount in privacy mode', () => {

@@ -6,6 +6,7 @@ import { QUERY_KEYS } from './useDataSynchronization';
 import { transactionService } from '@/services/transactionService';
 import type { Transaction } from '@/shared/types';
 import { localDateString } from '@/utils/formatters';
+import { isPassThrough, isWalletTransfer } from '@/utils/expenseGroups';
 import { demoReviewTopTransactionsForMonth } from '@/data/demoReview';
 import type { MonthRange } from '@/lib/review';
 
@@ -19,6 +20,12 @@ export interface ReviewTopRow {
     currency: string;
     /** YYYY-MM-DD. */
     date: string;
+    /**
+     * Money that moved a wallet without being spending or earning: one leg of
+     * a transfer, money that wasn't the user's, or a holding's buy or sale.
+     * The lists count these rows; the tag says why one tops the month.
+     */
+    tag?: 'transfer' | 'passThrough' | 'holding';
 }
 
 export interface ReviewTopTransactions {
@@ -36,6 +43,7 @@ const toRow = (t: Transaction): ReviewTopRow => ({
     currency: t.currency,
     // A Date here is a local calendar day; toISOString would shift it to UTC.
     date: typeof t.date === 'string' ? t.date.slice(0, 10) : localDateString(t.date),
+    tag: isWalletTransfer(t) ? 'transfer' : isPassThrough(t) ? 'passThrough' : t.holdingId ? 'holding' : undefined,
 });
 
 /**

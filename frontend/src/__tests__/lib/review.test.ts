@@ -7,6 +7,8 @@ import {
     monthLabel,
     monthRange,
     shiftMonth,
+    incomeSourceOf,
+    transactionsHref,
     verdictFor,
     wealthMove,
     wealthMoves,
@@ -333,14 +335,43 @@ describe('income by category', () => {
         expect(review.incomeCategories[2]).toMatchObject({ amount: 0, previous: 10_000, change: -10_000 });
     });
 
-    it('names the income category that moved most, apart from spending', () => {
+    it('names the income source that moved most, apart from spending', () => {
         const review = buildMonthReview(
             range,
-            month([['Salary', 60_000], ['Bonus', 20_000]]),
-            month([['Salary', 60_000], ['Bonus', 2_000]]),
+            month([['Salary', 60_000], ['Transfer', 50_000]]),
+            month([['Salary', 60_000], ['Transfer', 2_000]]),
         );
 
-        expect(review.biggestIncomeMover).toMatchObject({ category: 'Bonus', change: 18_000 });
+        expect(review.biggestIncomeMover).toMatchObject({ source: 'transfer', change: 48_000 });
+    });
+
+    it('groups income by kind, and says how much of it was earned', () => {
+        const review = buildMonthReview(
+            range,
+            month([
+                ['Salary', 60_000],
+                ['Bonus', 20_000],
+                ['Transfer', 50_000],
+                ['Investment Sale', 90_000],
+                ['Investment Returns', 1_000],
+                ['Loan Receipt', 300_000],
+                ['Pass-through', 2_000],
+                ['Gift', 3_000],
+            ]),
+            undefined,
+        );
+
+        expect(review.incomeSources.map((line) => [line.source, line.amount])).toEqual([
+            ['loan', 300_000],
+            ['sale', 90_000],
+            ['work', 80_000],
+            ['transfer', 50_000],
+            ['other', 3_000],
+            ['passThrough', 2_000],
+            ['investment', 1_000],
+        ]);
+        expect(review.incomeSources.find((line) => line.source === 'work')?.categories).toEqual(['Salary', 'Bonus']);
+        expect(review.earned).toBe(80_000);
     });
 
     it('is empty, not an error, for a report without an income breakdown', () => {
@@ -438,5 +469,70 @@ describe('buildMonthContext', () => {
         expect(context.months).toHaveLength(12);
         expect(context.of).toBe(0);
         expect(context.rank).toBeUndefined();
+    });
+});
+
+describe('own money', () => {
+    const range = monthRange('2026-08', at(2026, 9, 10));
+
+    it('judges the month on own income and living costs, not on every row', () => {
+        // A month that earned NT$60k, lived on NT$30k, borrowed NT$1M and bought
+        // NT$1.2M of stock: every row says NT$170k short; it saved NT$30k.
+        const review = buildMonthReview(
+            range,
+            { totalIncome: 1_060_000, totalExpenses: 1_230_000, ownIncome: 60_000, livingExpenses: 30_000 },
+            { totalIncome: 60_000, totalExpenses: 40_000, ownIncome: 60_000, livingExpenses: 40_000 },
+        );
+
+        expect(review.net).toBe(-170_000);
+        expect(review.kept).toBe(30_000);
+        expect(review.savingsRate).toBe(50);
+        expect(review.verdict).toBe('strong');
+        expect(review.keptChange.amount).toBe(10_000);
+    });
+
+    it('falls back to the totals for a report without own-money figures', () => {
+        const review = buildMonthReview(range, { totalIncome: 50_000, totalExpenses: 60_000 }, undefined);
+
+        expect(review.ownIncome).toBe(50_000);
+        expect(review.kept).toBe(-10_000);
+        expect(review.verdict).toBe('over');
+    });
+});
+
+describe('buildMonthContext on own money', () => {
+    it('ranks a month by what it saved, not by a stock purchase', () => {
+        const trends = [
+            // Bought NT$500k of stock, but saved NT$40k.
+            { month: '2026-07', income: 60_000, expenses: 520_000, net: -460_000, ownIncome: 60_000, livingExpenses: 20_000 },
+            { month: '2026-08', income: 60_000, expenses: 30_000, net: 30_000, ownIncome: 60_000, livingExpenses: 30_000 },
+        ];
+        const context = buildMonthContext(trends, monthRange('2026-07', at(2026, 9, 10)), at(2026, 9, 10));
+
+        expect(context.selected?.net).toBe(40_000);
+        expect(context.rank).toBe(1);
+    });
+});
+
+describe('transactionsHref', () => {
+    const today = at(2026, 9, 10);
+
+    it('opens another month as a custom range over its days', () => {
+        expect(transactionsHref(monthRange('2026-08', today), { type: 'income', categories: ['Salary', 'Bonus'] })).toBe(
+            '/transactions?range=custom&from=2026-08-01&to=2026-08-31&type=income&category=Salary%2CBonus',
+        );
+    });
+
+    it('leaves the current month to the list default', () => {
+        expect(transactionsHref(monthRange('2026-09', today))).toBe('/transactions');
+        expect(transactionsHref(monthRange('2026-09', today), { type: 'expense' })).toBe('/transactions?type=expense');
+    });
+});
+
+describe('incomeSourceOf', () => {
+    // The backend's LOAN_RECEIPT_PATTERNS leave these out of own income; the card
+    // must call every one of them borrowed, or the two disagree.
+    it.each(['Loan Receipt', 'Loan Receipts', '借款', '借款收入', '借入', '借貸'])('%s is borrowed', (name) => {
+        expect(incomeSourceOf(name)).toBe('loan');
     });
 });

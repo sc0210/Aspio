@@ -603,7 +603,8 @@
   },
   "types": {
     "expense": "支出",
-    "income": "收入"
+    "income": "收入",
+    "transfer": "轉帳"
   },
   "wallet": {
     "emergency": "緊急錢包",
@@ -616,7 +617,16 @@
     "noMatch": "沒有符合的交易",
     "searchLabel": "搜尋交易",
     "searchPlaceholder": "搜尋交易…",
-    "typeFilter": "類型"
+    "typeFilter": "類型",
+    "previousMonth": "上一個月",
+    "nextMonth": "下一個月",
+    "backToThisMonth": "回到本月",
+    "cashFlow": "現金流",
+    "net": "淨額",
+    "whereItWent": "錢花到哪裡",
+    "searchAllMonths": "搜尋結果（所有月份）",
+    "clearCategory": "取消篩選 {{category}}",
+    "inMonth": "{{month}}的交易"
   },
   "passThrough": {
     "chip": "不計入支出",

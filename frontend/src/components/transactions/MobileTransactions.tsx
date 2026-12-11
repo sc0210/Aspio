@@ -2,10 +2,11 @@
 
 import { useDebounce } from '@/hooks/useDebounce';
 import { categoryLabel, subcategoryLabel } from '@/lib/transactions/categoryLabel';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { CameraIcon, PlusIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
+import { CameraIcon, PlusIcon, CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { BiggerScreenHint } from '@/components/dashboard/BiggerScreenHint';
@@ -13,7 +14,7 @@ import { QueryErrorCard } from '@/components/ui/QueryErrorCard';
 import { useTransactions } from '@/hooks/useTransactions';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { getCategoryIcon } from '@/utils/categoryIcon';
-import { formatTWD, formatTWDCompact, toTWD } from '@/utils/formatters';
+import { formatTWD, formatTWDCompact, localDateString, toTWD } from '@/utils/formatters';
 import { cn } from '@/utils/cn';
 import type { Transaction } from '@/shared/types';
 import { Card } from '@/components/ui/Card';
@@ -21,76 +22,179 @@ import { isWalletTransfer } from '@/utils/expenseGroups';
 import { useAddHref, useEditHref } from '@/lib/transactions/returnTo';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { DueBillsBanner } from '@/components/transactions/DueBillsBanner';
+import { monthKeyOf, monthLabel, monthRange, shiftMonth } from '@/lib/review/monthRange';
 
-
-function startOfMonth(): Date {
-    const n = new Date();
-    return new Date(n.getFullYear(), n.getMonth(), 1);
-}
 
 const PAGE = 40;
 /** The backend's page cap (le=200); past it the list loads page by page. */
 const BACKEND_MAX_LIMIT = 200;
+/** Categories the "where it went" card lists; the rest are a tail. */
+const TOP_CATEGORIES = 5;
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+type TypeFilter = '' | 'expense' | 'income' | 'transfer';
+const TYPES: readonly TypeFilter[] = ['', 'expense', 'income', 'transfer'];
+
+/**
+ * The view a URL asks for: the month, type, categories and search.
+ *
+ * The same parameters the desktop list writes (`range=custom&from&to`, `type`,
+ * `category`, `q`), so a link from /review lands on the month it was about, and
+ * a return from an edit lands back where it left. A custom range opens on the
+ * month it starts in; a month that has not happened yet opens as this one.
+ */
+function viewFromParams(params: URLSearchParams, today: Date) {
+    const current = monthKeyOf(today);
+    const from = params.get('from');
+    const asked = params.get('range') === 'custom' && from && ISO_DAY.test(from) ? from.slice(0, 7) : current;
+    const type = params.get('type') ?? '';
+    return {
+        month: asked > current ? current : asked,
+        type: (TYPES as readonly string[]).includes(type) ? (type as TypeFilter) : '',
+        category: params.get('category') ?? '',
+        search: params.get('q') ?? '',
+    };
+}
+
+const toDate = (day: string) => {
+    const [y, m, d] = day.split('-').map(Number);
+    return new Date(y, m - 1, d);
+};
 
 export function MobileTransactions() {
     // Edit links carry the list view they were opened from, so saving comes back to it.
     const editHref = useEditHref();
     const addHref = useAddHref();
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
     const { t, i18n } = useTranslation(['transactions', 'dashboard', 'common']);
-    // This month in full: the bare query was the backend's default page of 20, so the
-    // hero's month totals counted only the newest 20 rows.
-    const thisMonth = useMemo(() => ({ start: startOfMonth(), end: new Date() }), []);
-    const { transactions, isLoading, error, refetch } = useTransactions({ dateRange: thisMonth, fetchAll: true });
     const { isValueVisible } = usePrivacy();
 
-    const rows = useMemo(() => (transactions ?? []) as Transaction[], [transactions]);
-
-    // The list has its own query: search, a type filter and "Load more". The phone
-    // list was capped at 40 with none of these ("Filters, search… on tablet /
-    // desktop"), so older entries were unreachable. The hero keeps the base query,
-    // so filtering the list never changes this month's totals.
-    const [search, setSearch] = useState('');
-    const [type, setType] = useState<'' | 'expense' | 'income'>('');
+    // Read once, on mount; after that the state is written to the URL (below).
+    const [initial] = useState(() => viewFromParams(new URLSearchParams(searchParams.toString()), new Date()));
+    const [month, setMonth] = useState(initial.month);
+    const [type, setType] = useState<TypeFilter>(initial.type);
+    const [category, setCategory] = useState(initial.category);
+    const [search, setSearch] = useState(initial.search);
     const [limit, setLimit] = useState(PAGE);
     const debouncedSearch = useDebounce(search.trim(), 400);
+    const searching = debouncedSearch !== '';
+
+    const currentMonth = monthKeyOf(new Date());
+    const isCurrent = month === currentMonth;
+    const range = useMemo(() => monthRange(month), [month]);
+    const monthDates = useMemo(() => ({ start: toDate(range.from), end: toDate(range.to) }), [range.from, range.to]);
+
+    // The month in full: the hero's totals, the category card and (unless
+    // searching) the list are all read off these rows, so a type or category
+    // filter is applied on the phone, instantly, with no refetch. The bare query
+    // was the backend's default page of 20, so the totals once counted only the
+    // newest 20 rows.
+    const { transactions, isLoading, isFetching, error, refetch } = useTransactions({ dateRange: monthDates, fetchAll: true });
+    const rows = useMemo(() => (transactions ?? []) as Transaction[], [transactions]);
+
+    // A search looks through every month, on the server: "where did I buy that"
+    // rarely knows which month it was.
     const list = useTransactions({
         search: debouncedSearch || undefined,
         type: type || undefined,
+        category: category || undefined,
         // Within one backend page, ask for exactly what is shown; past the cap a
         // bigger `limit` is a 422, so fetch every page and show the next slice.
         ...(limit > BACKEND_MAX_LIMIT ? { fetchAll: true } : { limit }),
         sortBy: 'date',
         sortOrder: 'desc',
+        enabled: searching,
     });
+
+    // The view lives in the URL, as the desktop list's does, so it survives an
+    // edit, a refresh and the back button. Defaults are left out.
+    //
+    // `lastWritten` is the query this page last put there. A URL that differs
+    // came from outside — the nav's Transactions item (a bare /transactions), a
+    // link from /review — and the view follows it; otherwise the write below
+    // would put the old view straight back and the tap would do nothing.
+    const incoming = searchParams.toString();
+    const lastWritten = useRef(incoming);
+    useEffect(() => {
+        if (incoming === lastWritten.current) return;
+        lastWritten.current = incoming;
+        const view = viewFromParams(new URLSearchParams(incoming), new Date());
+        setMonth(view.month);
+        setType(view.type);
+        setCategory(view.category);
+        setSearch(view.search);
+        setLimit(PAGE);
+    }, [incoming]);
+
+    useEffect(() => {
+        const next = new URLSearchParams();
+        if (!isCurrent) {
+            next.set('range', 'custom');
+            next.set('from', range.from);
+            next.set('to', range.to);
+        }
+        if (type) next.set('type', type);
+        if (category) next.set('category', category);
+        if (debouncedSearch) next.set('q', debouncedSearch);
+        const query = next.toString();
+        if (query === lastWritten.current) return;
+        lastWritten.current = query;
+        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    }, [isCurrent, range.from, range.to, type, category, debouncedSearch, pathname, router]);
+
+    const selectedCategories = useMemo(() => category.split(',').filter(Boolean), [category]);
+    const monthMatches = useMemo(
+        () =>
+            rows.filter(
+                (tx) =>
+                    (type === '' || (type === 'transfer' ? isWalletTransfer(tx) : tx.type === type)) &&
+                    (selectedCategories.length === 0 || selectedCategories.includes(tx.category)),
+            ),
+        [rows, type, selectedCategories],
+    );
+
+    const source = useMemo(
+        () => (searching ? ((list.transactions ?? []) as Transaction[]) : monthMatches),
+        [searching, list.transactions, monthMatches],
+    );
     const listRows = useMemo(() => {
-        const all = (list.transactions ?? []) as Transaction[];
         // Demo returns everything, unsorted (it paginates client-side elsewhere): sort
         // newest-first before capping, or the cap keeps the wrong rows.
         const time = (tx: Transaction) => new Date(typeof tx.date === 'string' ? tx.date : tx.date).getTime();
-        return [...all].sort((a, b) => time(b) - time(a)).slice(0, limit);
-    }, [list.transactions, limit]);
-    const fetched = ((list.transactions ?? []) as Transaction[]).length;
-    const canLoadMore = limit > BACKEND_MAX_LIMIT ? fetched > limit : fetched >= limit;
+        return [...source].sort((a, b) => time(b) - time(a)).slice(0, limit);
+    }, [source, limit]);
+    const fetched = source.length;
+    const canLoadMore = searching
+        ? limit > BACKEND_MAX_LIMIT ? fetched > limit : fetched >= limit
+        : fetched > limit;
     // While the next batch loads the old rows are still shown (fewer than the new
     // limit), so keep the button up to say "Loading…" instead of vanishing.
-    const loadingMore = list.isFetching && limit > PAGE;
+    const loadingMore = searching && list.isFetching && limit > PAGE;
+    const listFetching = searching ? list.isFetching && !list.isLoading : false;
 
     const model = useMemo(() => {
-        const monthStart = startOfMonth();
         let income = 0;
         let expense = 0;
+        const spent = new Map<string, number>();
         for (const tx of rows) {
             // Every row counts, transfer legs and pass-through money included, so
             // this hero matches the desktop tiles: each one moved a wallet.
-            const d = typeof tx.date === 'string' ? new Date(tx.date) : tx.date;
-            if (!(d >= monthStart)) continue;
             const twd = toTWD(tx.amount || 0, tx.currency || 'TWD');
             if (tx.type === 'income') income += twd;
-            else if (tx.type === 'expense') expense += twd;
+            else if (tx.type === 'expense') {
+                expense += twd;
+                spent.set(tx.category, (spent.get(tx.category) ?? 0) + twd);
+            }
         }
         const net = income - expense;
         const total = income + expense;
         const expenseShare = total > 0 ? (expense / total) * 100 : 0;
+        const categories = [...spent.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, TOP_CATEGORIES)
+            .map(([name, amount]) => ({ name, amount, share: expense > 0 ? (amount / expense) * 100 : 0 }));
 
         // Most-recent first, grouped by day for a scannable list.
         const sorted = [...listRows].sort((a, b) => {
@@ -100,13 +204,27 @@ export function MobileTransactions() {
         });
         const groups = new Map<string, Transaction[]>();
         for (const tx of sorted) {
-            const d = typeof tx.date === 'string' ? new Date(tx.date) : tx.date;
-            const key = d.toISOString().slice(0, 10);
+            // The calendar day the row is dated. A string is the backend's date
+            // already; a Date (demo, a fresh optimistic row) is read in local time,
+            // since toISOString gave the UTC day and put a row dated the 1st at
+            // midnight Taipei under the last day of the month before.
+            const key = typeof tx.date === 'string' ? tx.date.slice(0, 10) : localDateString(tx.date);
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key)!.push(tx);
         }
-        return { income, expense, net, expenseShare, groups: Array.from(groups.entries()) };
+        return { income, expense, net, expenseShare, categories, groups: Array.from(groups.entries()) };
     }, [rows, listRows]);
+
+    const goToMonth = (key: string) => {
+        setMonth(key);
+        setLimit(PAGE);
+    };
+    const pickCategory = (name: string) => {
+        const active = selectedCategories.length === 1 && selectedCategories[0] === name;
+        setCategory(active ? '' : name);
+        if (!active && type !== 'expense') setType('expense');
+        setLimit(PAGE);
+    };
 
     if (isLoading && rows.length === 0) {
         return (
@@ -120,7 +238,7 @@ export function MobileTransactions() {
     const hidden = '••••';
 
     const dayLabel = (iso: string) => {
-        const d = new Date(iso);
+        const d = toDate(iso);
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const that = new Date(d); that.setHours(0, 0, 0, 0);
         const diff = Math.round((today.getTime() - that.getTime()) / 86400000);
@@ -162,15 +280,37 @@ export function MobileTransactions() {
                     <QueryErrorCard onRetry={() => refetch()} />
                 ) : (<>
                 {/* HERO — spent vs income this month */}
-                <section data-tour="tx-m-hero" className="rounded-3xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm p-5">
+                {/* Dimmed, not blanked, while another month loads over this one. */}
+                <section data-tour="tx-m-hero" className={cn('rounded-3xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm p-5 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
+                    <div className="-mx-2 -mt-2 mb-2 flex items-center justify-between">
+                        <button type="button" onClick={() => goToMonth(shiftMonth(month, -1))}
+                            aria-label={t('transactions:mobile.previousMonth', 'Previous month')}
+                            className="grid place-items-center w-11 h-11 rounded-full text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                            <ChevronLeftIcon className="w-5 h-5" />
+                        </button>
+                        <div className="text-center">
+                            <p className="text-sm font-extrabold text-gray-900 dark:text-white">{monthLabel(month, i18n.language)}</p>
+                            {!isCurrent && (
+                                <button type="button" onClick={() => goToMonth(currentMonth)}
+                                    className="text-xs font-semibold text-primary-700 dark:text-primary-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 rounded">
+                                    {t('transactions:mobile.backToThisMonth', 'Back to this month')}
+                                </button>
+                            )}
+                        </div>
+                        <button type="button" onClick={() => goToMonth(shiftMonth(month, 1))} disabled={isCurrent}
+                            aria-label={t('transactions:mobile.nextMonth', 'Next month')}
+                            className="grid place-items-center w-11 h-11 rounded-full text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                            <ChevronRightIcon className="w-5 h-5" />
+                        </button>
+                    </div>
                     <p className="text-xs font-bold tracking-wide text-gray-500 dark:text-gray-400">
-                        {t('dashboard:mobile.cashFlow', 'Cash flow this month')}
+                        {isCurrent ? t('dashboard:mobile.cashFlow', 'Cash flow this month') : t('transactions:mobile.cashFlow', 'Cash flow')}
                     </p>
                     <p className={cn('mt-1.5 text-[34px] leading-none font-extrabold tracking-tight tabular-nums', netUp ? 'text-prosperity-700 dark:text-prosperity-400' : 'text-error-700 dark:text-error-500')}>
                         {netUp ? '+' : '−'}{isValueVisible ? formatTWD(Math.abs(model.net)) : hidden}
                     </p>
                     <p className="mt-1 text-xs font-semibold text-gray-500 dark:text-gray-400">
-                        {t('dashboard:mobile.netThisMonth', 'net this month')}
+                        {isCurrent ? t('dashboard:mobile.netThisMonth', 'net this month') : t('transactions:mobile.net', 'net')}
                     </p>
 
                     <div className="mt-4 h-2.5 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden flex">
@@ -194,11 +334,53 @@ export function MobileTransactions() {
                         </div>
                     </div>
                 </section>
+
+                {/* Where the month's money went. A tap narrows the list below to it;
+                    the totals above stay the whole month's. */}
+                {model.categories.length > 0 && (
+                    <section data-tour="tx-m-categories" className="rounded-3xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm p-5">
+                        <p className="text-xs font-bold tracking-wide text-gray-500 dark:text-gray-400">
+                            {t('transactions:mobile.whereItWent', 'Where it went')}
+                        </p>
+                        <ul className="mt-2 -mx-2">
+                            {model.categories.map((c) => {
+                                const active = selectedCategories.length === 1 && selectedCategories[0] === c.name;
+                                return (
+                                    <li key={c.name}>
+                                        <button type="button" aria-pressed={active} onClick={() => pickCategory(c.name)}
+                                            className={cn('w-full min-h-[44px] px-2 py-2 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
+                                                active ? 'bg-primary-50 dark:bg-primary-900/30' : 'active:bg-gray-50 dark:active:bg-gray-700/40')}>
+                                            <span className="flex items-center justify-between gap-2">
+                                                <span className="flex items-center gap-2 min-w-0">
+                                                    <span aria-hidden="true">{getCategoryIcon(c.name)}</span>
+                                                    <span className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">{categoryLabel(c.name, t)}</span>
+                                                </span>
+                                                <span className="text-sm font-bold tabular-nums text-gray-900 dark:text-white whitespace-nowrap">
+                                                    {isValueVisible ? formatTWD(c.amount) : '•••'}
+                                                    <span className="ml-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">{c.share.toFixed(0)}%</span>
+                                                </span>
+                                            </span>
+                                            <span className="mt-1.5 block h-1.5 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
+                                                <span className="block h-full rounded-full bg-error-400" style={{ width: `${Math.max(2, Math.min(100, c.share))}%` }} />
+                                            </span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                )}
                 </>)}
 
-                {/* Recent transactions — grouped by day */}
+                {/* Transactions — grouped by day */}
                 <section data-tour="tx-m-recent">
-                    <p className="px-1 mb-2.5 text-sm font-extrabold tracking-tight text-gray-900 dark:text-white">{t('transactions:recent', 'Recent')}</p>
+                    <p className="px-1 mb-2.5 text-sm font-extrabold tracking-tight text-gray-900 dark:text-white">
+                        {searching
+                            ? t('transactions:mobile.searchAllMonths', 'Search results, every month')
+                            : isCurrent
+                              ? t('transactions:recent', 'Recent')
+                              : t('transactions:mobile.inMonth', '{{month}}', { month: monthLabel(month, i18n.language) })}
+                    </p>
                     <div className="mb-3 space-y-2">
                         <input
                             type="search"
@@ -208,22 +390,35 @@ export function MobileTransactions() {
                             aria-label={t('transactions:mobile.searchLabel', 'Search transactions')}
                             className="w-full min-h-[44px] rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
                         />
-                        <div role="group" aria-label={t('transactions:mobile.typeFilter', 'Type')} className="flex gap-2">
-                            {(['', 'expense', 'income'] as const).map((v) => (
+                        <div role="group" aria-label={t('transactions:mobile.typeFilter', 'Type')} className="flex gap-2 overflow-x-auto -mx-1 px-1">
+                            {TYPES.map((v) => (
                                 <button key={v || 'all'} type="button" aria-pressed={type === v}
                                     onClick={() => { setType(v); setLimit(PAGE); }}
-                                    className={cn('min-h-[44px] px-4 rounded-full text-xs font-semibold border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
+                                    className={cn('min-h-[44px] px-4 shrink-0 rounded-full text-xs font-semibold border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
                                         type === v ? 'bg-primary-700 border-primary-700 text-white' : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200')}>
-                                    {v === '' ? t('common:common.all', 'All') : v === 'expense' ? t('transactions:types.expense', 'Expense') : t('transactions:types.income', 'Income')}
+                                    {v === '' ? t('common:common.all', 'All') : v === 'expense' ? t('transactions:types.expense', 'Expense') : v === 'income' ? t('transactions:types.income', 'Income') : t('transactions:types.transfer', 'Transfer')}
                                 </button>
                             ))}
                         </div>
+                        {selectedCategories.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                                {selectedCategories.map((name) => (
+                                    <button key={name} type="button"
+                                        onClick={() => { setCategory(selectedCategories.filter((c) => c !== name).join(',')); setLimit(PAGE); }}
+                                        aria-label={t('transactions:mobile.clearCategory', 'Stop filtering by {{category}}', { category: categoryLabel(name, t) })}
+                                        className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-full bg-primary-50 dark:bg-primary-900/30 text-xs font-semibold text-primary-800 dark:text-primary-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                                        {categoryLabel(name, t)}
+                                        <XMarkIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
-                    {list.error && model.groups.length === 0 ? (
+                    {searching && list.error && model.groups.length === 0 ? (
                         <QueryErrorCard onRetry={() => list.refetch()} />
-                    ) : list.isLoading && model.groups.length === 0 ? (
+                    ) : searching && list.isLoading && model.groups.length === 0 ? (
                         <div className="flex justify-center py-8"><LoadingSpinner /></div>
-                    ) : (search || type) && model.groups.length === 0 ? (
+                    ) : (searching || type || category) && model.groups.length === 0 ? (
                         <Card padding="xl" shadow="none" className="text-center">
                             <p className="text-sm text-gray-500 dark:text-gray-400">{t('transactions:mobile.noMatch', 'No transactions match')}</p>
                         </Card>
@@ -233,7 +428,7 @@ export function MobileTransactions() {
                         </Card>
                     ) : (
                         // Dimmed while a new search/filter loads over the previous rows.
-                        <div className={cn('space-y-4 transition-opacity', list.isFetching && !list.isLoading && 'opacity-60')}>
+                        <div className={cn('space-y-4 transition-opacity', listFetching && 'opacity-60')}>
                             {model.groups.map(([iso, txs]) => (
                                 <div key={iso}>
                                     <p className="px-1 mb-1.5 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{dayLabel(iso)}</p>
@@ -274,9 +469,9 @@ export function MobileTransactions() {
                 </section>
 
                 {(canLoadMore || loadingMore) && model.groups.length > 0 && (
-                    <button type="button" onClick={() => setLimit((n) => n + PAGE)} disabled={list.isFetching}
+                    <button type="button" onClick={() => setLimit((n) => n + PAGE)} disabled={loadingMore}
                         className="block mx-auto min-h-[44px] px-5 rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
-                        {list.isFetching ? t('transactions:mobile.loading', 'Loading…') : t('transactions:mobile.loadMore', 'Load more')}
+                        {loadingMore ? t('transactions:mobile.loading', 'Loading…') : t('transactions:mobile.loadMore', 'Load more')}
                     </button>
                 )}
 
