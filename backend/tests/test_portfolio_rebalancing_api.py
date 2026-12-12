@@ -37,7 +37,12 @@ def holding(pf, user, symbol, value, currency="TWD", type_="etf"):
 
 @pytest_asyncio.fixture
 async def seeded(async_session, test_user):
-    pf = Portfolio(id=uuid4(), user_id=test_user.id, name="P", currency="TWD", is_active=True, is_default=True)
+    # 0050 holds 8000 of 11700 (68%) against a 50% target.
+    pf = Portfolio(id=uuid4(), user_id=test_user.id, name="P", currency="TWD", is_active=True, is_default=True,
+                   item_metadata={"target_allocations": {
+                       "0050": {"targetPct": 0.5, "assetName": "0050", "assetType": "etf"},
+                       "VT": {"targetPct": 0.4, "assetName": "VT", "assetType": "etf"},
+                       "BTC-USD": {"targetPct": 0.1, "assetName": "BTC", "assetType": "crypto"}}})
     async_session.add(pf)
     await async_session.flush()
     async_session.add_all([
@@ -75,10 +80,18 @@ async def test_rebalancing_plan_has_sells_and_buys(authenticated_client, seeded)
     assert float(data["total_sell_amount"]) > 0
 
 
-async def test_fx_accumulation_uses_the_rate(authenticated_client, seeded):
-    (fx,) = await get(authenticated_client, "/rebalancing/fx-accumulation")
-    assert fx["currency"] == "USD" and float(fx["current_fx_rate"]) == 32.0
-    assert fx["ready_to_convert"] is True
+async def test_fx_accumulation_reports_no_made_up_balance(authenticated_client, seeded):
+    assert await get(authenticated_client, "/rebalancing/fx-accumulation") == []
+
+
+async def test_a_contribution_is_a_buy_only_plan_in_whole_shares(authenticated_client, seeded):
+    data = await get(authenticated_client, "/rebalancing/plan?contribution=10000")
+    # New total 21700: 0050 is 2850 short of 50% but a share costs 8000, so it is
+    # skipped; VT is 5480 short of 40%, BTC 1670 short of 10% (bought fractionally).
+    by = {t["asset_symbol"]: t for t in data["transactions"]}
+    assert set(by) == {"VT", "BTC-USD"} and float(data["total_sell_amount"]) == 0
+    assert float(by["VT"]["quantity"]) == 1 and float(by["VT"]["price"]) == 3200  # one US$100 share at 32
+    assert float(data["net_cash_after"]) > 0
 
 
 async def test_dashboard_bundle(authenticated_client, seeded):
@@ -118,7 +131,10 @@ class TestTargetAllocations:
         ])
         assert r.status_code == 200, r.text
         data = await get(authenticated_client, "/rebalancing/allocation")
-        assert {a["asset_symbol"] for a in data["allocations"]} == {"0050", "CASH"}
+        # VT and BTC are still held: they show, with a 0% target.
+        rows = {a["asset_symbol"]: a for a in data["allocations"]}
+        assert set(rows) == {"0050", "CASH", "VT", "BTC-USD"}
+        assert float(rows["VT"]["target_percentage"]) == 0
 
     async def test_empty_is_400(self, authenticated_client, seeded):
         assert self.put(authenticated_client, []).status_code == 400

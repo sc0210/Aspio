@@ -3031,7 +3031,7 @@ async def handle_dm_balance_command(
     summary = await repo.get_summary(
         user_id=str(link.user_id),
         date_from=month_start,
-        date_to=month_end,
+        date_to=month_end - timedelta(days=1),  # get_summary's date_to is inclusive
     )
 
     month_name = now.strftime("%B %Y")

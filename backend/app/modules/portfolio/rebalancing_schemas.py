@@ -54,6 +54,7 @@ class CurrentAssetAllocation(BaseModel):
     )
     action: ActionType = Field(..., description="Recommended action")
     color_code: str = Field(default="#6B7280", description="UI color indicator")
+    price: Optional[Decimal] = Field(None, description="Price per unit in TWD; none for a grouped bucket")
 
 
 class AssetAllocationSummary(BaseModel):
@@ -77,7 +78,8 @@ class RebalancingTransaction(BaseModel):
     asset_symbol: str
     asset_name: str
     action: ActionType
-    quantity: Optional[Decimal] = None
+    quantity: Optional[Decimal] = Field(None, description="Units: whole shares, or 8 places for crypto")
+    price: Optional[Decimal] = Field(None, description="Price per unit in TWD")
     amount: Decimal = Field(..., description="Transaction amount in base currency")
     estimated_fees: Decimal = Field(
         default=Decimal("0"), description="Estimated transaction fees"

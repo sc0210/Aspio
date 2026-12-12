@@ -555,7 +555,7 @@
   "stats": {
     "averageTransaction": "平均交易金額",
     "loadFailed": "無法載入統計金額",
-    "netIncome": "淨收入",
+    "netIncome": "收支淨額",
     "totalExpenses": "總支出",
     "totalIncome": "總收入",
     "transactionCount": "交易筆數"
