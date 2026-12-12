@@ -21,7 +21,7 @@ Both dial out, so no inbound port has to be opened.
 ## 1. Get the code
 
 ```bash
-git clone https://github.com/sc0210/Aspio.git /opt/aspiro
+git clone https://github.com/sc0210/Aspiro.git /opt/aspiro
 cd /opt/aspiro
 ```
 
