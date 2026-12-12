@@ -6,7 +6,7 @@ import {
   CHIP, CHIP_OFF, CHIP_ON, CHIP_ROW, FIELD_LABEL, type PayableGoal,
 } from '@/components/transactions/TransactionFormFields';
 import { cn } from '@/utils/cn';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCashAmount } from '@/utils/formatters';
 
 interface GoalFundingPickerProps {
   id: string;
@@ -50,13 +50,13 @@ export function GoalFundingPicker({ id, goals, value, onChange }: GoalFundingPic
           >
             {value === goal.id && <CheckIcon className="h-4 w-4 shrink-0" aria-hidden="true" />}
             {goal.title}
-            <span className="font-normal opacity-70">{formatCurrency(goal.reservedAmount, 'TWD', { precision: 0 })}</span>
+            <span className="font-normal opacity-70">{formatCashAmount(Math.round(goal.reservedAmount), 'TWD')}</span>
           </button>
         ))}
       </div>
       <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
         {chosen
-          ? t('goals:invest.fundHint', { amount: formatCurrency(chosen.reservedAmount, 'TWD', { precision: 0 }) })
+          ? t('goals:invest.fundHint', { amount: formatCashAmount(Math.round(chosen.reservedAmount), 'TWD') })
           : t('goals:invest.fundNoneHint')}
       </p>
     </div>

@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { formatCashAmount } from '@/utils/formatters';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { GOAL_CATEGORIES } from '@/utils/constants';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { canMoveGoalCash, daysUntilTarget, goalHorizonRisk, goalProgressAmount, goalReached, monthsUntil } from '@/lib/goals/goalMoney';
 import { cn } from '@/utils/cn';
 
@@ -37,6 +39,8 @@ interface AssetGoalCardProps {
     valueAmount?: number | null;
     /** Given: a link to invest the goal's reserved cash (Portfolio → Add, goal preselected). */
     goalId?: string;
+    /** Opens the goal's entries (edit date/amount) and linked holdings. */
+    onDetails?: () => void;
     /** Follows the Emergency Wallet: valueAmount is its balance, no reserving. */
     tracksEmergency?: boolean;
     onContribute?: () => void;
@@ -63,6 +67,7 @@ export function AssetGoalCard({
     atRiskAmount,
     investedCost,
     goalId,
+    onDetails,
     valueAmount,
     tracksEmergency = false,
     onContribute,
@@ -233,8 +238,8 @@ export function AssetGoalCard({
             padding="md"
             className={
                 isAtRisk && !isCompleted
-                    ? 'transition-all duration-200 hover:shadow-md border-amber-300 dark:border-amber-600 border-l-4 border-l-amber-500'
-                    : 'transition-all duration-200 hover:shadow-md hover:border-primary-400 dark:hover:border-primary-500'
+                    ? 'flex flex-col h-full transition-all duration-200 hover:shadow-md border-amber-300 dark:border-amber-600 border-l-4 border-l-amber-500'
+                    : 'flex flex-col h-full transition-all duration-200 hover:shadow-md hover:border-primary-400 dark:hover:border-primary-500'
             }
         >
             {/* Header */}
@@ -253,17 +258,18 @@ export function AssetGoalCard({
                     </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                {/* One row, so a risk badge doesn't push the card's rows below its neighbours'. */}
+                <div className="flex items-center gap-1 flex-shrink-0">
                     {/* The one risk signal: icon plus words, not colour alone. */}
                     {isAtRisk && !isCompleted && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
                             <span aria-hidden="true">⚠</span>{t('goals:card.atRisk')}
                         </span>
                     )}
                     {/* Priority is a preference, not a status: neutral, so "HIGH" no longer reads as an alert. */}
                     <div
                         className={`
-                            px-2.5 py-1 rounded-full text-xs font-medium
+                            whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-medium
                             ${isCompleted ? 'bg-success-100 text-success-700 dark:bg-success-900/30 dark:text-success-400' : ''}
                             ${!isCompleted ? 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300' : ''}
                         `}
@@ -378,14 +384,28 @@ export function AssetGoalCard({
             {tracksEmergency && (
                 <p className="mb-3 text-xs text-gray-600 dark:text-gray-400">{t('goals:reserve.tracksEmergency')}</p>
             )}
-            {goalId && !tracksEmergency && reserved > 0 && (
-                <Link
-                    href={`/portfolio/add?goalId=${goalId}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-block mb-3 text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline focus-visible:underline"
-                >
-                    {t('goals:invest.investThis')} →
-                </Link>
+            {((goalId && !tracksEmergency && reserved > 0) || onDetails) && (
+                <div className="flex flex-wrap gap-x-4 -mt-2 mb-1">
+                    {goalId && !tracksEmergency && reserved > 0 && (
+                        <Link
+                            href={`/portfolio/add?goalId=${goalId}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center min-h-[44px] text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline focus-visible:outline-none focus-visible:underline"
+                        >
+                            {t('goals:invest.investThis')} →
+                        </Link>
+                    )}
+                    {onDetails && (
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onDetails(); }}
+                            aria-label={t('goals:details.openFor', { title })}
+                            className="inline-flex items-center min-h-[44px] text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline focus-visible:outline-none focus-visible:underline"
+                        >
+                            {t('goals:details.open')} →
+                        </button>
+                    )}
+                </div>
             )}
             {horizonWarning && (
                 <p role="note" className="mb-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
@@ -409,73 +429,59 @@ export function AssetGoalCard({
 
                 {monthlyNeeded !== undefined && monthlyNeeded > 0 && !isCompleted && isValueVisible && (
                     <span className="text-xs text-gray-500 dark:text-gray-400 text-right shrink-0">
-                        {t('goals:card.perMonth', { amount: formatCashAmount(monthlyNeeded, currency) })}
+                        {t('goals:card.perMonth', { amount: formatCashAmount(Math.ceil(monthlyNeeded), currency) })}
                     </span>
                 )}
             </div>
 
-            {/* Actions */}
-            {confirmingDelete ? (
-                <div role="alert" className="flex items-center gap-2 bg-error-50 dark:bg-error-900/20 rounded-lg px-3 py-2.5">
-                    <span className="text-sm text-error-700 dark:text-error-400 flex-1">{t('goals:card.deleteConfirm')}</span>
-                    <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); setConfirmingDelete(false); }}
-                        className="px-3 py-2.5 min-h-[44px] text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-md transition-colors"
-                        aria-label={t('goals:card.aria.cancelDelete')}
+            {/* Actions: pinned to the card's foot, so a row of cards lines its buttons up. */}
+            <div className="flex gap-2 mt-auto">
+                {onContribute && canMoveCash && (
+                    <Button
+                        size="sm"
+                        className="flex-1"
+                        onClick={(e) => { e.stopPropagation(); onContribute(); }}
+                        aria-label={t('goals:card.aria.contribute', { title })}
                     >
-                        {t('common:common.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onDelete?.();
-                            setConfirmingDelete(false);
-                        }}
-                        className="px-3 py-2.5 min-h-[44px] text-xs font-medium bg-error-600 hover:bg-error-700 text-white rounded-md transition-colors"
-                        aria-label={t('goals:card.aria.confirmDelete', { title })}
-                    >
-                        {t('common:common.delete')}
-                    </button>
-                </div>
-            ) : (
-                <div className="flex gap-2">
-                    {onContribute && canMoveCash && (
-                        <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); onContribute(); }}
-                            aria-label={t('goals:card.aria.contribute', { title })}
-                            className="flex-1 px-4 py-2.5 min-h-[44px] bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium rounded-lg transition-colors duration-200 shadow-sm hover:shadow-md"
-                        >
-                            {t('goals:card.contribute')}
-                        </button>
-                    )}
-                    {onEdit && (
-                        <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); onEdit(); }}
-                            aria-label={t('goals:card.aria.edit', { title })}
-                            title={t('goals:card.editTitle')}
-                            className="flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] border border-primary-300 dark:border-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-sm font-semibold rounded-lg transition-all duration-200 hover:border-primary-400 dark:hover:border-primary-500"
-                        >
+                        {t('goals:card.contribute')}
+                    </Button>
+                )}
+                {onEdit && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => { e.stopPropagation(); onEdit(); }}
+                        aria-label={t('goals:card.aria.edit', { title })}
+                        title={t('goals:card.editTitle')}
+                        leftIcon={
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
-                            {t('common:common.edit')}
-                        </button>
-                    )}
-                    {onDelete && (
-                        <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); setConfirmingDelete(true); }}
-                            aria-label={t('goals:card.aria.delete', { title })}
-                            className="px-4 py-2.5 min-h-[44px] border border-error-300 dark:border-error-600 hover:bg-error-50 dark:hover:bg-error-900/30 text-error-700 dark:text-error-400 text-sm font-medium rounded-lg transition-colors duration-200"
-                        >
-                            {t('common:common.delete')}
-                        </button>
-                    )}
-                </div>
+                        }
+                    >
+                        {t('common:common.edit')}
+                    </Button>
+                )}
+                {onDelete && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-error-700 border-error-300 hover:bg-error-50 dark:text-error-400 dark:border-error-600 dark:hover:bg-error-900/30"
+                        onClick={(e) => { e.stopPropagation(); setConfirmingDelete(true); }}
+                        aria-label={t('goals:card.aria.delete', { title })}
+                    >
+                        {t('common:common.delete')}
+                    </Button>
+                )}
+            </div>
+            {onDelete && (
+                <ConfirmDialog
+                    isOpen={confirmingDelete}
+                    title={t('goals:card.aria.delete', { title })}
+                    message={t('goals:card.deleteConfirm')}
+                    onCancel={() => setConfirmingDelete(false)}
+                    onConfirm={() => { setConfirmingDelete(false); onDelete(); }}
+                />
             )}
         </Card>
     );

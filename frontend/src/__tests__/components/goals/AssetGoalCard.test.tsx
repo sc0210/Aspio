@@ -119,3 +119,12 @@ describe('AssetGoalCard invest link', () => {
         expect(screen.queryByRole('link')).toBeNull();
     });
 });
+
+describe('AssetGoalCard entries link', () => {
+    it("opens the goal's entries and investments", () => {
+        const onDetails = jest.fn();
+        render(<AssetGoalCard title="House" currentAmount={20_000} targetAmount={1_000_000} currency="TWD" onDetails={onDetails} />);
+        screen.getByRole('button', { name: 'goals:details.openFor' }).click();
+        expect(onDetails).toHaveBeenCalled();
+    });
+});

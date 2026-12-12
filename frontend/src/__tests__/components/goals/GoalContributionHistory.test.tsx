@@ -22,10 +22,10 @@ beforeEach(() => {
   rows = [row('r2', 'release', -500, '2026-02-01'), row('r1', 'reserve', 4000, '2026-01-05'), row('g', 'gain', 120, '2026-01-20')];
 });
 
-it('shows nothing for a goal with no rows', () => {
+it('says so when a goal has no rows yet', () => {
   rows = [];
-  const { container } = render(<GoalContributionHistory goalId="g1" currency="TWD" />);
-  expect(container).toBeEmptyDOMElement();
+  render(<GoalContributionHistory goalId="g1" currency="TWD" />);
+  expect(screen.getByText('goals:history.empty')).toBeInTheDocument();
 });
 
 it('edits a row: a release is shown as its positive amount and saved that way', async () => {

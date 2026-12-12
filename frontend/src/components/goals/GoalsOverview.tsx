@@ -297,13 +297,13 @@ export function GoalsOverview({ goals = [], isLoading = false, onEdit, onContrib
                     {top && (
                         <section aria-label={t('goals:overview.topPriority')} className="rounded-xl border border-primary-200 dark:border-primary-800/60 bg-primary-50/60 dark:bg-primary-900/15 p-4">
                             <div className="flex items-center justify-between gap-2">
-                                <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-700 dark:text-primary-300">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-primary-300">
                                     {t('goals:overview.topPriority')}
                                 </p>
                                 {isRetirement ? (
-                                    <span className="text-[11px] font-medium text-prosperity-700 dark:text-prosperity-400">{t('goals:overview.portfolioLinked')}</span>
+                                    <span className="text-xs font-medium text-prosperity-700 dark:text-prosperity-400">{t('goals:overview.portfolioLinked')}</span>
                                 ) : top.priority ? (
-                                    <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">{t('goals:overview.priorityLabel', { level: t(`goals:priorities.${top.priority}`) })}</span>
+                                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('goals:overview.priorityLabel', { level: t(`goals:priorities.${top.priority}`) })}</span>
                                 ) : null}
                             </div>
                             <div className="mt-1.5 flex items-center gap-2 min-w-0">
@@ -436,7 +436,7 @@ export function GoalsOverview({ goals = [], isLoading = false, onEdit, onContrib
                                     <span className="text-xs font-semibold uppercase tracking-wide text-prosperity-700 dark:text-prosperity-400">
                                         {t('goals:overview.retirement')}
                                     </span>
-                                    <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 dark:bg-emerald-800/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-medium">
+                                    <span className="inline-flex items-center gap-1 text-xs bg-prosperity-100 dark:bg-prosperity-800/40 text-prosperity-700 dark:text-prosperity-300 px-2 py-0.5 rounded-full font-medium">
                                         <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
                                         <span className="whitespace-nowrap">{t('goals:overview.portfolioLinked')}</span>
                                     </span>

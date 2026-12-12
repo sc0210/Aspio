@@ -10,6 +10,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGoals, useLinkHolding } from '@/hooks/useGoals';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 
 interface Props {
   holdingId: string;
@@ -36,20 +38,16 @@ export function GoalLinkSection({ holdingId, goalId, walletType, onChange }: Pro
   };
 
   return (
-    <section className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 mb-6">
-      <h2 className="text-sm font-semibold text-gray-900 dark:text-white">{t('goals:link.title')}</h2>
+    <Card shadow="none" className="mb-6">
+      <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t('goals:link.title')}</h2>
       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{t('goals:link.hint')}</p>
       {goalId ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className="text-sm text-gray-900 dark:text-white">🎯 {current?.title ?? t('goals:invest.goalLot')}</span>
-          <button
-            type="button"
-            disabled={link.isPending}
-            onClick={() => run(goalId, false).catch(() => undefined)}
-            className="px-3 py-2 min-h-[44px] text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary-500"
-          >
+          <Button size="sm" variant="outline" isLoading={link.isPending} disabled={link.isPending}
+            onClick={() => run(goalId, false).catch(() => undefined)}>
             {t('goals:link.unlink')}
-          </button>
+          </Button>
         </div>
       ) : linkable.length === 0 ? (
         <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{t('goals:link.noGoals')}</p>
@@ -60,21 +58,17 @@ export function GoalLinkSection({ holdingId, goalId, walletType, onChange }: Pro
             id="goal-link-select"
             value={choice}
             onChange={(e) => setChoice(e.target.value)}
-            className="min-h-[44px] rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 text-sm text-gray-900 dark:text-white"
+            className="input min-h-[48px] w-auto flex-1 sm:flex-none sm:min-w-[14rem]"
           >
             <option value="">{t('goals:link.choose')}</option>
             {linkable.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
           </select>
-          <button
-            type="button"
-            disabled={!choice || link.isPending}
-            onClick={() => run(choice, true).catch(() => undefined)}
-            className="px-3 py-2 min-h-[44px] text-sm font-medium rounded-lg bg-primary-700 hover:bg-primary-800 text-white disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary-500"
-          >
+          <Button size="sm" isLoading={link.isPending} disabled={!choice || link.isPending}
+            onClick={() => run(choice, true).catch(() => undefined)}>
             {t('goals:link.link')}
-          </button>
+          </Button>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

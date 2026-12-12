@@ -2,13 +2,14 @@
 
 import React, { useState } from 'react';
 import { useAddContribution, useReleaseFromGoal, useLifeCash, ContributeData } from '@/hooks/useGoals';
-import { formatCurrency, localDateString } from '@/utils/formatters';
+import { formatCashAmount, localDateString } from '@/utils/formatters';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/cn';
 import { Modal } from '@/components/ui/Modal';
-import { GoalContributionHistory } from '@/components/goals/GoalContributionHistory';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 interface ContributeModalProps {
     isOpen: boolean;
@@ -55,7 +56,7 @@ export function ContributeModal({
     const [mode, setMode] = useState<Mode>('reserve');
     const [formData, setFormData] = useState<ContributeData>(emptyForm);
 
-    const money = (n: number) => (isValueVisible ? formatCurrency(n, currency) : '•••••');
+    const money = (n: number) => (isValueVisible ? formatCashAmount(n, currency) : '•••••');
     const mutation = mode === 'reserve' ? reserve : release;
     const remainingAmount = Math.max(0, targetAmount - currentAmount);
     // What this action can move at most: free Life cash, or what the goal holds.
@@ -94,6 +95,22 @@ export function ContributeModal({
           size="sm"
           title={mode === 'reserve' ? t('goals:reserve.titleReserve') : t('goals:reserve.titleRelease')}
           description={goalTitle}
+          closeOnOverlay={false}
+          footer={
+              <div className="flex gap-3 justify-end">
+                  <Button variant="ghost" onClick={onClose}>{t('goals:reserve.cancel')}</Button>
+                  <Button
+                      type="submit"
+                      form="contribute-form"
+                      isLoading={mutation.isPending}
+                      disabled={mutation.isPending || formData.amount <= 0 || overCeiling}
+                  >
+                      {mutation.isPending
+                          ? t('goals:reserve.working')
+                          : mode === 'reserve' ? t('goals:reserve.submitReserve') : t('goals:reserve.submitRelease')}
+                  </Button>
+              </div>
+          }
         >
           {/* Reserve | Release */}
           <div role="tablist" className="grid grid-cols-2 gap-1 p-1 mb-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
@@ -137,7 +154,7 @@ export function ContributeModal({
                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('goals:reserve.available')}</span>
                       <span className={cn(
                           'text-lg font-bold',
-                          lifeCash.available < 0 ? 'text-red-600 dark:text-red-400' : 'text-primary-700 dark:text-primary-400',
+                          lifeCash.available < 0 ? 'text-error-700 dark:text-error-400' : 'text-primary-700 dark:text-primary-400',
                       )}>
                           {money(lifeCash.available)}
                       </span>
@@ -145,7 +162,7 @@ export function ContributeModal({
               )}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form id="contribute-form" onSubmit={handleSubmit} className="space-y-5">
               {/* Quick Amount Buttons */}
               <div>
                   <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -153,55 +170,46 @@ export function ContributeModal({
                   </p>
                   <div className="grid grid-cols-4 gap-2">
                       {[25, 50, 75, 100].map((percentage) => (
-                          <button
+                          <Button
                               key={percentage}
                               type="button"
+                              size="sm"
+                              variant="secondary"
                               onClick={() => handleQuickAmount(percentage)}
                               aria-label={mode === 'reserve'
                                   ? t('goals:reserve.quickAriaReserve', { pct: percentage })
                                   : t('goals:reserve.quickAriaRelease', { pct: percentage })}
-                              className="px-3 py-2.5 min-h-[44px] text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
                           >
                               {percentage}%
-                          </button>
+                          </Button>
                       ))}
                   </div>
               </div>
 
               {/* Amount */}
               <div>
-                  <label htmlFor="contribute-amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      {t('goals:reserve.amount')} *
-                  </label>
-                  <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400">
-                          {currency}
-                      </span>
-                      <input
-                          id="contribute-amount"
-                          type="number"
-                          onWheel={(e) => e.currentTarget.blur()}
-                          required
-                          aria-required="true"
-                          aria-invalid={overCeiling}
-                          min="0.01"
-                          step="0.01"
-                          value={formData.amount}
-                          inputMode="decimal"
-                          onChange={(e) =>
-                              setFormData((prev) => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))
-                          }
-                          placeholder="0.00"
-                          className="w-full pl-14 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:border-transparent"
-                      />
-                  </div>
-                  {overCeiling && ceiling !== null && (
-                      <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
-                          {mode === 'reserve'
+                  <Input
+                      id="contribute-amount"
+                      label={t('goals:reserve.amount')}
+                      type="number"
+                      onWheel={(e) => e.currentTarget.blur()}
+                      required
+                      min="0.01"
+                      step="0.01"
+                      value={formData.amount}
+                      inputMode="decimal"
+                      onChange={(e) =>
+                          setFormData((prev) => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))
+                      }
+                      placeholder="0"
+                      leftIcon={<span className="text-sm text-gray-500 dark:text-gray-400">{currency}</span>}
+                      className="pl-14"
+                      error={overCeiling && ceiling !== null
+                          ? (mode === 'reserve'
                               ? t('goals:reserve.overAvailable', { amount: money(ceiling) })
-                              : t('goals:reserve.overReserved', { amount: money(ceiling) })}
-                      </p>
-                  )}
+                              : t('goals:reserve.overReserved', { amount: money(ceiling) }))
+                          : undefined}
+                  />
                   {willComplete && !overCeiling && (
                       <p className="mt-2 text-sm text-success-700 dark:text-success-400">
                           {t('goals:reserve.willComplete')}
@@ -210,20 +218,15 @@ export function ContributeModal({
               </div>
 
               {/* Date */}
-              <div>
-                  <label htmlFor="contribute-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      {t('goals:reserve.date')}
-                  </label>
-                  <input
-                      id="contribute-date"
-                      type="date"
-                      value={formData.contribution_date}
-                      onChange={(e) =>
-                          setFormData((prev) => ({ ...prev, contribution_date: e.target.value }))
-                      }
-                      className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:border-transparent"
-                  />
-              </div>
+              <Input
+                  id="contribute-date"
+                  label={t('goals:reserve.date')}
+                  type="date"
+                  value={formData.contribution_date}
+                  onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, contribution_date: e.target.value }))
+                  }
+              />
 
               {/* Notes */}
               <div>
@@ -259,28 +262,8 @@ export function ContributeModal({
                   </div>
               )}
 
-              {/* Actions */}
-              <div className="flex gap-3 justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <button
-                      type="button"
-                      onClick={onClose}
-                      className="px-4 py-2.5 min-h-[44px] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors font-medium"
-                  >
-                      {t('goals:reserve.cancel')}
-                  </button>
-                  <button
-                      type="submit"
-                      disabled={mutation.isPending || formData.amount <= 0 || overCeiling}
-                      className="px-6 py-2.5 min-h-[44px] bg-primary-700 hover:bg-primary-800 text-white rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                      {mutation.isPending
-                          ? t('goals:reserve.working')
-                          : mode === 'reserve' ? t('goals:reserve.submitReserve') : t('goals:reserve.submitRelease')}
-                  </button>
-              </div>
           </form>
 
-          <GoalContributionHistory goalId={goalId} currency={currency} />
         </Modal>
     );
 }
