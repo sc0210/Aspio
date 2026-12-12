@@ -7,7 +7,7 @@
  * the app only knows yours. 5–8× is reasonable, past 8 a strain, past 12 out
  * of reach, and the card says which price and which income would fit.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScaleIcon } from '@heroicons/react/24/outline';
 import { Card } from '@/components/ui/Card';
@@ -31,6 +31,28 @@ const SEGMENTS: { band: PirBand; from: number; to: number }[] = [
     { band: 'unreachable', from: PIR_UNREACHABLE, to: SCALE },
 ];
 
+// Per-viewer conveniences, kept in this browser only (like the loans payoff
+// planner): a target home and a partner's income are typed once, not per visit.
+const PRICE_KEY = 'aspiro-pir-price';
+const OTHER_INCOME_KEY = 'aspiro-pir-other-income';
+
+function readStored(key: string): number | null {
+    try {
+        const n = Number(window.localStorage.getItem(key));
+        return Number.isFinite(n) && n > 0 ? n : null;
+    } catch {
+        return null;
+    }
+}
+function writeStored(key: string, value: number | null) {
+    try {
+        if (value && value > 0) window.localStorage.setItem(key, String(value));
+        else window.localStorage.removeItem(key);
+    } catch {
+        /* private window — the card still works for this visit */
+    }
+}
+
 interface Props {
     /** The page's current price, followed until a price is typed here. */
     housePrice: number;
@@ -44,6 +66,16 @@ export function PriceToIncomePanel({ housePrice, monthlyIncome, cashFlowBasisMon
     const { isValueVisible } = usePrivacy();
     const [price, setPrice] = useState<number | null>(null);
     const [otherIncome, setOtherIncome] = useState(0);
+
+    // Restore after mount: reading storage during render would differ from the server pass.
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setPrice(readStored(PRICE_KEY));
+        setOtherIncome(readStored(OTHER_INCOME_KEY) ?? 0);
+    }, []);
+    const changePrice = (n: number) => { setPrice(n); writeStored(PRICE_KEY, n); };
+    const changeOtherIncome = (n: number) => { setOtherIncome(n); writeStored(OTHER_INCOME_KEY, n); };
+    const resetPrice = () => { setPrice(null); writeStored(PRICE_KEY, null); };
 
     const shownPrice = price ?? housePrice;
     const ownAnnual = Math.max(0, monthlyIncome) * 12;
@@ -64,9 +96,18 @@ export function PriceToIncomePanel({ housePrice, monthlyIncome, cashFlowBasisMon
             </p>
 
             <div className="mt-3 grid grid-cols-2 gap-3">
-                <WanField label={t('housing.pir.price', 'House price')} value={shownPrice} onChange={setPrice} isValueVisible={isValueVisible} />
-                <WanField label={t('housing.pir.otherIncome', "Partner / family's yearly income")} value={otherIncome} onChange={setOtherIncome} isValueVisible={isValueVisible} />
+                <WanField label={t('housing.pir.price', 'House price')} value={shownPrice} onChange={changePrice} isValueVisible={isValueVisible} />
+                <WanField label={t('housing.pir.otherIncome', "Partner / family's yearly income")} value={otherIncome} onChange={changeOtherIncome} isValueVisible={isValueVisible} />
             </div>
+            {price !== null && price !== housePrice && housePrice > 0 && (
+                <button
+                    type="button"
+                    onClick={resetPrice}
+                    className="mt-1 inline-flex items-center min-h-[44px] text-xs font-medium text-primary-700 dark:text-primary-400 hover:underline focus-visible:outline-none focus-visible:underline"
+                >
+                    {t('housing.pir.usePagePrice', { price: money(housePrice), defaultValue: 'Use the page price ({{price}})' })}
+                </button>
+            )}
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 tabular-nums">
                 {t('housing.pir.household', {
                     defaultValue: 'Household income {{total}} a year (yours {{own}}, {{months}}-month average)',
