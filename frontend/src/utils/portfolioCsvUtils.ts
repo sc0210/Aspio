@@ -3,6 +3,8 @@
  * Keeping these separate from the modal makes them unit-testable.
  */
 
+import { parseCsvNumber, parseCsvRows } from './csvParse';
+
 interface ParsedCsvRow {
   symbol: string;
   name: string;
@@ -21,11 +23,6 @@ export interface ValidatedHolding extends ParsedCsvRow {
   exchange: string;
 }
 
-/** Strip currency prefix (NT$, $, ¥ …) and commas from a value string. */
-export function stripCurrencyPrefix(value: string): string {
-  return value.replace(/^-?\s*[A-Z]*\$/, '').replace(/,/g, '').trim();
-}
-
 /** Normalise YYYY/MM/DD → YYYY-MM-DD (ISO). Already ISO strings pass through unchanged. */
 export function normalizeDate(value: string): string {
   return value.replace(/\//g, '-');
@@ -38,17 +35,15 @@ export function normalizeDate(value: string): string {
  * Sell rows (賣出 / sell) are skipped — holdings are buy-only.
  */
 export function parsePortfolioCSV(text: string): ParsedCsvRow[] {
-  // Strip UTF-8 BOM if present
-  const cleaned = text.replace(/^﻿/, '');
-  const lines = cleaned.split('\n').filter(line => line.trim());
+  const lines = parseCsvRows(text);
   if (lines.length < 2) throw new Error('CSV file is empty or has no data rows');
 
-  const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, '').toLowerCase());
+  const headers = lines[0].map(h => h.toLowerCase());
   const isNewFormat = headers.includes('stockid') || headers.includes('price per shares');
   const rows: ParsedCsvRow[] = [];
 
   for (let i = 1; i < lines.length; i++) {
-    const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+    const values = lines[i];
     const row: Partial<ParsedCsvRow> & { transactionType?: string } = {};
 
     headers.forEach((header, idx) => {
@@ -71,10 +66,10 @@ export function parsePortfolioCSV(text: string): ParsedCsvRow[] {
             row.exchange = value === 'TWD' ? 'TWSE' : 'US';
             break;
           case 'shares':
-            row.quantity = parseFloat(value);
+            row.quantity = parseCsvNumber(value);
             break;
           case 'price per shares':
-            row.averageCost = parseFloat(stripCurrencyPrefix(value));
+            row.averageCost = parseCsvNumber(value);
             break;
           // Net income is derived — ignored on import
         }
@@ -84,9 +79,9 @@ export function parsePortfolioCSV(text: string): ParsedCsvRow[] {
           case 'symbol':       row.symbol = value.toUpperCase(); break;
           case 'name':         row.name = value; break;
           case 'type':         row.type = value.toLowerCase(); break;
-          case 'quantity':     row.quantity = parseFloat(value); break;
+          case 'quantity':     row.quantity = parseCsvNumber(value); break;
           case 'average cost':
-          case 'averagecost':  row.averageCost = parseFloat(value); break;
+          case 'averagecost':  row.averageCost = parseCsvNumber(value); break;
           case 'currency':     row.currency = value.toUpperCase(); break;
           case 'exchange':     row.exchange = value; break;
           case 'purchase date':
