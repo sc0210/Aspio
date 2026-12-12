@@ -14,7 +14,6 @@ const AssetAllocationCard = dynamic(
   { ssr: false, loading: () => <div className="animate-pulse bg-gray-200 dark:bg-gray-700 rounded-xl h-64" role="status" aria-label="Loading allocation chart" /> }
 );
 import { RebalancingPlanCard } from '@/components/dashboard/RebalancingPlanCard';
-import { FXTrackerCard } from '@/components/dashboard/FXTrackerCard';
 import { WhatIfSimulator } from '@/components/dashboard/WhatIfSimulator';
 import { MobileRebalancing } from '@/components/portfolio/MobileRebalancing';
 import { useAppMode } from '@/hooks/useAppMode';
@@ -24,12 +23,10 @@ import { rebalancingService, RebalancingDashboardData } from '@/services/rebalan
 import {
   ChartBarIcon,
   ShoppingCartIcon,
-  CurrencyDollarIcon,
   BeakerIcon
 } from '@heroicons/react/24/outline';
 import { DemoNotice } from '@/components/ui/DemoNotice';
 import { log } from '@/utils/logger';
-import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 
 export default function RebalancingPage() {
@@ -38,19 +35,23 @@ export default function RebalancingPage() {
   const { isDemo } = useAppMode();
   const isMobile = useIsMobile();
   const { getDemoRebalancingData } = useDemo();
-  const [activeTab, setActiveTab] = useState<'overview' | 'plan' | 'fx' | 'simulator'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'plan' | 'simulator'>('overview');
+  // New money to invest; 0 is the usual sell-and-buy rebalance.
+  const [contribution, setContribution] = useState(0);
+  const [contributionInput, setContributionInput] = useState('');
   const [authRebalancingData, setAuthRebalancingData] = useState<RebalancingDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Fetch auth mode rebalancing data
-  const fetchRebalancingData = useCallback(() => {
+  // `quiet` keeps the page up while only the plan changes (a new contribution).
+  const fetchRebalancingData = useCallback((amount = 0, quiet = false) => {
     if (!isDemo) {
-      setIsLoading(true);
+      if (!quiet) setIsLoading(true);
       setError(null);
 
       rebalancingService
-        .getRebalancingDashboard()
+        .getRebalancingDashboard(amount)
         .then((data) => {
           setAuthRebalancingData(data);
         })
@@ -62,7 +63,7 @@ export default function RebalancingPage() {
           setIsLoading(false);
         });
     }
-  }, [isDemo]);
+  }, [isDemo, t]);
 
   useEffect(() => {
     fetchRebalancingData();
@@ -112,7 +113,6 @@ export default function RebalancingPage() {
   const tabs = [
     { id: 'overview', label: t('rebalancing.tab.allocation'), icon: ChartBarIcon },
     { id: 'plan', label: t('rebalancing.tab.plan'), icon: ShoppingCartIcon },
-    { id: 'fx', label: t('rebalancing.tab.fx'), icon: CurrencyDollarIcon },
     { id: 'simulator', label: t('whatIf.title'), icon: BeakerIcon },
   ] as const;
 
@@ -120,7 +120,7 @@ export default function RebalancingPage() {
     try {
       await rebalancingService.updateTargetAllocations(updates);
       // Refresh data after successful update
-      fetchRebalancingData();
+      fetchRebalancingData(contribution, true);
     } catch (error) {
       log.error('Failed to update target allocations:', error);
       throw error; // Re-throw to let the component handle the error
@@ -185,22 +185,52 @@ export default function RebalancingPage() {
             />
           )}
 
+          {activeTab === 'plan' && !isDemo && (
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const amount = Math.max(0, Number(contributionInput) || 0);
+                setContribution(amount);
+                fetchRebalancingData(amount, true);
+              }}
+            >
+              <label className="flex flex-col gap-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+                {t('rebalancing.invest.label')}
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1000}
+                  value={contributionInput}
+                  onChange={(e) => setContributionInput(e.target.value)}
+                  placeholder={t('rebalancing.invest.placeholder')}
+                  className="w-48 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                />
+              </label>
+              <button type="submit" className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                {t('rebalancing.invest.submit')}
+              </button>
+              {contribution > 0 && (
+                <button
+                  type="button"
+                  className="rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  onClick={() => { setContribution(0); setContributionInput(''); fetchRebalancingData(0, true); }}
+                >
+                  {t('rebalancing.invest.clear')}
+                </button>
+              )}
+              <p className="basis-full text-xs text-gray-500 dark:text-gray-400">
+                {contribution > 0 ? t('rebalancing.invest.active') : t('rebalancing.invest.hint')}
+              </p>
+            </form>
+          )}
+
           {activeTab === 'plan' && (
             <RebalancingPlanCard
               actions={rebalancingData.actions}
               availableFunds={rebalancingData.availableFunds}
               totalDeficit={rebalancingData.totalDeficit}
-            />
-          )}
-
-          {activeTab === 'fx' && (
-            <FXTrackerCard
-              fxAccumulationTwd={rebalancingData.fxAccumulation?.[0]?.accumulatedTwd || 0}
-              fxThreshold={rebalancingData.fxAccumulation?.[0]?.conversionThreshold || 80000}
-              lastFxRate={rebalancingData.fxAccumulation?.[0]?.currentFxRate || 32.5}
-              lastUpdated={new Date()}
-              readyToConvert={rebalancingData.fxAccumulation?.[0]?.readyToConvert || false}
-              onConvert={() => toast(t('rebalancing.page.fxComingSoon'), { icon: 'ℹ️' })}
             />
           )}
 
@@ -236,14 +266,6 @@ export default function RebalancingPage() {
                 <li>{t('rebalancing.page.help.plan1')}</li>
                 <li>{t('rebalancing.page.help.plan2')}</li>
                 <li>{t('rebalancing.page.help.plan3')}</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-medium mb-2">{t('rebalancing.tab.fx')}</h4>
-              <ul className="list-disc list-inside space-y-1 text-blue-800 dark:text-blue-300">
-                <li>{t('rebalancing.page.help.fx1')}</li>
-                <li>{t('rebalancing.page.help.fx2')}</li>
-                <li>{t('rebalancing.page.help.fx3')}</li>
               </ul>
             </div>
             <div>

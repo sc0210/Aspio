@@ -27,6 +27,7 @@ import { invalidateDashboardData } from '@/hooks/useDataSynchronization';
 import { localDateString } from '@/utils/formatters';
 import { INVESTMENT_TYPES, investmentTypes, currencies, exchanges, sectors } from '@/lib/portfolio/holdingFormOptions';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { GoalLinkSection } from '@/components/goals/GoalLinkSection';
 
 // Built per-render so the messages follow the UI language, same as
 // portfolio/add. The keys live under addHolding.validation because both pages
@@ -394,6 +395,15 @@ export default function EditHoldingPage() {
               </div>
             </div>
           </div>
+
+          {!isDemo && (
+            <GoalLinkSection
+              holdingId={holding.id}
+              goalId={holding.goalId}
+              walletType={walletType}
+              onChange={(goalId) => setHolding({ ...holding, goalId })}
+            />
+          )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             {/* Investment Type */}

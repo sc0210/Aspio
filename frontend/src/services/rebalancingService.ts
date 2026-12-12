@@ -17,22 +17,12 @@ interface BackendTransaction {
   asset_symbol: string;
   asset_name: string;
   action: string;
+  quantity?: string | null;
+  price?: string | null;
   amount: string;
   estimated_fees?: string;
   priority: number;
   notes?: string;
-}
-
-interface BackendFXAccumulation {
-  currency: string;
-  accumulated_amount: string;
-  accumulated_twd: string;
-  conversion_threshold: string;
-  current_fx_rate: string;
-  ready_to_convert: boolean;
-  estimated_conversion_fee?: string;
-  last_conversion_date?: string;
-  next_conversion_target: string;
 }
 
 interface BackendDashboardResponse {
@@ -50,7 +40,6 @@ interface BackendDashboardResponse {
     total_sell_amount: string;
     total_fees: string;
   };
-  fx_accumulation?: BackendFXAccumulation[];
 }
 
 export interface AssetAllocation {
@@ -80,25 +69,12 @@ export interface RebalancingAction {
   reason: string;
 }
 
-export interface FXAccumulation {
-  currency: string;
-  accumulatedAmount: number;
-  accumulatedTwd: number;
-  conversionThreshold: number;
-  currentFxRate: number;
-  readyToConvert: boolean;
-  estimatedConversionFee: number;
-  lastConversionDate?: Date;
-  nextConversionTarget: number;
-}
-
 export interface RebalancingDashboardData {
   allocations: AssetAllocation[];
   actions: RebalancingAction[];
   totalAssets: number;
   availableFunds: number;
   totalDeficit: number;
-  fxAccumulation: FXAccumulation[];
   requiresRebalancing: boolean;
   largestDeviation: number;
   lastRebalanceDate?: Date;
@@ -109,9 +85,11 @@ class RebalancingService {
    * Get comprehensive rebalancing dashboard data
    * Includes allocations, rebalancing plan, FX accumulation, and alerts
    */
-  async getDashboardData(): Promise<RebalancingDashboardData> {
+  async getDashboardData(contribution = 0): Promise<RebalancingDashboardData> {
     try {
-      const response = await apiClient.get('/portfolio/rebalancing/dashboard');
+      // A contribution (new TWD to invest) turns the plan into buys only, in whole shares.
+      const query = contribution > 0 ? `?contribution=${contribution}` : '';
+      const response = await apiClient.get(`/portfolio/rebalancing/dashboard${query}`);
 
       if (response.success && response.data) {
         return this.transformBackendResponse(response.data);
@@ -127,8 +105,8 @@ class RebalancingService {
   /**
    * Alias for getDashboardData for backwards compatibility
    */
-  async getRebalancingDashboard(): Promise<RebalancingDashboardData> {
-    return this.getDashboardData();
+  async getRebalancingDashboard(contribution = 0): Promise<RebalancingDashboardData> {
+    return this.getDashboardData(contribution);
   }
 
   /**
@@ -202,23 +180,14 @@ class RebalancingService {
         assetName: txn.asset_name,
         action: txn.action?.toUpperCase() as 'BUY' | 'SELL',
         amount: parseFloat(txn.amount || '0'),
+        shares: txn.quantity != null ? parseFloat(txn.quantity) : undefined,
+        currentPrice: txn.price != null ? parseFloat(txn.price) : undefined,
         estimatedFee: parseFloat(txn.estimated_fees || '0'),
         priority,
         reason: txn.notes || ''
       };
     }) || [];
 
-    const fxAccumulation: FXAccumulation[] = data.fx_accumulation?.map((fx: BackendFXAccumulation) => ({
-      currency: fx.currency,
-      accumulatedAmount: parseFloat(fx.accumulated_amount),
-      accumulatedTwd: parseFloat(fx.accumulated_twd),
-      conversionThreshold: parseFloat(fx.conversion_threshold),
-      currentFxRate: parseFloat(fx.current_fx_rate),
-      readyToConvert: fx.ready_to_convert,
-      estimatedConversionFee: parseFloat(fx.estimated_conversion_fee || '0'),
-      lastConversionDate: fx.last_conversion_date ? new Date(fx.last_conversion_date) : undefined,
-      nextConversionTarget: parseFloat(fx.next_conversion_target)
-    })) || [];
 
     const totalAssets = parseFloat(data.allocation_summary?.total_portfolio_value || '0');
     const availableFunds = parseFloat(data.rebalancing_plan?.available_funds || '0');
@@ -235,7 +204,6 @@ class RebalancingService {
       // cover half — so "資金不足" was close to unreachable. The client-side
       // demo fixture has always used this definition.
       totalDeficit: totalBuy,
-      fxAccumulation,
       requiresRebalancing: data.allocation_summary?.requires_rebalancing || false,
       largestDeviation: parseFloat(data.allocation_summary?.largest_deviation || '0'),
       lastRebalanceDate: data.allocation_summary?.last_rebalance_date

@@ -5,6 +5,9 @@ import { ContributeModal } from '@/components/goals/ContributeModal';
 // ── Module mocks ─────────────────────────────────────────────────────────────
 
 jest.mock('@/hooks/useGoals', () => ({
+  // The history under the form: no rows, so it renders nothing here.
+  useGoalContributions: () => ({ data: [] }),
+  useEditContribution: () => ({ mutateAsync: jest.fn(), isPending: false }),
   useAddContribution: () => ({
     mutateAsync: jest.fn().mockResolvedValue({}),
     isPending: false,

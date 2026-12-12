@@ -42,6 +42,10 @@ class MonthlyTrend(BaseModel):
     income: float
     expenses: float
     net: float
+    # The month on the user's own money (TransactionRepository.own_income /
+    # living_expense): what ranks a month as a good one for saving.
+    own_income: float = 0.0
+    living_expenses: float = 0.0
 
     model_config = ConfigDict(
         from_attributes=True, populate_by_name=True, alias_generator=to_camel
@@ -97,6 +101,12 @@ class SpendingReport(BaseModel):
     top_merchants: List[Dict[str, Any]]
     insights: List[SpendingInsight]
     comparison_period: Optional[ComparisonPeriod] = None
+    # The totals above count every row. These are the user's own money only:
+    # income without transfers in, sale proceeds, pass-through money or loans,
+    # and spending without transfers out, holding purchases or pass-through.
+    # The savings rate and the month's verdict are measured on them.
+    own_income: float = 0.0
+    living_expenses: float = 0.0
 
     model_config = ConfigDict(
         from_attributes=True, populate_by_name=True, alias_generator=to_camel

@@ -1012,8 +1012,8 @@ function PassThroughSwitch({ idPrefix: p, checked, income, onChange }: {
         </span>
         <span id={`${p}-pass-through-hint`} className="block text-xs text-gray-500 dark:text-gray-400">
           {income
-            ? t('passThrough.hintIncome', 'A deposit returned, or someone paying you back. Your wallet still goes up; your income figures leave it out.')
-            : t('passThrough.hint', 'A deposit, something bought for a friend, or a bill paid for family. Your wallet still pays it; your spending figures leave it out.')}
+            ? t('passThrough.hintIncome', 'A deposit returned, or someone paying you back. Your wallet still goes up and the month\'s totals show it; the Monthly Summary and income averages leave it out.')
+            : t('passThrough.hint', 'A deposit, something bought for a friend, or a bill paid for family. Your wallet still pays it and the month\'s totals show it; the Monthly Summary and spending averages leave it out.')}
         </span>
       </label>
     </div>

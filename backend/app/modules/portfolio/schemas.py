@@ -189,6 +189,15 @@ class HoldingCreate(BaseHoldingSchema):
     model_config = ConfigDict(populate_by_name=True)
 
     @model_validator(mode="after")
+    def _emergency_holds_no_market_assets(self):
+        from .models import emergency_type_error
+
+        error = emergency_type_error(self.wallet_type, self.type)
+        if error:
+            raise ValueError(error)
+        return self
+
+    @model_validator(mode="after")
     def _cash_at_face_value(self):
         """Cash is worth its quantity in its own currency, which is how the wallet
         bridge books it (add_holding: amount = quantity). A USD lot entered at the

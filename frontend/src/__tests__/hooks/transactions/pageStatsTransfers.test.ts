@@ -1,7 +1,8 @@
 /**
  * Demo mode computes the transactions page's totals in the browser instead of
- * asking the aggregate query, so it has to honour the same request: leave both
- * legs of a wallet transfer out. One 500k move between the user's own wallets is
+ * asking the aggregate query. Like it, the totals count every row: a transfer
+ * leg and pass-through money each moved money in or out of a wallet, so the
+ * totals add up to the list below them. One 500k move between the user's own wallets is
  * stored as an expense leaving Life and an income arriving in Emergency, and
  * counting it raised income AND spending by 500k while the net stayed right.
  */
@@ -37,27 +38,23 @@ const transferIn = txn({
 const rows = [salary, dinner, transferOut, transferIn];
 
 describe('computeClientPageStats — wallet transfers', () => {
-    it('counts both legs by default, because the list below shows both', () => {
+    it('counts both legs, so the totals add up to the list', () => {
         const stats = computeClientPageStats(rows, rows).stats;
         expect(stats.totalIncome).toBe(585_000);
         expect(stats.totalExpenses).toBe(506_000);
+        expect(stats.netIncome).toBe(79_000);
     });
 
-    it('drops both legs when asked, not just the expense one', () => {
-        const stats = computeClientPageStats(rows, rows, { excludeTransfers: true }).stats;
-        expect(stats.totalIncome).toBe(85_000);
-        expect(stats.totalExpenses).toBe(6_000);
+    it('counts pass-through money too', () => {
+        const deposit = txn({ type: 'expense', category: 'Others', amount: 20_000, passThrough: true });
+        const stats = computeClientPageStats([dinner, deposit], [dinner, deposit]).stats;
+        expect(stats.totalExpenses).toBe(26_000);
     });
 
-    it('leaves the net income alone either way', () => {
-        const counted = computeClientPageStats(rows, rows).stats;
-        const excluded = computeClientPageStats(rows, rows, { excludeTransfers: true }).stats;
-        expect(counted.netIncome).toBe(excluded.netIncome);
+    it('puts a transfer leg in the top lists when it is among the biggest moves', () => {
+        const { topExpenses, topIncome } = computeClientPageStats(rows, rows);
+        expect(topExpenses[0].id).toBe(transferOut.id);
+        expect(topIncome[0].id).toBe(transferIn.id);
     });
 
-    it('recognises a leg by its category when no group id was recorded', () => {
-        const legacy = [salary, txn({ type: 'expense', category: 'Transfer', amount: 992_250 })];
-        const stats = computeClientPageStats(legacy, legacy, { excludeTransfers: true }).stats;
-        expect(stats.totalExpenses).toBe(0);
-    });
 });

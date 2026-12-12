@@ -172,7 +172,7 @@ describe('ReviewHero', () => {
 
         expect(screen.getByText('NT$60,000')).toBeInTheDocument();
         expect(screen.getByText('kept')).toBeInTheDocument();
-        expect(screen.getByText('75% of income kept')).toBeInTheDocument();
+        expect(screen.getByText('75% of your own income kept')).toBeInTheDocument();
         expect(screen.getByText('A strong month.')).toBeInTheDocument();
     });
 
@@ -180,14 +180,32 @@ describe('ReviewHero', () => {
         show(<ReviewHero review={review(spending(10_000, [['Rent', 20_000]]))} />);
 
         expect(screen.getByText('You spent more than you earned.')).toBeInTheDocument();
-        expect(screen.getByText('over what came in')).toBeInTheDocument();
+        expect(screen.getByText('more than your own income')).toBeInTheDocument();
+    });
+
+    it('judges a month that bought stock on what it kept, and says what the bars include', () => {
+        show(
+            <ReviewHero
+                review={review({
+                    ...spending(60_000, [['Rent', 30_000], ['Investment Purchase', 300_000]]),
+                    ownIncome: 60_000,
+                    livingExpenses: 30_000,
+                })}
+            />,
+        );
+
+        expect(screen.getByText('NT$30,000')).toBeInTheDocument();
+        expect(screen.getByText('kept')).toBeInTheDocument();
+        expect(screen.getByText('50% of your own income kept')).toBeInTheDocument();
+        expect(screen.queryByText('You spent more than you earned.')).not.toBeInTheDocument();
+        expect(screen.getByText(/What you kept counts only your own: NT\$60,000 of own income, NT\$30,000 of living costs/)).toBeInTheDocument();
     });
 
     it('refuses to state a savings rate against no income', () => {
         show(<ReviewHero review={review(spending(0, [['Rent', 20_000]]))} />);
 
         expect(screen.getByText('No income recorded this month')).toBeInTheDocument();
-        expect(screen.queryByText(/% of income kept/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/% of your own income kept/)).not.toBeInTheDocument();
     });
 
     it('divides the daily figure by the days that have happened', () => {
@@ -298,19 +316,21 @@ describe('IncomeBreakdown', () => {
         show(<IncomeBreakdown review={review} />);
 
         expect(screen.getByText('Where it came from')).toBeInTheDocument();
-        expect(screen.getByText('Salary')).toBeInTheDocument();
-        expect(screen.getByText('Bonus')).toBeInTheDocument();
+        // Grouped by kind: salary and bonus are both work, named underneath.
+        expect(screen.getByText('Earned from work: NT$74,000')).toBeInTheDocument();
+        expect(screen.getByText('Work')).toBeInTheDocument();
+        expect(screen.getByText('Salary、Bonus')).toBeInTheDocument();
     });
 
     it('reads a rise in income as good news, where spending reads it as bad', () => {
         const review = buildMonthReview(
             august,
-            withIncome([['Salary', 60_000], ['Bonus', 20_000]]),
-            withIncome([['Salary', 60_000], ['Bonus', 2_000]]),
+            withIncome([['Salary', 60_000], ['Dividend', 20_000]]),
+            withIncome([['Salary', 60_000], ['Dividend', 2_000]]),
         );
         show(<IncomeBreakdown review={review} />);
 
-        expect(screen.getByText(/Bonus rose the most against last month/)).toBeInTheDocument();
+        expect(screen.getByText(/Investment income rose the most against last month/)).toBeInTheDocument();
         // The mover sentence's chip, then Salary (flat, no tone) and Bonus.
         const tones = [...document.querySelectorAll('[data-tone]')].map((el) => el.getAttribute('data-tone'));
         expect(tones.every((tone) => tone === 'good')).toBe(true);

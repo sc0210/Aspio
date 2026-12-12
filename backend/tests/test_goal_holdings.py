@@ -204,7 +204,8 @@ async def test_the_buy_leg_keeps_its_goal(async_session, funded):
 async def test_a_goal_funded_buy_in_the_emergency_wallet_leaves_life_too(async_session, funded):
     user, goal = funded
     before = await life_cash(async_session, user)
-    await _buy(async_session, user, _stock(goal=goal).model_copy(update={"wallet_type": "emergency"}))
+    # The Emergency wallet takes cash or fixed deposits only: a bond here.
+    await _buy(async_session, user, _stock(goal=goal, type_="bond", wallet_type="emergency"))
     after = await life_cash(async_session, user)
     assert after.balance == before.balance - D("5000")
     assert after.available == before.available

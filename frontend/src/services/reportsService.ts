@@ -19,6 +19,9 @@ export interface MonthlyTrend {
     expenses: number;
     net: number;
     amount: number;
+    /** The month on the user's own money; see `SpendingReport.ownIncome`. */
+    ownIncome?: number;
+    livingExpenses?: number;
 }
 
 export interface SpendingReport {
@@ -42,6 +45,13 @@ export interface SpendingReport {
         color?: string;
     }[];
     monthlyTrends: MonthlyTrend[];
+    /**
+     * The totals above count every row. These are the user's own money only:
+     * income without transfers in, sale proceeds, loans or pass-through, and
+     * spending without transfers out, holding purchases or pass-through.
+     */
+    ownIncome?: number;
+    livingExpenses?: number;
     topMerchants: {  // Changed from topExpenseCategories to match backend
         name: string;
         amount: number;

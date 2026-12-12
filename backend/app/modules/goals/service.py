@@ -31,6 +31,7 @@ from .schemas import (
     GoalUpdate,
     GoalMilestoneCreate,
     GoalContributionCreate,
+    GoalContributionUpdate,
 )
 
 logger = logging.getLogger(__name__)
@@ -161,6 +162,7 @@ class GoalService:
             goal.legacy_amount = m.legacy
             goal.invested_amount = m.invested
             goal.at_risk_amount = m.at_risk
+            goal.invested_cost = m.invested_cost
             goal.tracks_emergency = _is_emergency_goal(goal)
             goal.value_amount = emergency if goal.tracks_emergency else m.value
         return goals
@@ -432,6 +434,85 @@ class GoalService:
         await self.repository.refresh(contribution)
         return contribution
 
+    async def list_contributions(self, goal_id: UUID, user_id: UUID) -> Optional[List[GoalContribution]]:
+        """A goal's rows, newest first; None when the goal is not the user's."""
+        if not await self.get_goal(goal_id, user_id):
+            return None
+        return await self.repository.contributions(goal_id)
+
+    async def update_contribution(
+        self, goal_id: UUID, contribution_id: UUID, user_id: UUID, data: GoalContributionUpdate
+    ) -> Optional[GoalContribution]:
+        """Correct a row's amount, date or note, under the rules the original move obeyed."""
+        goal, row = await self._editable_row(goal_id, contribution_id, user_id)
+        if row is None:
+            return None
+        try:
+            if data.amount is not None:
+                sign = Decimal("-1") if row.kind == ContributionKind.RELEASE.value else Decimal("1")
+                await self._check_cash_change(goal, row, sign * data.amount - row.amount)
+                row.amount = sign * data.amount
+            if data.contribution_date is not None:
+                row.contribution_date = data.contribution_date
+            if "notes" in data.model_fields_set:
+                row.notes = data.notes
+            await self._settle(goal)
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+        await self.repository.refresh(row)
+        return row
+
+    async def delete_contribution(self, goal_id: UUID, contribution_id: UUID, user_id: UUID) -> bool:
+        """Remove a row, as if that reservation, release or old entry never happened."""
+        goal, row = await self._editable_row(goal_id, contribution_id, user_id)
+        if row is None:
+            return False
+        try:
+            await self._check_cash_change(goal, row, -row.amount)
+            await self.repository.delete_contribution(row)
+            await self._settle(goal)
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+        return True
+
+    async def _editable_row(self, goal_id: UUID, contribution_id: UUID, user_id: UUID):
+        goal = await self._locked_goal(goal_id, user_id)
+        row = await self.repository.get_contribution(goal_id, contribution_id) if goal else None
+        if row is not None and row.kind == ContributionKind.GAIN.value:
+            # It mirrors a sale of the goal's holdings; change the sale instead.
+            raise BusinessLogicException("A sale's gain or loss follows the sale and cannot be edited here")
+        if row is not None and row.kind == ContributionKind.ASSIGN.value:
+            raise BusinessLogicException("A linked holding is undone by unlinking it, not by editing its entry")
+        return goal, row
+
+    async def _check_cash_change(self, goal: Goal, row: GoalContribution, delta: Decimal) -> None:
+        """A change to what a goal holds obeys the rules of reserving or releasing that much.
+
+        `delta` is the change in the row's signed amount. A legacy row holds no
+        cash, so only reserve and release rows are checked.
+        """
+        if row.kind not in (ContributionKind.RESERVE.value, ContributionKind.RELEASE.value) or delta == 0:
+            return
+        if delta > 0:
+            cash = await life_cash(self.session, goal.user_id)
+            if delta > cash.available:
+                raise ValidationException(
+                    f"Only NT${max(cash.available, Decimal('0')):,.0f} of your Life Wallet is free to set aside",
+                    details={"available": str(cash.available), "amount": str(delta)},
+                )
+        else:
+            held = (await goal_money(self.session, goal.user_id, [goal.id])).get(goal.id)
+            reserved = held.reserved if held else Decimal("0")
+            if -delta > reserved:
+                raise ValidationException(
+                    f"Only NT${reserved:,.0f} is reserved for {goal.title}",
+                    details={"reserved": str(reserved), "amount": str(-delta)},
+                )
+
     async def record_sale_gain(
         self, goal_id: UUID, user_id: UUID, amount: Decimal, when: datetime, notes: str
     ) -> None:
@@ -443,6 +524,86 @@ class GoalService:
         goal = await self._locked_goal(goal_id, user_id)
         if goal is not None:
             await self._record(goal, ContributionKind.GAIN, amount.quantize(Decimal("0.01")), when, notes)
+
+    async def link_holding(self, goal_id: UUID, holding_id: UUID, user_id: UUID) -> Optional[Goal]:
+        """Count a lot the user already owns toward a goal, without moving cash.
+
+        Progress gains the lot's cost (an `assign` row); the goal's money gains
+        the lot's market value from then on, and a sale's proceeds return to the
+        goal's reserve, exactly as for a lot the goal bought. None: not found.
+        """
+        from app.modules.portfolio.models import HoldingWalletType
+        from app.modules.portfolio.repositories import HoldingRepository
+
+        # The lot's position lock first, then the goals': the order a sale takes.
+        lot = await HoldingRepository(self.session).get_by_id_locked(holding_id, user_id)
+        goal = await self._locked_goal(goal_id, user_id) if lot is not None else None
+        if lot is None or goal is None or not lot.is_active:
+            return None
+        if lot.goal_id is not None:
+            raise BusinessLogicException("This holding already counts toward a goal")
+        if getattr(lot.wallet_type, "value", lot.wallet_type) != HoldingWalletType.PORTFOLIO.value:
+            raise BusinessLogicException("Only Portfolio wallet holdings can count toward a goal; the Emergency wallet is the emergency fund")
+        if goal.status == GoalStatus.CANCELLED or _is_emergency_goal(goal):
+            raise BusinessLogicException("This goal cannot hold investments")
+        try:
+            cost = (Decimal(str(lot.total_cost or 0)) * await self._twd_rate(lot.currency)).quantize(Decimal("0.01"))
+            lot.goal_id = goal.id
+            row = await self._record(goal, ContributionKind.ASSIGN, cost, None, f"Linked {lot.symbol}")
+            row.extra_data = {"holding_id": str(lot.id), "quantity": str(lot.quantity)}
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+        return goal
+
+    async def unlink_holding(self, goal_id: UUID, holding_id: UUID, user_id: UUID) -> Optional[Goal]:
+        """Stop counting a linked lot toward the goal: progress loses the cost of what is left."""
+        from app.modules.portfolio.repositories import HoldingRepository
+
+        lot = await HoldingRepository(self.session).get_by_id_locked(holding_id, user_id)
+        goal = await self._locked_goal(goal_id, user_id) if lot is not None else None
+        if lot is None or goal is None or not lot.is_active or lot.goal_id != goal.id:
+            return None
+        link = next((  # newest first: the latest link or unlink is the one in force
+            r for r in await self.repository.contributions(goal.id)
+            if r.kind == ContributionKind.ASSIGN.value
+            and (r.extra_data or {}).get("holding_id") == str(lot.id)
+        ), None)
+        if link is None or link.amount <= 0:
+            # Its buy leg spent the goal's reserve: the money is the goal's.
+            raise BusinessLogicException("The goal bought this holding with its own money; sell it to free the money")
+        linked_qty = Decimal(str(link.extra_data.get("quantity") or 0))
+        held = Decimal(str(lot.quantity))
+        if linked_qty <= 0 or held > linked_qty:
+            # A goal-funded buy of the same symbol merged into it (_same_position).
+            raise BusinessLogicException("This holding now also holds units the goal bought; sell them instead")
+        # A sale since the link already moved progress by its gain or loss, so
+        # what leaves now is the cost of the units still held.
+        try:
+            lot.goal_id = None
+            row = await self._record(
+                goal, ContributionKind.ASSIGN,
+                -(link.amount * held / linked_qty).quantize(Decimal("0.01")), None, f"Unlinked {lot.symbol}",
+            )
+            row.extra_data = {"holding_id": str(lot.id), "quantity": str(-held)}
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+        return goal
+
+    async def _twd_rate(self, currency: Optional[str]) -> Decimal:
+        """Rate to TWD; refuses rather than record a foreign cost as if it were TWD."""
+        currency = (currency or "TWD").upper()
+        if currency == "TWD":
+            return Decimal("1")
+        from app.utils.exchange_rate_service import get_exchange_rate_service
+
+        rate = await get_exchange_rate_service(self.session).get_exchange_rate(currency, "TWD")
+        if not rate or Decimal(str(rate)) <= 0:
+            raise BusinessLogicException(f"No {currency}→TWD rate is available right now; try again later")
+        return Decimal(str(rate))
 
     async def _locked_goal(self, goal_id: UUID, user_id: UUID) -> Optional[Goal]:
         """The goal, read after its owner's goals are locked.
@@ -490,6 +651,11 @@ class GoalService:
             notes=notes,
         )
         self.repository.add_contribution(contribution)
+        await self._settle(goal)
+        return contribution
+
+    async def _settle(self, goal: Goal) -> None:
+        """Bring the goal's progress, status and milestones in line with its rows (caller commits)."""
         # Progress is every contribution row (reservations.py). Re-read the sum
         # rather than adding to the loaded figure, so the column cannot drift
         # from the rows whatever ran before.
@@ -510,7 +676,6 @@ class GoalService:
             from app.modules.peers.service import PeerService
 
             await PeerService(self.session).sync_backed_goal(goal.shared_goal_id, goal.user_id)
-        return contribution
 
     @staticmethod
     def _check_milestones_sync(goal: Goal):

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { formatCashAmount } from '@/utils/formatters';
 import { usePrivacy } from '@/contexts/PrivacyContext';
@@ -31,7 +32,11 @@ interface AssetGoalCardProps {
      *  that swings with a market; and progress counting them at that value. */
     investedAmount?: number;
     atRiskAmount?: number;
+    /** What those holdings cost (TWD at today's rate): investedAmount − this is their gain. */
+    investedCost?: number;
     valueAmount?: number | null;
+    /** Given: a link to invest the goal's reserved cash (Portfolio → Add, goal preselected). */
+    goalId?: string;
     /** Follows the Emergency Wallet: valueAmount is its balance, no reserving. */
     tracksEmergency?: boolean;
     onContribute?: () => void;
@@ -56,6 +61,8 @@ export function AssetGoalCard({
     legacyAmount,
     investedAmount,
     atRiskAmount,
+    investedCost,
+    goalId,
     valueAmount,
     tracksEmergency = false,
     onContribute,
@@ -74,6 +81,8 @@ export function AssetGoalCard({
     const legacy = Number(legacyAmount) || 0;
     const invested = Number(investedAmount) || 0;
     const atRisk = Number(atRiskAmount) || 0;
+    const investedGain = invested - (Number(investedCost) || 0);
+    const investedGainPct = Number(investedCost) > 0 ? (investedGain / Number(investedCost)) * 100 : 0;
     const money = { currentAmount, targetAmount, reservedAmount, investedAmount, atRiskAmount, valueAmount, targetDate, tracksEmergency };
     // At market value once some of the goal's money is invested.
     const current = goalProgressAmount(money);
@@ -337,6 +346,13 @@ export function AssetGoalCard({
                             <dd className="font-medium text-gray-900 dark:text-white tabular-nums">
                                 {isValueVisible ? formatCashAmount(invested, currency) : '•••••'}
                             </dd>
+                            {Number(investedCost) > 0 && isValueVisible && (
+                                <dd className={cn('tabular-nums', investedGain >= 0
+                                    ? 'text-rise-700 dark:text-rise-400' : 'text-fall-700 dark:text-fall-400')}>
+                                    {investedGain >= 0 ? '+' : '−'}{formatCashAmount(Math.abs(investedGain), currency)}
+                                    {' '}({investedGain >= 0 ? '+' : '−'}{Math.abs(investedGainPct).toFixed(1)}%)
+                                </dd>
+                            )}
                         </div>
                     )}
                     {spent !== 0 && (
@@ -362,6 +378,15 @@ export function AssetGoalCard({
             )}
             {tracksEmergency && (
                 <p className="mb-3 text-xs text-gray-600 dark:text-gray-400">{t('goals:reserve.tracksEmergency')}</p>
+            )}
+            {goalId && !tracksEmergency && reserved > 0 && (
+                <Link
+                    href={`/portfolio/add?goalId=${goalId}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-block mb-3 text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline focus-visible:underline"
+                >
+                    {t('goals:invest.investThis')} →
+                </Link>
             )}
             {horizonWarning && (
                 <p role="note" className="mb-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">

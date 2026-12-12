@@ -78,3 +78,38 @@ async def test_borrowed_transferred_and_invested_money_all_count(async_session, 
     assert report.total_expenses == pytest.approx(30_000 + 50_000 + 300_000)
     assert {c.category for c in report.income_breakdown} == {"Salary", "Loan Receipt"}
     assert {c.category for c in report.category_breakdown} == {"Housing", "Transfer", "Investment Purchase"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.database
+async def test_own_money_leaves_out_what_only_moved_the_wallets(async_session, august):
+    """The totals count every row; own income and living costs do not.
+
+    The savings rate on /review is measured on these, so August's loan, its
+    transfer to Emergency and its stock purchase must not read as a month that
+    earned NT$1.06M and overspent.
+    """
+    transfer_in = _category("Transfer", CategoryType.INCOME)
+    sale = _category("Investment Sale", CategoryType.INCOME)
+    refund = _category("Others", CategoryType.INCOME)
+    deposit = _category("Housing", CategoryType.EXPENSE)
+    # Borrowed by hand: the loan-receipt category, but no loan linked.
+    borrowed = _category("Loan Receipts", CategoryType.INCOME)
+    async_session.add_all([transfer_in, sale, refund, deposit, borrowed])
+    async_session.add_all([
+        _txn(august, 50_000, TransactionType.INCOME, transfer_in,
+             wallet=TransactionWalletType.EMERGENCY, transfer_group_id=uuid_module.uuid4()),
+        _txn(august, 80_000, TransactionType.INCOME, sale, holding_id=uuid_module.uuid4()),
+        _txn(august, 2_000, TransactionType.INCOME, refund, pass_through=True),
+        _txn(august, 10_000, TransactionType.EXPENSE, deposit, pass_through=True),
+        _txn(august, 200_000, TransactionType.INCOME, borrowed),
+    ])
+    await async_session.commit()
+
+    report = await ReportsService(async_session).get_spending_report(
+        str(august), date(2026, 8, 1), date(2026, 8, 31), detailed=False
+    )
+
+    assert report.total_income == pytest.approx(60_000 + 1_000_000 + 50_000 + 80_000 + 2_000 + 200_000)
+    assert report.own_income == pytest.approx(60_000)
+    assert report.living_expenses == pytest.approx(30_000)

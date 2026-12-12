@@ -29,7 +29,7 @@ jest.mock('@/components/review/MonthContextCard', () => ({ MonthContextCard: () 
 jest.mock('@/components/review/NextMonthCard', () => ({ NextMonthCard: () => null }));
 jest.mock('@/components/review/SpendingBreakdown', () => ({ SpendingBreakdown: () => null, IncomeBreakdown: () => null }));
 jest.mock('@/components/review/WealthMoveCard', () => ({ WealthMoveCard: () => null }));
-jest.mock('@/components/review/TopExpensesCard', () => ({ TopExpensesCard: () => null }));
+jest.mock('@/components/review/TopTransactionsCard', () => ({ TopTransactionsCard: () => null }));
 jest.mock('@/components/review/GoalsTodayCard', () => ({ GoalsTodayCard: () => null }));
 jest.mock('react-hot-toast', () => ({ __esModule: true, default: { error: jest.fn() } }));
 jest.mock('react-i18next', () => ({

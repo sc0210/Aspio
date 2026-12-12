@@ -112,3 +112,27 @@ export function defaultReviewMonth(today: Date = new Date()): string {
     const key = monthKeyOf(today);
     return today.getDate() < REVIEW_HANDOVER_DAY ? shiftMonth(key, -1) : key;
 }
+
+/**
+ * /transactions narrowed to the month under review, so a link from /review
+ * opens the month being read rather than whatever month it is today.
+ *
+ * The current month uses the list's own default ("this month"), which keeps
+ * the URL bare; any other month is a custom range over its days. `category`
+ * takes the stored names, comma-separated, as the list's filter does.
+ */
+export function transactionsHref(
+    range: MonthRange,
+    filter: { type?: 'income' | 'expense'; categories?: string[] } = {},
+): string {
+    const params = new URLSearchParams();
+    if (range.key !== range.today.slice(0, 7)) {
+        params.set('range', 'custom');
+        params.set('from', range.from);
+        params.set('to', range.to);
+    }
+    if (filter.type) params.set('type', filter.type);
+    if (filter.categories?.length) params.set('category', filter.categories.join(','));
+    const query = params.toString();
+    return query ? `/transactions?${query}` : '/transactions';
+}

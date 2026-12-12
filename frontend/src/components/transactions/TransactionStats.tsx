@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { formatTWD } from '@/utils/formatters';
 import { Card } from '@/components/ui/Card';
-import { cn } from '@/utils/cn';
 
 interface TransactionStatsProps {
   stats: {
@@ -20,10 +19,6 @@ interface TransactionStatsProps {
     netIncome: number;
     transactionCount: number;
   };
-  /** Whether the totals currently leave wallet transfers out. */
-  excludeTransfers?: boolean;
-  /** Provided by the page; omit to hide the toggle entirely. */
-  onToggleTransfers?: (next: boolean) => void;
   /** The stats request failed. The caller passes zeros in that case, so without
    *  this the cards would render a confident NT$0 — indistinguishable from a
    *  filter that genuinely matched nothing. Show an em dash and a retry instead. */
@@ -35,8 +30,6 @@ export function TransactionStats({
   stats,
   error = false,
   onRetry,
-  excludeTransfers = false,
-  onToggleTransfers,
 }: TransactionStatsProps) {
   const { t } = useTranslation(['common', 'transactions']);
   const { isValueVisible } = usePrivacy();
@@ -76,41 +69,6 @@ export function TransactionStats({
             </button>
           )}
         </div>
-      )}
-      {onToggleTransfers && (
-        <div className="flex items-center justify-end">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={excludeTransfers}
-            onClick={() => onToggleTransfers(!excludeTransfers)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'inline-flex h-4 w-7 items-center rounded-full transition-colors',
-                excludeTransfers ? 'bg-primary-500' : 'bg-gray-300 dark:bg-gray-600',
-              )}
-            >
-              <span
-                className={cn(
-                  'h-3 w-3 rounded-full bg-white transition-transform',
-                  excludeTransfers ? 'translate-x-3.5' : 'translate-x-0.5',
-                )}
-              />
-            </span>
-            {t('transactions:stats.hideTransfers', 'Only my own money in totals')}
-          </button>
-        </div>
-      )}
-      {excludeTransfers && (
-        <p className="text-xs text-gray-500 dark:text-gray-400 text-right">
-          {t(
-            'transactions:stats.hideTransfersNote',
-            'Moving money between your own wallets is left out. The list below still shows both legs, so these totals no longer match it.',
-          )}
-        </p>
       )}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         <StatCard

@@ -19,7 +19,7 @@ import { WealthMoveCard } from '@/components/review/WealthMoveCard';
 import { GoalsTodayCard } from '@/components/review/GoalsTodayCard';
 import { MobileReview } from '@/components/review/MobileReview';
 import { NextMonthCard } from '@/components/review/NextMonthCard';
-import { TopExpensesCard } from '@/components/review/TopExpensesCard';
+import { TopTransactionsCard } from '@/components/review/TopTransactionsCard';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
@@ -160,7 +160,8 @@ function DesktopReviewPage() {
                                     outOfRange={balancesOutOfRange}
                                     error={balancesError}
                                 />
-                                <TopExpensesCard range={review.range} />
+                                <TopTransactionsCard range={review.range} kind="expense" />
+                                <TopTransactionsCard range={review.range} kind="income" />
                                 <GoalsTodayCard
                                     goals={goals}
                                     loading={goalsLoading}
