@@ -496,6 +496,11 @@ async def try_acquire_scheduler_lock():
                 {"key": SCHEDULER_ADVISORY_LOCK_KEY},
             )
         ).scalar()
+        # The execute autobegan a transaction, and the leader holds this
+        # connection for the life of the process: without a commit it sits
+        # "idle in transaction" forever. A session-level advisory lock
+        # outlives the commit.
+        await conn.commit()
     except Exception as e:
         logger.warning(f"Scheduler lock unavailable (query failed): {e}")
         try:
