@@ -149,7 +149,9 @@ export function MobileDashboard() {
                                 </p>
                                 {Icon === BanknotesIcon && lifeReserved && (
                                     <p className={`mt-0.5 text-xs leading-tight tabular-nums break-words ${lifeReserved.available < 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
-                                        {t('goals:reserve.lifeAvailable', 'Available')} {isValueVisible ? formatTWDCompact(lifeReserved.available) : hidden}
+                                        {t('goals:reserve.lifeAvailable', 'Available')}{' '}
+                                        {/* Wraps whole: "萬" alone on a line read as a typo. */}
+                                        <span className="whitespace-nowrap">{isValueVisible ? formatTWDCompact(lifeReserved.available) : hidden}</span>
                                     </p>
                                 )}
                             </div>

@@ -370,14 +370,14 @@ function SavingsGroups() {
           <div className="flex gap-2">
             {canCreateGoal && (
               <DemoLocked>
-                <button onClick={() => setIsCreateGoalOpen(true)} className={TOP_BAR_PRIMARY}>
+                <button onClick={() => setIsCreateGoalOpen(true)} className={`${TOP_BAR_PRIMARY} min-h-[44px]`}>
                   <PlusIcon className="w-4 h-4" />
                   {t('savings.createGoal', 'New Goal')}
                 </button>
               </DemoLocked>
             )}
             <DemoLocked>
-              <button onClick={() => setIsAddPeerOpen(true)} className={TOP_BAR_BUTTON}>
+              <button onClick={() => setIsAddPeerOpen(true)} className={`${TOP_BAR_BUTTON} min-h-[44px]`}>
                 <PlusIcon className="w-4 h-4" />
                 {t('savings.addPeer', 'Add Member')}
               </button>
@@ -594,7 +594,7 @@ function TabBar({ tab, onSelect, tabs = TABS }: { tab: Tab; onSelect: (tab: Tab)
       role="tablist"
       data-tour="sav-tabs"
       aria-label={t('savings.tabs.label', 'Savings group views')}
-      className="inline-flex p-1 rounded-lg bg-gray-100 dark:bg-gray-800"
+      className="flex md:inline-flex p-1 rounded-lg bg-gray-100 dark:bg-gray-800"
     >
       {tabs.map((id) => {
         const selected = tab === id;
@@ -618,7 +618,7 @@ function TabBar({ tab, onSelect, tabs = TABS }: { tab: Tab; onSelect: (tab: Tab)
               document.getElementById(`savings-tab-${next}`)?.focus();
             }}
             className={cn(
-              'px-4 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
+              'flex-1 md:flex-none min-h-[44px] md:min-h-0 px-4 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
               selected
                 ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
                 : 'text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200',

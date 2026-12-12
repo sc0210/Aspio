@@ -417,7 +417,7 @@ function AddInvestmentForm() {
         <div className="flex items-center justify-between mb-5">
           <Link
             href="/portfolio"
-            className="flex items-center text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+            className="flex items-center min-h-[44px] text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
           >
             <ArrowLeftIcon className="w-4 h-4 mr-1" />
             {t('portfolio:addHolding.back')}

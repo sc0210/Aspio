@@ -82,7 +82,7 @@ export function DrawdownSlider({ stress }: Props) {
                     <button key={p.key} type="button" onClick={() => setDrop(p.drop)}
                         aria-pressed={drop === p.drop}
                         className={cn(
-                            'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error-400',
+                            'inline-flex min-h-[44px] items-center rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error-400',
                             drop === p.drop
                                 ? 'border-error-300 bg-error-50 text-error-700 dark:border-error-700 dark:bg-error-900/30 dark:text-error-300'
                                 : 'border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800',
