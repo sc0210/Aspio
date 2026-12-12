@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/Modal';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
-class FakeViewport extends EventTarget { height = 844; offsetTop = 0; }
+class FakeViewport extends EventTarget { height = 844; offsetTop = 0; scale = 1; }
 const vv = new FakeViewport();
 
 beforeAll(() => {
@@ -43,4 +43,11 @@ it('ignores a toolbar collapsing (a small change is not a keyboard)', () => {
   act(() => { vv.height = 800; vv.dispatchEvent(new Event('resize')); });
   expect(layers().container.style.height).toBe('');
   act(() => { vv.height = 844; vv.dispatchEvent(new Event('resize')); });
+});
+
+it('ignores a pinch zoom (the box shrinks, but the scale changes too)', () => {
+  render(<Modal isOpen onClose={jest.fn()} title="t"><p>x</p></Modal>);
+  act(() => { vv.scale = 2; vv.height = 422; vv.dispatchEvent(new Event('resize')); });
+  expect(layers().container.style.height).toBe('');
+  act(() => { vv.scale = 1; vv.height = 844; vv.dispatchEvent(new Event('resize')); });
 });

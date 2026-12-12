@@ -18,8 +18,9 @@ export function useKeyboardViewport(active: boolean): { top: number; height: num
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
     if (!active || !vv) return;
     const update = () => {
-      // Covered by more than a toolbar's worth: a keyboard.
-      const covered = window.innerHeight - vv.height > 80;
+      // Covered by more than a toolbar's worth, at no zoom: a keyboard. A pinch
+      // zoom shrinks the visible box too, but it changes the scale.
+      const covered = Math.abs((vv.scale || 1) - 1) < 0.01 && window.innerHeight - vv.height > 80;
       setBox((prev) => {
         if (!covered) return null;
         const next = { top: Math.round(vv.offsetTop), height: Math.round(vv.height) };
