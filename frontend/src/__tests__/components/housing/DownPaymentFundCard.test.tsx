@@ -37,6 +37,29 @@ it('counts linked holdings at market value, as the goal card does', () => {
   expect(screen.getByText(/housing\.fund\.pace\|/)).toBeInTheDocument(); // no date: the pace
 });
 
+it('counts only house goals still saving in TWD, and takes the date from an active one', () => {
+  goals([
+    house({ targetDate: inMonths(24) }),
+    house({ id: 'old', status: 'completed', currentAmount: 3_000_000, targetAmount: 3_000_000, targetDate: '2024-06-01' }),
+    house({ id: 'usd', currency: 'USD', currentAmount: 50_000 }),
+  ]);
+  render(<DownPaymentFundCard {...props} />);
+  expect(screen.getByText('20%')).toBeInTheDocument(); // only the active TWD goal's 100萬
+  expect(screen.queryByText(/housing\.fund\.overdue/)).toBeNull();
+});
+
+it('on the target day itself the goal is not overdue', () => {
+  goals([house({ targetDate: new Date().toISOString().slice(0, 10) })]);
+  render(<DownPaymentFundCard {...props} />);
+  expect(screen.queryByText(/housing\.fund\.overdue/)).toBeNull();
+});
+
+it('shows nothing until the page has a price', () => {
+  goals([house({ targetDate: inMonths(24) })]);
+  const { container } = render(<DownPaymentFundCard {...props} housePrice={0} />);
+  expect(container).toBeEmptyDOMElement();
+});
+
 it('flags a goal target below what the house needs', () => {
   goals([house({ targetAmount: 3_000_000 })]);
   render(<DownPaymentFundCard {...props} />);

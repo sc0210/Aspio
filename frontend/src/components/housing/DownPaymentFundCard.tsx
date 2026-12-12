@@ -14,7 +14,7 @@ import { Card } from '@/components/ui/Card';
 import { QueryErrorCard } from '@/components/ui/QueryErrorCard';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { useGoals } from '@/hooks/useGoals';
-import { goalProgressAmount, monthsUntil } from '@/lib/goals/goalMoney';
+import { daysUntilTarget, goalProgressAmount } from '@/lib/goals/goalMoney';
 import { fundProgress } from '@/lib/housing/downPaymentFund';
 import type { LoanTerms } from '@/lib/housing/buyVsRent';
 import { cn } from '@/utils/cn';
@@ -38,8 +38,13 @@ export function DownPaymentFundCard({ housePrice, terms, monthlySaving }: Props)
     // Until goals arrive, say nothing: an empty list would read as "no fund yet".
     if (isPlaceholderData) return null;
 
-    const goals = (data ?? []).filter((g) => g.category === 'house_down_payment' && g.status !== 'cancelled');
     const cashNeeded = Math.round((housePrice * (terms.downPaymentPct + terms.buyingCostPct)) / 100);
+    if (!(cashNeeded > 0)) return null; // no price on the page yet: nothing to measure against
+    // Goals still saving (a paused one still holds its money). Completed ones are
+    // done with, and their dates long past. TWD only: the amounts are compared
+    // with a TWD price as they stand.
+    const goals = (data ?? []).filter((g) => g.category === 'house_down_payment'
+        && (g.status === 'active' || g.status === 'paused') && (g.currency || 'TWD').toUpperCase() === 'TWD');
     const createHref = `/goals?create=house:${cashNeeded}`;
     const title = (
         <h3 className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-300">
@@ -65,10 +70,13 @@ export function DownPaymentFundCard({ housePrice, terms, monthlySaving }: Props)
 
     const fund = goals.reduce((s, g) => s + goalProgressAmount(g), 0);
     const target = goals.reduce((s, g) => s + (Number(g.targetAmount) || 0), 0);
-    // The earliest date among them is the one the money has to be ready by.
-    const dated = goals.filter((g) => g.targetDate).sort((a, b) => String(a.targetDate).localeCompare(String(b.targetDate)));
+    // The earliest active date is the one the money has to be ready by.
+    const dated = goals.filter((g) => g.status === 'active' && g.targetDate)
+        .sort((a, b) => String(a.targetDate).localeCompare(String(b.targetDate)));
     const targetDate = dated[0]?.targetDate;
-    const p = fundProgress({ fund, cashNeeded, months: monthsUntil(targetDate), monthlySaving });
+    // Calendar days, as the goals page counts them: the target day itself is not overdue.
+    const months = targetDate ? daysUntilTarget(targetDate) / 30.44 : null;
+    const p = fundProgress({ fund, cashNeeded, months, monthlySaving });
     const when = (m: number) => m <= 12
         ? t('housing.fund.months', { n: Math.max(1, Math.ceil(m)), defaultValue: '{{n}} months' })
         : t('housing.fund.years', { n: (m / 12).toFixed(1), defaultValue: '{{n}} years' });

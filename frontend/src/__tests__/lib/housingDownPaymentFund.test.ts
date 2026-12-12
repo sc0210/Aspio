@@ -32,6 +32,10 @@ it('a passed date with money left is overdue', () => {
   expect(p.perMonth).toBeNull();
 });
 
+it('the target day itself (0 months) is not overdue', () => {
+  expect(fundProgress({ ...base, months: 0 }).overdue).toBe(false);
+});
+
 it('a full fund is reached: 100%, nothing left, never overdue', () => {
   const p = fundProgress({ ...base, fund: 6_000_000, months: -1 });
   expect(p).toMatchObject({ pct: 100, gap: 0, reached: true, overdue: false, perMonth: null, monthsAtPace: 0 });
