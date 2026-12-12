@@ -20,12 +20,13 @@ import { useAppMode } from '@/hooks/useAppMode';
 import { greetingName } from '@/lib/dashboard/greetingName';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { useLifeCash } from '@/hooks/useGoals';
-import { formatTWD, formatTWDCompact } from '@/utils/formatters';
+import { formatTWDCompact } from '@/utils/formatters';
 import { cn } from '@/utils/cn';
 import { ARROW, DIRECTION_TEXT, SIGN, direction } from './direction';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TwCapeHighlight } from './TwCapeHighlight';
+import { NetWorthHero } from './NetWorthHero';
 
 const NW_COLOR = '#10b981'; // emerald — matches the desktop net-worth chart
 
@@ -64,7 +65,6 @@ export function MobileDashboard() {
         : hour < 18 ? t('greeting.afternoon', 'Good afternoon')
             : t('greeting.evening', 'Good evening');
     const name = greetingName(isDemo, user, t('common:user', 'there'));
-    const change = direction(model.changeAbs);
 
     // The system has THREE wallets. Debt is a liability (already netted into the
     // net-worth hero above), not a wallet — so it is not shown as a chip.
@@ -100,39 +100,8 @@ export function MobileDashboard() {
                 {/* Nothing recorded yet: the first steps, before the zeros. */}
                 {model.isNewUser && <GetStarted variant="list" />}
 
-                {/* HERO — net worth + sparkline */}
-                <section className="rounded-3xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm px-5 pt-5 pb-1 overflow-hidden">
-                    <p className="text-xs font-bold tracking-wide text-gray-500 dark:text-gray-400">
-                        {t('wallet.netWorth', 'Net Worth')}
-                    </p>
-                    <p className="mt-1.5 text-[40px] leading-none font-extrabold tracking-tight tabular-nums text-gray-900 dark:text-white">
-                        {isValueVisible ? formatTWD(model.netWorth) : hidden}
-                    </p>
-                    <p className={cn('mt-2 text-[13.5px] font-bold tabular-nums', DIRECTION_TEXT[change])}>
-                        {ARROW[change]}{isValueVisible ? formatTWDCompact(Math.abs(model.changeAbs)) : '•••'}
-                        <span className="text-gray-500 dark:text-gray-400 font-semibold ml-1.5">
-                            {SIGN[change]}{Math.abs(model.changePct).toFixed(1)}% · {t('mobile.thisMonth', 'this month')}
-                        </span>
-                    </p>
-                    {/* Sparkline — only when there's a real series (≥2 points); otherwise
-                        the card stays compact rather than showing a blank gap. */}
-                    {model.spark && (
-                        <div className="-mx-5 mt-3">
-                            <svg viewBox="0 0 300 60" preserveAspectRatio="none" className="block w-full h-[60px]" aria-hidden="true">
-                                <defs>
-                                    <linearGradient id="mnw" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0" stopColor={NW_COLOR} stopOpacity="0.24" />
-                                        <stop offset="1" stopColor={NW_COLOR} stopOpacity="0" />
-                                    </linearGradient>
-                                </defs>
-                                <path d={model.spark.area} fill="url(#mnw)" />
-                                <path d={model.spark.line} fill="none" stroke={NW_COLOR} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                                <circle cx={model.spark.last[0]} cy={model.spark.last[1]} r="3.6" fill={NW_COLOR} stroke="white" strokeWidth="2" />
-                            </svg>
-                        </div>
-                    )}
-                    <div className="pb-4" />
-                </section>
+                {/* HERO — net worth, a chart to scrub, the next milestone */}
+                <NetWorthHero netWorth={model.netWorth} />
 
                 {/* THREE WALLETS — one compact row */}
                 <section data-tour="dash-wallets" className="grid grid-cols-3 gap-2.5">

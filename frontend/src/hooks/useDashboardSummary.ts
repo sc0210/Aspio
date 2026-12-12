@@ -40,6 +40,21 @@ function buildSpark(values: number[], w = 300, h = 60, pad = 5): SparkGeometry |
 }
 
 /**
+ * Demo mode has no history: a gentle rise ending at today's net worth, from
+ * `startRatio` of it, so a chart reads as alive. Never used for a real account.
+ */
+export function demoNetWorthSeries(netWorth: number, startRatio = 0.92, n = 12): number[] {
+    const series = Array.from({ length: n }, (_, i) => {
+        const f = i / (n - 1);
+        const drift = startRatio + (1 - startRatio) * f;
+        const wobble = 1 + Math.sin(f * Math.PI * 2) * 0.012;
+        return Math.round(netWorth * drift * wobble);
+    });
+    series[n - 1] = netWorth;
+    return series;
+}
+
+/**
  * Pick the goal to feature, and its completion — pure so it can be tested.
  *
  * Two corrections live here, both of which produced visibly wrong output:
@@ -135,16 +150,7 @@ export function useDashboardSummary(): DashboardSummary {
         // Demo mode has no real history — synthesize a gentle upward series ending
         // at today's net worth so the hero chart reads as alive. Real accounts use
         // their actual series only (never faked); an empty real series collapses.
-        if (nwSeries.length < 2 && isDemo && netWorth > 0) {
-            const N = 12;
-            nwSeries = Array.from({ length: N }, (_, i) => {
-                const f = i / (N - 1);
-                const drift = 0.92 + 0.08 * f;
-                const wobble = 1 + Math.sin(f * Math.PI * 2) * 0.012;
-                return Math.round(netWorth * drift * wobble);
-            });
-            nwSeries[N - 1] = netWorth;
-        }
+        if (nwSeries.length < 2 && isDemo && netWorth > 0) nwSeries = demoNetWorthSeries(netWorth);
         const firstNW = nwSeries[0] ?? netWorth;
         const changeAbs = (nwSeries[nwSeries.length - 1] ?? netWorth) - firstNW;
         const changePct = firstNW > 0 ? (changeAbs / firstNW) * 100 : 0;
