@@ -48,6 +48,19 @@ it('counts only house goals still saving in TWD, and takes the date from an acti
   expect(screen.queryByText(/housing\.fund\.overdue/)).toBeNull();
 });
 
+it('a goal completed by reaching its target still counts what it holds', () => {
+  goals([house({ status: 'completed', currentAmount: 5_000_000, reservedAmount: 4_950_000, targetAmount: 4_950_000 })]);
+  render(<DownPaymentFundCard {...props} />);
+  expect(screen.getByText('100%')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'housing.fund.create' })).toBeNull();
+});
+
+it('a renamed retirement goal in the house category is not the house fund', () => {
+  goals([house({ title: 'Retirement Fund' })]);
+  render(<DownPaymentFundCard {...props} />);
+  expect(screen.getByRole('link', { name: 'housing.fund.create' })).toBeInTheDocument();
+});
+
 it('on the target day itself the goal is not overdue', () => {
   goals([house({ targetDate: new Date().toISOString().slice(0, 10) })]);
   render(<DownPaymentFundCard {...props} />);

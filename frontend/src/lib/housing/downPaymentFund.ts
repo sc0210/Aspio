@@ -34,7 +34,7 @@ export function fundProgress({ fund, cashNeeded, months, monthlySaving }: FundIn
     const reached = cashNeeded > 0 && gap === 0;
     const overdue = !reached && months != null && months < 0;
     // At least one month: a date a week away still asks for the whole gap, not 4×.
-    const perMonth = !reached && months != null && months > 0 ? gap / Math.max(1, months) : null;
+    const perMonth = !reached && months != null && months >= 0 ? gap / Math.max(1, months) : null;
     return {
         pct: cashNeeded > 0 ? Math.min(100, (have / cashNeeded) * 100) : 0,
         gap,

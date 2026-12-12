@@ -34,6 +34,7 @@ it('a passed date with money left is overdue', () => {
 
 it('the target day itself (0 months) is not overdue', () => {
   expect(fundProgress({ ...base, months: 0 }).overdue).toBe(false);
+  expect(fundProgress({ ...base, months: 0 }).perMonth).toBe(4_000_000); // still due: the whole gap
 });
 
 it('a full fund is reached: 100%, nothing left, never overdue', () => {

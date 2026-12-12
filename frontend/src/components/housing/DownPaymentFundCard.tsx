@@ -13,12 +13,16 @@ import { BanknotesIcon } from '@heroicons/react/24/outline';
 import { Card } from '@/components/ui/Card';
 import { QueryErrorCard } from '@/components/ui/QueryErrorCard';
 import { usePrivacy } from '@/contexts/PrivacyContext';
-import { useGoals } from '@/hooks/useGoals';
+import { useGoals, type Goal } from '@/hooks/useGoals';
+import { isRetirementGoal } from '@/utils/goalMatchers';
 import { daysUntilTarget, goalProgressAmount } from '@/lib/goals/goalMoney';
 import { fundProgress } from '@/lib/housing/downPaymentFund';
 import type { LoanTerms } from '@/lib/housing/buyVsRent';
 import { cn } from '@/utils/cn';
 import { useWanAmount } from './MoneyFields';
+
+/** Money a goal still holds: reserved cash plus its holdings at market value. */
+const held = (g: Goal) => (Number(g.reservedAmount) || 0) + (Number(g.investedAmount) || 0);
 
 interface Props {
     housePrice: number;
@@ -40,11 +44,13 @@ export function DownPaymentFundCard({ housePrice, terms, monthlySaving }: Props)
 
     const cashNeeded = Math.round((housePrice * (terms.downPaymentPct + terms.buyingCostPct)) / 100);
     if (!(cashNeeded > 0)) return null; // no price on the page yet: nothing to measure against
-    // Goals still saving (a paused one still holds its money). Completed ones are
-    // done with, and their dates long past. TWD only: the amounts are compared
-    // with a TWD price as they stand.
-    const goals = (data ?? []).filter((g) => g.category === 'house_down_payment'
-        && (g.status === 'active' || g.status === 'paused') && (g.currency || 'TWD').toUpperCase() === 'TWD');
+    // A completed goal still counts while it holds money: reaching its target
+    // completes it, with the cash still reserved. A renamed retirement goal is
+    // retirement everywhere else, so not here either. TWD only: the amounts are
+    // compared with a TWD price as they stand.
+    const goals = (data ?? []).filter((g) => g.category === 'house_down_payment' && !isRetirementGoal(g)
+        && (g.currency || 'TWD').toUpperCase() === 'TWD'
+        && (g.status === 'active' || g.status === 'paused' || (g.status === 'completed' && held(g) > 0)));
     const createHref = `/goals?create=house:${cashNeeded}`;
     const title = (
         <h3 className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-300">
@@ -68,7 +74,8 @@ export function DownPaymentFundCard({ housePrice, terms, monthlySaving }: Props)
         );
     }
 
-    const fund = goals.reduce((s, g) => s + goalProgressAmount(g), 0);
+    // A completed goal's spent cash is gone: count what it still holds.
+    const fund = goals.reduce((s, g) => s + (g.status === 'completed' ? held(g) : goalProgressAmount(g)), 0);
     const target = goals.reduce((s, g) => s + (Number(g.targetAmount) || 0), 0);
     // The earliest active date is the one the money has to be ready by.
     const dated = goals.filter((g) => g.status === 'active' && g.targetDate)
