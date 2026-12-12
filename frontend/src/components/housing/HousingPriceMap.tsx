@@ -148,7 +148,8 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
                     const w = geo.colW;
                     const dx = w * 0.55, dy = w * 0.35; // the side face's depth
                     const open = isUnlocked(r);
-                    const water = open ? null : Math.min(h, (Math.max(0, buyingPower) / (r.median ?? 1)) * h);
+                    // Hidden in privacy mode: its height against a public median gives buying power away.
+                    const water = open || !isValueVisible ? null : Math.min(h, (Math.max(0, buyingPower) / (r.median ?? 1)) * h);
                     const tone = r.id === selected ? 'primary' : open ? 'prosperity' : 'gray';
                     const face = { primary: 'fill-primary-500', prosperity: 'fill-prosperity-500', gray: 'fill-gray-400 dark:fill-gray-500' }[tone];
                     const side = { primary: 'fill-primary-700', prosperity: 'fill-prosperity-700', gray: 'fill-gray-500 dark:fill-gray-600' }[tone];
@@ -171,8 +172,8 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
                     const [bx, by] = tilt(chosen.c[0], chosen.c[1]);
                     const h = (chosen.median / geo.top) * geo.colH;
                     return (
-                        <text x={bx} y={by - h - geo.colW} textAnchor="middle" className="fill-gray-900 dark:fill-white font-bold"
-                            style={{ fontSize: geo.w * 0.032, paintOrder: 'stroke', stroke: 'white', strokeWidth: geo.w * 0.006 }}>
+                        <text x={bx} y={by - h - geo.colW} textAnchor="middle" className="fill-gray-900 dark:fill-white stroke-white dark:stroke-gray-900 font-bold"
+                            style={{ fontSize: geo.w * 0.032, paintOrder: 'stroke', strokeWidth: geo.w * 0.006 }}>
                             {chosen.name}
                         </text>
                     );
@@ -189,7 +190,9 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
                 <div className="mt-3 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3" aria-live="polite">
                     <p className="flex items-center gap-2 font-bold text-gray-900 dark:text-white">
                         {chosen.name}
-                        {chosen.median != null && (isUnlocked(chosen)
+                        {chosen.median != null && (chosen.sparse
+                            ? <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">{t('housing.map.notScored', 'Too few sales to score')}</span>
+                            : isUnlocked(chosen)
                             ? <span className="text-xs font-semibold text-prosperity-700 dark:text-prosperity-400">{t('housing.map.unlocked', 'Unlocked')}</span>
                             : <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">{t('housing.map.gap', { gap: money(chosen.median - Math.max(0, buyingPower)), defaultValue: '{{gap}} to go' })}</span>)}
                     </p>
@@ -221,7 +224,7 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
 
             {/* Every region as a button: the way to pick one on a phone or by keyboard. */}
             <ul className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                {[...game.unlocked].reverse().concat(game.locked, game.thin).map((r) => {
+                {[...game.unlocked].reverse().concat(game.locked, game.thin, regions.filter((x) => x.median == null)).map((r) => {
                     const region = r as Region;
                     return (
                         <li key={r.id}>
@@ -232,7 +235,7 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
                                     ? <CheckCircleIcon className="w-4 h-4 shrink-0 text-prosperity-600 dark:text-prosperity-400" aria-label={t('housing.map.unlocked', 'Unlocked')} />
                                     : <LockClosedIcon className="w-4 h-4 shrink-0 text-gray-400" aria-label={t('housing.map.locked', 'Locked')} />}
                                 <span className="font-semibold text-gray-900 dark:text-white truncate">{r.name}</span>
-                                <span className={cn('ml-auto tabular-nums text-gray-600 dark:text-gray-400', r.sparse && 'italic')}>{money(r.median ?? 0)}</span>
+                                <span className={cn('ml-auto tabular-nums text-gray-600 dark:text-gray-400', r.sparse && 'italic')}>{r.median == null ? '—' : money(r.median)}</span>
                             </button>
                         </li>
                     );

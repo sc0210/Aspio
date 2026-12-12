@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     BanknotesIcon,
@@ -45,6 +45,8 @@ interface Props {
      * different mortgages at once. Without a simulator (phone) it keeps its own.
      */
     termsOwnedBySimulator?: boolean;
+    /** The ceiling as edited here, for cards that score against it (the price map). */
+    onCeiling?: (c: { maxPrice: number; cashPct: number }) => void;
 }
 
 /** Copy for the constraint that is holding the ceiling down — the actionable bit. */
@@ -172,7 +174,7 @@ function LimitRow({
     );
 }
 
-export function AffordabilityPanel({ inputs, cashFlowBasisMonths, termsOwnedBySimulator = false }: Props) {
+export function AffordabilityPanel({ inputs, cashFlowBasisMonths, termsOwnedBySimulator = false, onCeiling }: Props) {
     const { t } = useTranslation('common');
     const { isValueVisible } = usePrivacy();
     const [withRaises, setWithRaises] = useState(false);
@@ -210,6 +212,8 @@ export function AffordabilityPanel({ inputs, cashFlowBasisMonths, termsOwnedBySi
     const reset = () => setOv({});
 
     const today = useMemo(() => calcAffordability(draft), [draft]);
+    const cashPct = draft.downPaymentPct + draft.buyingCostPct;
+    useEffect(() => { onCeiling?.({ maxPrice: today.maxPrice, cashPct }); }, [onCeiling, today.maxPrice, cashPct]);
     const projection = useMemo(
         () => projectAffordability(draft, {
             annualReturnPct: returnPct,

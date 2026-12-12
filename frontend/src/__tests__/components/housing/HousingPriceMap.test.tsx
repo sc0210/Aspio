@@ -36,4 +36,14 @@ it('drills into 新竹, where thin townships are listed but never unlocked', () 
   expect(screen.getByText('housing.map.all')).toBeInTheDocument();
   const thin = screen.getByRole('button', { name: /峨眉鄉/ });
   expect(thin.querySelector('[aria-label="housing.map.locked"]')).not.toBeNull();
+  // Opened, it says it isn't scored, not a negative distance to go.
+  fireEvent.click(thin);
+  expect(screen.getByText('housing.map.notScored')).toBeInTheDocument();
+  expect(screen.queryByText(/housing\.map\.gap/)).toBeNull();
+});
+
+it('lists regions with no sales too, so a keyboard can reach them', () => {
+  render(<HousingPriceMap buyingPower={6_700_000} cashPct={33} />);
+  fireEvent.click(screen.getByRole('button', { name: /連江縣/ }));
+  expect(screen.getByText('housing.map.noSales')).toBeInTheDocument();
 });

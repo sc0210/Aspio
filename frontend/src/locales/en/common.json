@@ -363,7 +363,8 @@
       "noSales": "No home sales recorded here in the last year.",
       "sparse": "Only {{n}} sales: a rough guide.",
       "sales": "{{n}} sales",
-      "source": "Median total price (parking included) of {{sales}} home sales, quarters {{quarters}}, through {{through}}; sales between relatives and other special cases left out. Source: 內政部 實價登錄. 新竹市 records no district, so it is one region."
+      "source": "Median total price (parking included) of {{sales}} home sales, quarters {{quarters}}, through {{through}}; sales between relatives and other special cases left out. Source: 內政部 實價登錄. 新竹市 records no district, so it is one region.",
+      "notScored": "Too few sales to score"
     }
   },
   "landing": {

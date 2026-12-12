@@ -16,7 +16,6 @@ import { MobileHousing } from '@/components/housing/MobileHousing';
 import { useHousingModel, INITIAL_DERIVED } from '@/components/housing/useHousingModel';
 import { PriceToIncomePanel } from '@/components/housing/PriceToIncomePanel';
 import dynamic from 'next/dynamic';
-import { calcAffordability } from '@/lib/housing';
 
 // The map brings its own data (52 KB of outlines and prices): load it with the card.
 const HousingPriceMap = dynamic(
@@ -30,6 +29,7 @@ function DesktopHousingPage() {
     // The simulator reports what its current inputs imply; every panel reads it
     // through useHousingModel, which the phone view shares.
     const [derived, setDerived] = useState<SimulatorDerived>(INITIAL_DERIVED);
+    const [ceiling, setCeiling] = useState<{ maxPrice: number; cashPct: number } | null>(null);
     const handleDerived = useCallback((d: SimulatorDerived) => setDerived(d), []);
     const { seed, affordability, houseContext, cashFlowBasisMonths, showSpinner, loadFailed, retry, startingPrice } = useHousingModel(derived);
 
@@ -55,11 +55,11 @@ function DesktopHousingPage() {
                             inputs={affordability}
                             cashFlowBasisMonths={cashFlowBasisMonths}
                             termsOwnedBySimulator
+                            onCeiling={setCeiling}
                         />
                         <PriceToIncomePanel housePrice={derived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths}
                             terms={derived.terms} monthlyExpenses={seed.monthlyExpenses} saved={seed.liquidFunds} />
-                        <HousingPriceMap buyingPower={calcAffordability(affordability).maxPrice}
-                            cashPct={derived.terms.downPaymentPct + derived.terms.buyingCostPct} />
+                        {ceiling && <HousingPriceMap buyingPower={ceiling.maxPrice} cashPct={ceiling.cashPct} />}
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={derived.upfrontCash}
