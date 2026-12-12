@@ -329,8 +329,8 @@
       "growth": "House prices rise a year",
       "youSave": "You save a year",
       "targetGrows": "The target grows a year",
-      "savedLabel": "Saved toward the cash needed",
-      "saved": "Saved {{saved}} of {{cash}} ({{pct}}%)",
+      "savedLabel": "Liquid funds against the cash needed",
+      "saved": "Liquid funds {{saved}} of {{cash}} ({{pct}}%)",
       "done": "You already hold the cash needed.",
       "years": "At this pace you have it in about {{years}} years (the target is {{future}} by then).",
       "never": "At this pace the target moves away faster than you approach it: save more, or aim for a lower price.",
@@ -367,6 +367,25 @@
       "notScored": "Too few sales to score",
       "showAll": "Show all {{n}}",
       "showLess": "Show fewer"
+    },
+    "fund": {
+      "title": "House fund",
+      "none": "No house fund goal yet. This house needs {{cash}} in cash; a goal tracks how much of it you have set aside.",
+      "create": "Start a house fund",
+      "rate": "of the cash this house needs",
+      "rateLabel": "Down payment saved",
+      "held": "Set aside {{fund}} of {{cash}} ({{down}}% down + {{costs}}% costs)",
+      "reached": "Your house fund covers the cash for this house.",
+      "overdue": "The goal's date has passed with {{gap}} to go.",
+      "onPace": "By {{date}} you need {{need}} a month; you save {{save}}, so you are on pace.",
+      "behind": "By {{date}} you need {{need}} a month; you save {{save}}, {{short}} short.",
+      "pace": "Saving {{save}} a month, you get there in about {{when}}.",
+      "noSaving": "You are not saving each month yet, so the fund will not grow on its own.",
+      "months": "{{n}} months",
+      "years": "{{n}} years",
+      "targetLow": "Your goal is set to {{target}}; this house needs {{cash}}.",
+      "editGoal": "Adjust the goal",
+      "note": "Counts cash reserved for your house fund goal and the holdings it bought, at market value; today's price."
     }
   },
   "landing": {
@@ -916,7 +935,8 @@
         "createFailed": "Failed to split the bill",
         "loadFailed": "Failed to load shared bills",
         "actionFailed": "That didn’t work",
-        "shareTooBig": "Your share has to be between 0 and the total."
+        "shareTooBig": "Your share has to be between 0 and the total.",
+        "zeroShare": "Your share has to be more than 0: splitting never removes an expense you recorded. If none of it is yours, turn on \"Not my expense\" instead."
       },
       "paidBack": {
         "done": "Paid back",

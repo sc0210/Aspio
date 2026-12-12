@@ -11,3 +11,4 @@ export * from './carImpact';
 export * from './principles';
 export * from './priceToIncome';
 export * from './priceMap';
+export * from './downPaymentFund';

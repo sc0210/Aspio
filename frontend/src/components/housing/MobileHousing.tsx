@@ -17,6 +17,7 @@ const HousingPriceMap = dynamic(
     () => import('@/components/housing/HousingPriceMap').then((m) => ({ default: m.HousingPriceMap })),
     { ssr: false },
 );
+import { DownPaymentFundCard } from '@/components/housing/DownPaymentFundCard';
 import { PageHeader } from '@/components/layout/PageHeader';
 
 /**
@@ -46,6 +47,7 @@ export function MobileHousing() {
                         <AffordabilityPanel inputs={affordability} cashFlowBasisMonths={cashFlowBasisMonths} onCeiling={setCeiling} />
                         <PriceToIncomePanel housePrice={startingDerived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths}
                             terms={startingDerived.terms} monthlyExpenses={seed.monthlyExpenses} saved={seed.liquidFunds} />
+                        <DownPaymentFundCard housePrice={startingDerived.housePrice} terms={startingDerived.terms} monthlySaving={seed.monthlyIncome - seed.monthlyExpenses} />
                         {ceiling && <HousingPriceMap buyingPower={ceiling.maxPrice} cashPct={ceiling.cashPct} />}
                         <ReadinessScorecard
                             seed={seed}

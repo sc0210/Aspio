@@ -300,7 +300,7 @@ export function PriceToIncomePanel({ housePrice, monthlyIncome, cashFlowBasisMon
                     </dl>
                     <div
                         role="progressbar"
-                        aria-label={t('housing.race.savedLabel', 'Saved toward the cash needed')}
+                        aria-label={t('housing.race.savedLabel', 'Liquid funds against the cash needed')}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={Math.round(Math.min(100, (Math.max(0, saved) / race.cashNeeded) * 100))}
@@ -310,7 +310,7 @@ export function PriceToIncomePanel({ housePrice, monthlyIncome, cashFlowBasisMon
                     </div>
                     <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 tabular-nums">
                         {t('housing.race.saved', {
-                            defaultValue: 'Saved {{saved}} of {{cash}} ({{pct}}%)',
+                            defaultValue: 'Liquid funds {{saved}} of {{cash}} ({{pct}}%)',
                             saved: money(Math.max(0, saved)), cash: money(race.cashNeeded),
                             pct: Math.round(Math.min(100, (Math.max(0, saved) / race.cashNeeded) * 100)),
                         })}
