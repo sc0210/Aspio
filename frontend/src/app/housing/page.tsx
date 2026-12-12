@@ -14,6 +14,7 @@ import { CarImpactPanel } from '@/components/housing/CarImpactPanel';
 import { HousingPrinciples } from '@/components/housing/HousingPrinciples';
 import { MobileHousing } from '@/components/housing/MobileHousing';
 import { useHousingModel, INITIAL_DERIVED } from '@/components/housing/useHousingModel';
+import { PriceToIncomePanel } from '@/components/housing/PriceToIncomePanel';
 
 function DesktopHousingPage() {
     const { t } = useTranslation('common');
@@ -47,6 +48,7 @@ function DesktopHousingPage() {
                             cashFlowBasisMonths={cashFlowBasisMonths}
                             termsOwnedBySimulator
                         />
+                        <PriceToIncomePanel housePrice={derived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths} />
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={derived.upfrontCash}
