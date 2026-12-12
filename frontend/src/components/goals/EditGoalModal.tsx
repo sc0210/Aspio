@@ -93,18 +93,19 @@ export function EditGoalModal({ isOpen, onClose, goal }: EditGoalModalProps) {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Only send changed fields
+        // Only send changed fields. An emptied one goes as null: JSON drops
+        // undefined, so the goal kept its old value behind a success toast.
         const changes: UpdateGoalData = {};
         if (formData.title !== goal.title) changes.title = formData.title;
-        if (formData.description !== (goal.description || '')) changes.description = formData.description || undefined;
+        if (formData.description !== (goal.description || '')) changes.description = formData.description || null;
         if (formData.category !== goal.category) changes.category = formData.category;
         if (formData.priority !== goal.priority) changes.priority = formData.priority;
         if (formData.status !== goal.status) changes.status = formData.status;
-        if (formData.target_amount !== goal.targetAmount) changes.target_amount = formData.target_amount;
+        if (formData.target_amount !== Number(goal.targetAmount)) changes.target_amount = formData.target_amount;
 
         const originalDate = toDateInput(goal.targetDate);
         if (formData.target_date !== originalDate) {
-            changes.target_date = formData.target_date || undefined;
+            changes.target_date = formData.target_date || null;
         }
 
         // If nothing changed, just close

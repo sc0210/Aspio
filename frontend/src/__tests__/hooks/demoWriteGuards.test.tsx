@@ -13,7 +13,7 @@ import { useAuthContext } from '@/contexts/AuthContext';
 import { useDemo } from '@/contexts/DemoContext';
 import { apiClient } from '@/lib/api-client';
 import { loanService } from '@/services/loanService';
-import { useCreateGoal, useAddContribution, useDeleteGoal } from '@/hooks/useGoals';
+import { useCreateGoal, useAddContribution, useDeleteGoal, useUpdateGoal } from '@/hooks/useGoals';
 import { useCreateLoan, useUpdateLoan } from '@/hooks/useLoans';
 import { useDeleteTransaction } from '@/hooks/api-hooks';
 import { createQueryWrapper } from '../utils/queryWrapper';
@@ -117,6 +117,13 @@ describe('demo mode: no write reaches the backend', () => {
         await act(() => result.current.mutateAsync({ goalId: 'g1', data: { amount: 500 } }));
         noNetwork();
         expect(demoApi.updateDemoGoal).toHaveBeenCalledWith('g1', { currentAmount: 1500 });
+    });
+
+    it('clearing a goal\'s target date empties it, not 1 January 1970', async () => {
+        const { result } = renderHook(() => useUpdateGoal(), { wrapper: createQueryWrapper() });
+        await act(() => result.current.mutateAsync({ id: 'g1', data: { description: null, target_date: null } }));
+        noNetwork();
+        expect(demoApi.updateDemoGoal).toHaveBeenCalledWith('g1', { description: undefined, targetDate: undefined });
     });
 
     it('goal delete removes the demo goal instead of DELETEing', async () => {

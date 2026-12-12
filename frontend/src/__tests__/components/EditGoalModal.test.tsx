@@ -1,11 +1,12 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { EditGoalModal } from '@/components/goals/EditGoalModal';
 import type { Goal } from '@/hooks/useGoals';
 
 // ── Module mocks ─────────────────────────────────────────────────────────────
+const mockMutateAsync = jest.fn().mockResolvedValue({});
 jest.mock('@/hooks/useGoals', () => ({
-    useUpdateGoal: () => ({ mutateAsync: jest.fn().mockResolvedValue({}), isPending: false }),
+    useUpdateGoal: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
 }));
 
 jest.mock('@headlessui/react', () => {
@@ -60,5 +61,44 @@ describe('EditGoalModal — targetDate normalization', () => {
         );
         const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement;
         expect(dateInput.value).toBe('');
+    });
+});
+
+describe('EditGoalModal — what it sends', () => {
+    beforeEach(() => mockMutateAsync.mockClear());
+
+    // The API sends Decimals as strings, whatever the type says.
+    const saved = {
+        ...makeGoal('2027-11-01T00:00:00Z'),
+        description: 'Autumn leaves',
+        targetAmount: '25000.00' as unknown as number,
+    };
+    const open = (onClose = jest.fn()) => {
+        const { container } = render(<EditGoalModal isOpen onClose={onClose} goal={saved} />);
+        return {
+            onClose,
+            field: (id: string) => container.querySelector(`#edit-goal-${id}`) as HTMLElement,
+            submit: () => fireEvent.submit(container.querySelector('#edit-goal-form')!),
+        };
+    };
+
+    it('sends null for an emptied description and target date', async () => {
+        const { field, submit, onClose } = open();
+        fireEvent.change(field('description'), { target: { value: '' } });
+        fireEvent.change(field('target-date'), { target: { value: '' } });
+        submit();
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        // toStrictEqual: undefined would be dropped from the JSON body.
+        expect(mockMutateAsync.mock.calls[0][0]).toStrictEqual({
+            id: 'g1',
+            data: { description: null, target_date: null },
+        });
+    });
+
+    it('sends nothing when nothing changed', async () => {
+        const { submit, onClose } = open();
+        submit();
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(mockMutateAsync).not.toHaveBeenCalled();
     });
 });
