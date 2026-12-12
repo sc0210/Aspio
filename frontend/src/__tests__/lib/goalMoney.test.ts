@@ -1,4 +1,4 @@
-import { canMoveGoalCash, goalHorizonRisk, goalProgressAmount, goalReached } from '@/lib/goals/goalMoney';
+import { canMoveGoalCash, daysUntilTarget, goalHorizonRisk, goalProgressAmount, goalReached } from '@/lib/goals/goalMoney';
 
 const inMonths = (m: number) => new Date(Date.now() + m * 30.44 * 86_400_000).toISOString();
 
@@ -48,5 +48,28 @@ describe('reached, and whether there is cash to move', () => {
     expect(canMoveGoalCash({ currentAmount: 100, targetAmount: 100, reservedAmount: 40 })).toBe(true);   // reached, can release
     expect(canMoveGoalCash({ currentAmount: 10, targetAmount: 100, reservedAmount: 0 })).toBe(true);     // open
     expect(canMoveGoalCash({ currentAmount: 0, targetAmount: 100, reservedAmount: 0, tracksEmergency: true })).toBe(false);
+  });
+});
+
+describe('daysUntilTarget', () => {
+  it('counts calendar days from the app day, whatever the time of day', () => {
+    expect(daysUntilTarget('2026-12-01', '2026-12-01')).toBe(0);
+    expect(daysUntilTarget('2026-12-01', '2026-11-30')).toBe(1);
+    expect(daysUntilTarget('2026-12-01', '2026-12-02')).toBe(-1);
+    expect(daysUntilTarget('2026-12-01', '2026-09-01')).toBe(91);
+  });
+
+  it('reads the day from an API timestamp at UTC midnight and from a Date', () => {
+    expect(daysUntilTarget('2026-12-01T00:00:00+00:00', '2026-12-01')).toBe(0);
+    expect(daysUntilTarget(new Date('2026-12-01'), '2026-11-30')).toBe(1);
+  });
+
+  it('takes today as the Taipei day by default', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-11-30T20:00:00Z')); // 04:00 on Dec 1 in Taipei
+    try {
+      expect(daysUntilTarget('2026-12-01')).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
