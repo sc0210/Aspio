@@ -555,7 +555,7 @@
   "stats": {
     "averageTransaction": "Average Transaction",
     "loadFailed": "Couldn't load totals",
-    "netIncome": "Net Income",
+    "netIncome": "Net Cash Flow",
     "totalExpenses": "Total Expenses",
     "totalIncome": "Total Income",
     "transactionCount": "Total Transactions"

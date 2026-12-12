@@ -175,11 +175,11 @@ Savings Rate = (Total Income - Total Expenses) / Total Income × 100%
 - Expenses: NT$70,000/month
 - **Savings Rate = 30%**
 
-On `/review` the rate, the month's verdict, "kept", the next-month prompts and the twelve-month ranking use the user's **own money** (`TransactionRepository.own_income()` / `living_expense()`, sent as `ownIncome` / `livingExpenses` on the spending report and its monthly trends):
+The rate, and every "saved" or "kept" figure beside it, use the user's **own money** (`TransactionRepository.own_income()` / `living_expense()`, sent as `ownIncome` / `livingExpenses` on the spending report, its monthly trends and `/dashboard/stats`): on `/review` the rate, the month's verdict, "kept", the next-month prompts and the twelve-month ranking; on the dashboard the strip's Saved column and the cash-flow card's Net Saved and rate.
 - own income leaves out wallet transfers in, sale proceeds (`holding_id`), money borrowed (`loan_id`, or for one entered by hand a category named like a loan received: "loan receipt", 借款, 借入, 借貸) and pass-through money;
 - living costs (`living_expenses`) leave out wallet transfers out, holding purchases and pass-through money; loan payments stay in.
 
-The income and spending totals beside them still count every row (the money that moved), so a month that bought NT$300k of stock reads NT$300k of spending and still a good month for saving. The dashboard still computes the rate from every row.
+The income and spending totals beside them still count every row (the money that moved), so a month that bought NT$300k of stock reads NT$300k of spending and still a good month for saving. Figures labelled cash flow (the Transactions page card, the phone dashboard's cash-flow card) count every row too.
 
 ### Pass-through money (`transactions.pass_through`, "Not my own spending")
 Money that only passed through the user: a deposit (押金, 訂金), something bought for a friend (代購), a bill paid for family, and the refund or repayment that comes back. The wallet still moves, so every balance counts it, and so does every month's money flow: the Transactions page totals and top 5 lists (desktop and phone), the dashboard month figures, and `/review`, where it is its own "Pass-through" slice rather than under its category and can be one of the biggest expenses or income. Wallet transfers count the same way, both legs. The figures that answer "what do I normally spend or earn" leave it out, the same places a wallet transfer is left out:
@@ -305,7 +305,7 @@ All of these measure the **Portfolio wallet only**, in **TWD**, with your own de
 | **Portfolio Value** | Portfolio + Emergency | Legacy holding-wallet total | API responses |
 | **Total Income** | Sum of income transactions | Money earned | Transactions |
 | **Total Expenses** | Sum of expense transactions | Money spent | Transactions |
-| **Savings Rate** | (Income - Expenses) / Income | % of income saved | Dashboard |
+| **Savings Rate** | (Own income - Living expenses) / Own income | % of own income kept | Dashboard, /review |
 | **Annual return** | TWR since inception, annualised (≥1y, ≥90% real prices) | What the investments earned per year, deposits taken out | Portfolio stats, /lifecycle |
 | **Per-lot IRR** | The lot's own CAGR from its purchase date (none under 1y) | One lot's return | `portfolio_holdings.irr` |
 | **Beta / Alpha** | Dimson beta and Jensen's alpha vs TAIEX/VT blend, trailing year | Market sensitivity; excess return | Portfolio stats |
