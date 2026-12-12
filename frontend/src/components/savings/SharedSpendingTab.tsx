@@ -142,11 +142,12 @@ export default function SharedSpendingTab({ connections, demo }: { connections: 
     invalidateAllFinancialData(queryClient);
   }, [load, queryClient]);
 
-  // Repayments write no ledger rows: refresh this tab and the balance the
-  // dashboard shows, nothing else.
+  // Repayments write no ledger rows: refresh this tab, the balance the
+  // dashboard shows and the home page's waiting-on-you count, nothing else.
   const repaid = useCallback(async () => {
     await load();
     void queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SPLIT_BALANCES] });
+    void queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.TODAY_STATUS] });
   }, [load, queryClient]);
 
   // ledger: whether the action writes ledger rows (splits do; repayments don't).

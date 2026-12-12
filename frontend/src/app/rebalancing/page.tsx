@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/hooks/useDataSynchronization';
 import dynamic from 'next/dynamic';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -31,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function RebalancingPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { t } = useTranslation(['dashboard', 'common']);
   const { isDemo } = useAppMode();
   const isMobile = useIsMobile();
@@ -119,6 +122,8 @@ export default function RebalancingPage() {
   const handleTargetUpdate = async (updates: { asset: string; targetPct: number }[]) => {
     try {
       await rebalancingService.updateTargetAllocations(updates);
+      // The home page's waiting-on-you card reads the drift from these targets.
+      void queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.TODAY_STATUS] });
       // Refresh data after successful update
       fetchRebalancingData(contribution, true);
     } catch (error) {

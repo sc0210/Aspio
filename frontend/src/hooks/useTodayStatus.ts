@@ -4,10 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useAppMode } from '@/hooks/useAppMode';
 import { QUERY_KEYS } from '@/hooks/useDataSynchronization';
 import { useLoans } from '@/hooks/useLoans';
-import { useDueBills } from '@/hooks/useRecurringBills';
 import { ApiError, apiClient } from '@/lib/api-client';
 import { SOON_DAYS, dailyAllowance, daysToDueDay, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
 import { rebalancingService } from '@/services/rebalancingService';
+import { recurringService } from '@/services/recurringService';
 import { reportsService } from '@/services/reportsService';
 import { transactionService } from '@/services/transactionService';
 
@@ -67,8 +67,14 @@ export function useTodayStatus() {
             .catch(noneOn(404)(null)),
         ...common,
     });
+    // Its own window, not useDueBills: that stops at the end of this month, so
+    // on the 28th a bill due on the 2nd would be missed.
+    const bills = useQuery({
+        queryKey: [...key, 'bills', w.soon],
+        queryFn: () => recurringService.dueBills(w.soon),
+        ...common,
+    });
     const loans = useLoans();
-    const bills = useDueBills();
 
     const allowance = trends.data ? dailyAllowance(trends.data, w.monthKey, w.daysLeft) : undefined;
     return {
@@ -79,7 +85,7 @@ export function useTodayStatus() {
         streak: streak.data,
         waiting: {
             splits: splits.data ?? 0,
-            bills: (bills.data ?? []).filter((b) => b.nextOccurrence <= w.soon),
+            bills: bills.data ?? [],
             loans: loans.loans
                 .filter((l) => l.status === 'active' && Number(l.current_balance) > 0)
                 .map((l) => ({ id: l.id, name: l.name, amount: Number(l.minimum_payment) || 0, days: daysToDueDay(l.payment_due_day) }))

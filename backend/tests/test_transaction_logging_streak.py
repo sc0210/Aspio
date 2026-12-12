@@ -2,7 +2,7 @@
 The home page's logging streak: days in a row with something recorded.
 
 The rule is pure (logging_streak); the query (logged_days) runs on SQLite with
-a deleted row and another user's row that must not count.
+deleted, cancelled and partner-written rows that must not count.
 """
 import uuid
 from datetime import date, timedelta
@@ -41,18 +41,20 @@ def test_logging_streak(offsets, streak, logged_today):
 
 @pytest.mark.database
 @pytest.mark.asyncio
-async def test_logged_days_skips_deleted_rows_and_other_users(async_session, test_user, test_category):
-    def row(on, user_id=test_user.id, deleted=False):
+async def test_logged_days_counts_only_rows_the_user_recorded(async_session, test_user, test_category):
+    def row(on, deleted=False, status="completed", split_share=None):
         return Transaction(
-            id=uuid.uuid4(), user_id=user_id, category_id=test_category.id, type="expense",
+            id=uuid.uuid4(), user_id=test_user.id, category_id=test_category.id, type="expense",
             wallet_type="life", amount=Decimal("100"), currency="TWD", description="x",
-            transaction_date=on, status="completed", is_deleted=deleted,
+            transaction_date=on, status=status, is_deleted=deleted, peer_split_share_id=split_share,
         )
 
     async_session.add_all([
         row(TODAY), row(TODAY),                       # two rows, one day
         row(TODAY - timedelta(days=1), deleted=True),  # deleted: not a record
         row(TODAY - timedelta(days=2)),
+        row(TODAY - timedelta(days=3), status="cancelled"),         # never happened
+        row(TODAY - timedelta(days=4), split_share=uuid.uuid4()),   # a partner's split wrote it
         row(TODAY - timedelta(days=400)),              # before the window
     ])
     await async_session.commit()
