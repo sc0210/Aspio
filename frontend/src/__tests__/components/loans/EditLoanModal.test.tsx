@@ -138,6 +138,19 @@ describe('EditLoanModal', () => {
     });
   });
 
+  it('sends null for an emptied lender, term and notes', async () => {
+    render(<EditLoanModal loan={mockLoan} onClose={jest.fn()} />);
+    for (const label of ['Lender', 'Term (months)', 'Notes']) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: '' } });
+    }
+    fireEvent.submit(screen.getByRole('button', { name: 'Save Changes' }).closest('form')!);
+
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+    expect(mockMutateAsync.mock.calls[0][0].data).toMatchObject({
+      lender_name: null, term_months: null, notes: null,
+    });
+  });
+
   it('calls onClose after successful submission', async () => {
     const onClose = jest.fn();
     render(<EditLoanModal loan={mockLoan} onClose={onClose} />);
