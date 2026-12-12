@@ -1210,17 +1210,20 @@
     "exportFailed": "The month couldn't be exported. Try again.",
     "topExpenses": {
       "title": "Biggest expenses",
-      "unavailable": "The month's expenses couldn't be loaded just now.",
-      "note": "Transfers between your own wallets are left out."
+      "unavailable": "The month's expenses couldn't be loaded just now."
+    },
+    "topIncome": {
+      "title": "Biggest income",
+      "unavailable": "The month's income couldn't be loaded just now."
     },
     "next": {
       "title": "For next month",
       "titleRunning": "So far this month",
-      "overspent": "You spent {{amount}} more than came in. {{category}} is the biggest line — the first place to look.",
-      "overspentPlain": "You spent {{amount}} more than came in.",
+      "overspent": "You spent {{amount}} more than your own income. {{category}} is the biggest line — the first place to look.",
+      "overspentPlain": "You spent {{amount}} more than your own income.",
       "categorySpike": "{{category}} came to {{amount}}, up from {{previous}}. Capping it at last month's level frees {{diff}}.",
       "newCategory": "{{category}} is new this month at {{amount}}. Worth deciding whether it's a one-off or a new regular.",
-      "saveMore": "You kept {{rate}}% of income. Keeping 20% would mean {{gap}} more — a goal makes it automatic.",
+      "saveMore": "You kept {{rate}}% of your own income. Keeping 20% would mean {{gap}} more — a goal makes it automatic.",
       "putToWork": "A strong month: {{amount}} kept. Consider moving some to Emergency or investing it.",
       "belowAverage": "You kept {{gap}} less than your twelve-month average of {{average}}.",
       "pace": "At this pace the month ends near {{projected}} of spending, against {{previous}} last month.",
@@ -1249,8 +1252,8 @@
       "strong": "So far, more came in than went out — the month isn't over yet."
     },
     "kept": "kept",
-    "overspent": "over what came in",
-    "savingsRate": "{{rate}}% of income kept",
+    "overspent": "more than your own income",
+    "savingsRate": "{{rate}}% of your own income kept",
     "noIncomeRecorded": "No income recorded this month",
     "income": "Income",
     "expenses": "Spending",
@@ -1304,7 +1307,24 @@
     "errorBody": "The figures for this month could not be fetched. Try again, or pick another month.",
     "emptyTitle": "Nothing recorded this month",
     "emptyBody": "No income or spending was logged in this month, so there is nothing to review yet.",
-    "addTransaction": "Add a transaction"
+    "addTransaction": "Add a transaction",
+    "noIncomeEarned": "No income of your own this month",
+    "ownMoneyNote": "Income and spending include transfers between your wallets, investment trades, loans and money that wasn't yours. What you kept counts only your own: {{earned}} of own income, {{living}} of living costs.",
+    "earned": "Earned from work: {{amount}}",
+    "source": {
+      "work": "Work",
+      "investment": "Investment income",
+      "sale": "Sale proceeds",
+      "other": "Other income",
+      "loan": "Borrowed",
+      "transfer": "Moved in from your wallets",
+      "passThrough": "Paid back to you"
+    },
+    "rowTag": {
+      "transfer": "Transfer",
+      "holding": "Investment"
+    },
+    "sideSwitch": "Spending or income"
   },
   "analyticsConsent": {
     "title": "Privacy & Analytics",

@@ -252,10 +252,12 @@ class DashboardService:
             # Income/Expenses are for the selected period
             total_income = summary.get("total_income", Decimal("0"))
             total_expenses = summary.get("total_expenses", Decimal("0"))
-            # Expenses with the investment purchases taken out — see the query.
-            # Only the emergency-fund figure uses this; the savings rate and cash
-            # flow still count every outflow, which is what those mean.
+            # Own money (see get_summary): income without transfers in, sale
+            # proceeds, loans or pass-through, and spending without transfers out,
+            # holding purchases or pass-through. The savings rate and the emergency
+            # fund use these, as /review does; cash flow still counts every row.
             living_expenses = summary.get("living_expenses", total_expenses)
+            own_income = summary.get("own_income", total_income)
 
             # Calculate all three wallet balances (transactions query + the shared holdings)
             (
@@ -298,9 +300,9 @@ class DashboardService:
 
             # Calculate savings rate
             savings_rate = 0.0
-            if total_income > 0:
+            if own_income > 0:
                 savings_rate = float(
-                    (total_income - total_expenses) / total_income * 100
+                    (own_income - living_expenses) / own_income * 100
                 )
 
             # Legacy fields for backward compatibility
@@ -322,6 +324,8 @@ class DashboardService:
                 # Period statistics
                 total_income=total_income,
                 total_expenses=total_expenses,
+                own_income=own_income,
+                living_expenses=living_expenses,
                 savings_rate=round(savings_rate, 2),
                 portfolio_change=portfolio_summary.get("day_change", Decimal("0")),
                 monthly_change=total_income - total_expenses,

@@ -547,11 +547,40 @@
     "horizonWarning": "{{amount}} of this goal is in stocks, funds or crypto, and it is due in {{months}} months. Money needed within 3 years is safer in a deposit: a market fall may not recover in time.",
     "horizonShort": "Due within 3 years, with money in stocks, funds or crypto.",
     "goalLot": "Goal",
-    "goalLotHint": "Bought with a goal's reserved money; selling it returns the proceeds to that goal."
+    "goalLotHint": "Counts toward a goal; selling it returns the proceeds to that goal.",
+    "investThis": "Invest this money"
   },
   "noMatch": {
     "title": "No goals match these filters",
     "subtitle": "Your goals are still here. Change or clear the filters to see them.",
     "clear": "Clear filters"
+  },
+  "history": {
+    "title": "History",
+    "save": "Save",
+    "confirmDelete": "Delete",
+    "editAria": "Edit the entry of {{date}}",
+    "deleteAria": "Delete the entry of {{date}}",
+    "updated": "Entry updated",
+    "deleted": "Entry deleted",
+    "failed": "Could not change this entry",
+    "kind": {
+      "reserve": "Set aside",
+      "release": "Taken back",
+      "legacy": "Earlier progress",
+      "gain": "Sale gain or loss",
+      "assign": "Linked holding"
+    }
+  },
+  "link": {
+    "title": "Counts toward a goal",
+    "hint": "Link a holding you already own to a goal. No money moves: the goal's value follows this holding's market value, and selling it returns the money to the goal.",
+    "choose": "Choose a goal",
+    "link": "Link",
+    "unlink": "Unlink",
+    "noGoals": "No goal can take investments yet.",
+    "linked": "Holding linked to the goal",
+    "unlinked": "Holding unlinked from the goal",
+    "failed": "Couldn't change the goal link"
   }
 }

@@ -191,6 +191,8 @@ class GoalResponse(GoalBase):
     tracks_emergency: bool = Field(False, serialization_alias="tracksEmergency")
     invested_amount: Decimal = Field(Decimal("0"), serialization_alias="investedAmount")
     at_risk_amount: Decimal = Field(Decimal("0"), serialization_alias="atRiskAmount")
+    # What the goal's lots cost (TWD, today's rate): investedAmount − this is their gain.
+    invested_cost: Decimal = Field(Decimal("0"), serialization_alias="investedCost")
     value_amount: Optional[Decimal] = Field(None, serialization_alias="valueAmount")
     status: str
     started_at: datetime = Field(serialization_alias="startedAt")
@@ -214,6 +216,20 @@ class GoalContributionCreate(BaseModel):
 
     # Whole cents: the column is Numeric(20,2), so 0.004 would be stored as 0.00.
     amount: Decimal = Field(..., gt=0, decimal_places=2)
+    contribution_date: Optional[datetime] = Field(
+        None,
+        validation_alias="contributionDate",
+        serialization_alias="contributionDate",
+    )
+    notes: Optional[str] = Field(None, max_length=10000)
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class GoalContributionUpdate(BaseModel):
+    """Correct a reserve, release or legacy row: its amount (always positive), date or note."""
+
+    amount: Optional[Decimal] = Field(None, gt=0, decimal_places=2)
     contribution_date: Optional[datetime] = Field(
         None,
         validation_alias="contributionDate",

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Optional
 
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException, status as http_status
+from fastapi import Depends, FastAPI, Header, HTTPException, Response, status as http_status
 from fastapi.middleware.cors import CORSMiddleware
 
 # Add the app directory to the Python path
@@ -28,6 +28,7 @@ from app.core.config import get_settings
 from app.core.database import init_db
 from app.core.exceptions import setup_exception_handlers
 from app.core.logger import get_logger, setup_logging
+from app.core import metrics
 from app.middleware.cors import setup_cors
 from app.middleware.pure_asgi import setup_pure_asgi_middleware
 from app.middleware.rate_limit import setup_rate_limiting
@@ -216,6 +217,7 @@ def create_app() -> FastAPI:
     setup_rate_limiting(app)
     setup_cors(app)
     setup_pure_asgi_middleware(app)
+    app.add_middleware(metrics.MetricsMiddleware)  # outermost: times the whole stack
 
     # Setup exception handlers
     setup_exception_handlers(app)
@@ -300,6 +302,11 @@ def create_app() -> FastAPI:
             "service": "aspiro-backend",
             "commit": os.getenv("GIT_SHA", "unknown"),
         }
+
+    # Outside /api/v1, which is all Caddy forwards: only the host can scrape it.
+    @app.get("/metrics", include_in_schema=False)
+    async def prometheus_metrics():
+        return Response(content=await metrics.render(), media_type=metrics.CONTENT_TYPE)
 
     @app.get("/health/detailed", tags=["Health"])
     async def detailed_health_check(x_health_key: Optional[str] = Header(default=None)):

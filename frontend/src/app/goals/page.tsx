@@ -576,6 +576,8 @@ function DesktopGoalsPage() {
                                     legacyAmount={goal.legacyAmount}
                                     investedAmount={goal.investedAmount}
                                     atRiskAmount={goal.atRiskAmount}
+                                    investedCost={goal.investedCost}
+                                    goalId={goal.id}
                                     valueAmount={goal.valueAmount}
                                     tracksEmergency={goal.tracksEmergency}
                                     onContribute={() => handleContribute(goal)}
@@ -614,6 +616,8 @@ function DesktopGoalsPage() {
                                     legacyAmount={goal.legacyAmount}
                                     investedAmount={goal.investedAmount}
                                     atRiskAmount={goal.atRiskAmount}
+                                    investedCost={goal.investedCost}
+                                    goalId={goal.id}
                                     valueAmount={goal.valueAmount}
                                     tracksEmergency={goal.tracksEmergency}
                                     // A finished goal's leftover cash is released from here.

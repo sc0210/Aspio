@@ -30,11 +30,14 @@ WORKDIR /app
 
 # MALLOC_ARENA_MAX=2: glibc creates per-thread malloc arenas that inflate RSS
 # in threaded workloads (uvicorn + asyncio.to_thread); cap them for the 512MB host.
+# PROMETHEUS_MULTIPROC_DIR: where each uvicorn worker writes its request counts
+# for /metrics to sum (app/core/metrics.py).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
     PATH="/opt/venv/bin:$PATH" \
-    MALLOC_ARENA_MAX=2
+    MALLOC_ARENA_MAX=2 \
+    PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus-metrics
 
 # tesseract-ocr + language data power receipt scanning; poppler-utils lets
 # pdf2image rasterise PDF receipts before OCR. chi-tra is not optional here —

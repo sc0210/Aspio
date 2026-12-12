@@ -15,9 +15,9 @@ pytestmark = [pytest.mark.asyncio, pytest.mark.database]
 BASE = "/api/v1/portfolio"
 
 
-def lot(pf, user, symbol, market="TW", active=True):
+def lot(pf, user, symbol, market="TW", active=True, type="etf"):
     return PortfolioHolding(
-        id=uuid4(), portfolio_id=pf.id, user_id=user.id, symbol=symbol, name=symbol, type="etf",
+        id=uuid4(), portfolio_id=pf.id, user_id=user.id, symbol=symbol, name=symbol, type=type,
         exchange="TWSE", currency="TWD", market=market, wallet_type=HoldingWalletType.PORTFOLIO,
         quantity=Decimal("1"), average_cost=Decimal("1"), current_price=Decimal("1"),
         total_cost=Decimal("1"), total_value=Decimal("1"), gain_loss=Decimal("0"),
@@ -53,6 +53,30 @@ async def test_fetch_all_uses_the_default_portfolios_active_symbols(authenticate
     d = r.json()["data"]
     assert sorted(d["symbols"]) == ["0050", "2330", "VT"]
     assert d["markets"] == {"0050": "TW", "2330": "TW", "VT": "US"}
+
+
+async def test_fetch_all_stores_a_crypto_lot_under_crypto(authenticated_client, portfolios, async_session, fetcher):
+    """A US label on a crypto lot must not reach the fetch: its rows would make
+    Bitcoin's weekends US sessions, and every US stock stale on a Monday."""
+    async_session.add(lot(portfolios["main"], await _owner(async_session, portfolios), "BTC-USD",
+                          market="US", type="crypto"))
+    await async_session.commit()
+    r = authenticated_client.post(f"{BASE}/historical-prices/fetch-all")
+    assert r.status_code == 200, r.text[:300]
+    assert r.json()["data"]["markets"]["BTC-USD"] == "CRYPTO"
+
+
+async def test_fetch_all_resolves_disagreeing_lots_like_the_nightly_sync(authenticated_client, portfolios, async_session, fetcher):
+    """A TW code also labelled US is TW, whichever lot the query returns last."""
+    async_session.add(lot(portfolios["main"], await _owner(async_session, portfolios), "0050", market="US"))
+    await async_session.commit()
+    r = authenticated_client.post(f"{BASE}/historical-prices/fetch-all")
+    assert r.json()["data"]["markets"]["0050"] == "TW"
+
+
+async def _owner(session, portfolios):
+    from app.modules.users.models import User
+    return await session.get(User, portfolios["main"].user_id)
 
 
 async def test_fetch_all_for_a_named_portfolio(authenticated_client, portfolios, fetcher):

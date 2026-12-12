@@ -16,6 +16,8 @@ interface MonthlyInsightCardProps {
   stats: {
     monthlyIncome?: number;
     monthlyExpenses?: number;
+    ownIncome?: number;
+    livingExpenses?: number;
     savingsRate?: number;
   };
   dateRange?: string;
@@ -29,15 +31,17 @@ export function MonthlyInsightCard({ stats, dateRange, trendData }: MonthlyInsig
 
   const income = stats.monthlyIncome || 0;
   const expenses = stats.monthlyExpenses || 0;
-  const net = income - expenses;
-  const computedSavingsRate = income > 0 ? ((net / income) * 100) : 0;
+  // The bars count every row; "Net Saved" and the rate are own money, as on /review.
+  const ownIncome = stats.ownIncome ?? income;
+  const net = ownIncome - (stats.livingExpenses ?? expenses);
+  const computedSavingsRate = ownIncome > 0 ? ((net / ownIncome) * 100) : 0;
   const savingsRate = typeof stats.savingsRate === 'number' ? stats.savingsRate : computedSavingsRate;
   const expenseRatio = income > 0 ? (expenses / income) * 100 : 0;
   const maxValue = Math.max(income, expenses, 1);
   const incomeBarWidth = (income / maxValue) * 100;
   const expenseBarWidth = (expenses / maxValue) * 100;
   const savingsRateColor =
-    income <= 0 ? 'text-gray-500 dark:text-gray-400' :
+    ownIncome <= 0 ? 'text-gray-500 dark:text-gray-400' :
     savingsRate >= 20 ? 'text-prosperity-700 dark:text-prosperity-400' :
     savingsRate >= 0  ? 'text-amber-700 dark:text-amber-400' :
                         'text-error-700 dark:text-error-400';
@@ -146,7 +150,7 @@ export function MonthlyInsightCard({ stats, dateRange, trendData }: MonthlyInsig
             </div>
             <div className={cn(
               'w-24 flex-shrink-0 rounded-xl px-3 py-2.5 flex flex-col items-center justify-center',
-              income <= 0
+              ownIncome <= 0
                 ? 'bg-gray-50 dark:bg-gray-700/40'
                 : savingsRate >= 20
                 ? 'bg-prosperity-50 dark:bg-prosperity-900/20'
@@ -159,7 +163,7 @@ export function MonthlyInsightCard({ stats, dateRange, trendData }: MonthlyInsig
               </p>
               <p className={`text-xl font-bold leading-tight ${savingsRateColor}`}>
                 {/* No income: a rate of nothing isn't 0%. */}
-                {income <= 0 ? '—' : isValueVisible ? `${savingsRate.toFixed(1)}%` : '•••%'}
+                {ownIncome <= 0 ? '—' : isValueVisible ? `${savingsRate.toFixed(1)}%` : '•••%'}
               </p>
             </div>
           </div>

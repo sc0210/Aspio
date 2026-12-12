@@ -8,6 +8,7 @@ import { useScrollLock } from '@/hooks/useScrollLock';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/cn';
 import { Modal } from '@/components/ui/Modal';
+import { GoalContributionHistory } from '@/components/goals/GoalContributionHistory';
 
 interface ContributeModalProps {
     isOpen: boolean;
@@ -278,6 +279,8 @@ export function ContributeModal({
                   </button>
               </div>
           </form>
+
+          <GoalContributionHistory goalId={goalId} currency={currency} />
         </Modal>
     );
 }

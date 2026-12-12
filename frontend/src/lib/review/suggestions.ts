@@ -11,6 +11,8 @@
  * advice and the verdict above it cannot disagree.
  */
 
+import { getExpenseGroupKey } from '@/utils/expenseGroups';
+import { PASS_THROUGH_SLICE } from './incomeSources';
 import type { MonthContext } from './context';
 import type { CategoryLine, MonthReview } from './summary';
 
@@ -53,41 +55,51 @@ function biggestRise(lines: CategoryLine[]): CategoryLine | undefined {
 export function monthSuggestions(review: MonthReview, context?: MonthContext): Suggestion[] {
     if (review.isEmpty) return [];
     const out: Suggestion[] = [];
-    const spend = Math.max(review.expenses, 1);
-    const top = review.categories.find((c) => c.amount > 0);
+    const spend = Math.max(review.livingExpenses, 1);
+    // Living costs only: a transfer to Emergency, a stock purchase or a deposit
+    // is not a line to cut back on, nor a "new regular" to think about.
+    const living = review.categories.filter(
+        (c) => c.category !== PASS_THROUGH_SLICE && getExpenseGroupKey(c.category) !== null,
+    );
+    const top = living.find((c) => c.amount > 0);
 
     if (review.range.partial) {
         // A running month: totals are incomplete, so judge the pace, not the month.
         // `range.days` is days elapsed; the projection needs the whole month.
         const [y, m] = review.range.key.split('-').map(Number);
         const monthDays = new Date(y, m, 0).getDate();
-        const projected = review.perDay * monthDays;
-        const previous = review.expenses - review.expensesChange.amount;
+        // Living costs, like every other prompt here: a stock purchase or a
+        // transfer to Emergency is not a pace of spending to project.
+        const perDay = review.range.days > 0 ? review.livingExpenses / review.range.days : 0;
+        const projected = perDay * monthDays;
+        const previous = review.livingExpenses - review.livingExpensesChange.amount;
         // Rent and bills land early, so a straight-line projection in the first
         // half of a month triples them. Only project once half the month is in.
         const enoughOfMonth = review.range.days * 2 >= monthDays;
         if (enoughOfMonth && review.hasPrevious && previous > 0 && projected > previous * 1.1) {
             out.push({ kind: 'pace', tone: 'info', weight: projected - previous, projected, previous });
         }
-    } else if (review.net < 0 && review.income > 0) {
-        // No income recorded: "spent more than came in" is true of every such month and says nothing.
-        out.push({ kind: 'overspent', tone: 'warn', weight: -review.net * 2, shortfall: -review.net, category: top?.category });
+    } else if (review.kept < 0 && review.ownIncome > 0) {
+        // Judged on own money: buying stock or topping up Emergency is not
+        // overspending. No income earned: "spent more than you earned" is true
+        // of every such month and says nothing.
+        out.push({ kind: 'overspent', tone: 'warn', weight: -review.kept * 2, shortfall: -review.kept, category: top?.category });
     } else if (review.savingsRate !== undefined && review.savingsRate < TARGET_RATE) {
-        const gap = (TARGET_RATE / 100) * review.income - review.net;
+        const gap = (TARGET_RATE / 100) * review.ownIncome - review.kept;
         if (gap > 0) out.push({ kind: 'saveMore', tone: 'info', weight: gap, rate: review.savingsRate, gap });
     } else if (review.savingsRate !== undefined && review.savingsRate >= STRONG_RATE) {
-        out.push({ kind: 'putToWork', tone: 'good', weight: review.net * 0.5, kept: review.net });
+        out.push({ kind: 'putToWork', tone: 'good', weight: review.kept * 0.5, kept: review.kept });
     }
 
     if (review.hasPrevious) {
-        const rise = biggestRise(review.categories);
+        const rise = biggestRise(living);
         if (rise && rise.change >= spend * SPIKE_SHARE) {
             const percent = rise.previous > 0 ? (rise.change / rise.previous) * 100 : undefined;
             if (percent === undefined || percent >= SPIKE_PERCENT) {
                 out.push({ kind: 'categorySpike', tone: 'warn', weight: rise.change, category: rise.category, amount: rise.amount, previous: rise.previous, percent });
             }
         }
-        const fresh = review.categories
+        const fresh = living
             .filter((l) => l.previous === 0 && l.amount >= spend * SPIKE_SHARE)
             .sort((a, b) => b.amount - a.amount)[0];
         if (fresh) {
@@ -97,7 +109,7 @@ export function monthSuggestions(review: MonthReview, context?: MonthContext): S
 
     if (context && context.vsAverage !== undefined && context.averageNet > 0) {
         const gap = -context.vsAverage;
-        if (gap >= context.averageNet * AVERAGE_MISS && review.net >= 0) {
+        if (gap >= context.averageNet * AVERAGE_MISS && review.kept >= 0) {
             out.push({ kind: 'belowAverage', tone: 'warn', weight: gap, gap, average: context.averageNet });
         }
     }

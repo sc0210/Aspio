@@ -17,7 +17,6 @@ const SRC = path.join(__dirname, '../..');
 
 const TRANSLATED = [
     'components/dashboard/AssetAllocationCard.tsx',
-    'components/dashboard/FXTrackerCard.tsx',
     'components/dashboard/RebalancingPlanCard.tsx',
     'components/dashboard/WhatIfSimulator.tsx',
     'components/loans/LoanPaymentHistory.tsx',

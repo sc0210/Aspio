@@ -123,7 +123,7 @@ function TransactionRowBase({
                   )}
                   {transaction.passThrough && (
                     <span
-                      title={t('transactions:passThrough.badgeTitle', 'Not your own money: left out of spending and income figures')}
+                      title={t('transactions:passThrough.badgeTitle', 'Not your own money: left out of the Monthly Summary and averages')}
                       className="flex-shrink-0 px-1.5 py-0.5 rounded-full font-medium whitespace-nowrap bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
                     >
                       {t('transactions:passThrough.badge', 'Not mine')}

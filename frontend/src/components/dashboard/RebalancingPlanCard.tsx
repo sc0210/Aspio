@@ -1,12 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ShoppingCartIcon,
   BanknotesIcon,
   CheckCircleIcon,
-  ChevronRightIcon,
   InformationCircleIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/utils/cn';
@@ -28,17 +26,14 @@ interface RebalancingPlanCardProps {
   actions: RebalancingAction[];
   availableFunds: number;
   totalDeficit: number;
-  onExecute?: (action: RebalancingAction) => void;
 }
 
 export function RebalancingPlanCard({
   actions,
   availableFunds,
   totalDeficit,
-  onExecute: _onExecute
 }: RebalancingPlanCardProps) {
   const { t } = useTranslation('dashboard');
-  const [selectedActions, setSelectedActions] = useState<Set<number>>(new Set());
 
   const formatCurrency = (value: number) =>
     formatCurrencyUtil(value, 'TWD', value >= 100000 ? { compact: true } : { precision: 0 });
@@ -68,20 +63,6 @@ export function RebalancingPlanCard({
       default: return t('rebalancing.plan.priority.low');
     }
   };
-
-  const toggleAction = (index: number) => {
-    const newSelected = new Set(selectedActions);
-    if (newSelected.has(index)) {
-      newSelected.delete(index);
-    } else {
-      newSelected.add(index);
-    }
-    setSelectedActions(newSelected);
-  };
-
-  const selectedTotal = Array.from(selectedActions).reduce((sum, index) => {
-    return sum + actions[index].amount;
-  }, 0);
 
   return (
     <Card padding="lg" radius="xl" shadow="none">
@@ -162,18 +143,11 @@ export function RebalancingPlanCard({
             <div className="space-y-2">
               {sellActions.map((action, _index) => {
                 const globalIndex = actions.indexOf(action);
-                const isSelected = selectedActions.has(globalIndex);
 
                 return (
                   <div
                     key={globalIndex}
-                    className={cn(
-                      'border rounded-lg p-4 cursor-pointer transition-all',
-                      isSelected
-                        ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20'
-                        : 'border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-700'
-                    )}
-                    onClick={() => toggleAction(globalIndex)}
+                    className="border border-gray-200 dark:border-gray-700 rounded-lg p-4"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -194,7 +168,7 @@ export function RebalancingPlanCard({
                           </span>
                           {action.shares != null && action.shares > 0 && action.currentPrice != null && action.currentPrice > 0 && (
                             <span className="text-gray-500 dark:text-gray-400">
-                              {t('rebalancing.plan.shareEstimate', { shares: action.shares.toFixed(0), price: formatCurrency(action.currentPrice) })}
+                              {t('rebalancing.plan.shareEstimate', { shares: action.shares.toLocaleString(undefined, { maximumFractionDigits: 8 }), price: formatCurrency(action.currentPrice) })}
                             </span>
                           )}
                           {action.estimatedFee != null && action.estimatedFee > 0 && (
@@ -204,10 +178,6 @@ export function RebalancingPlanCard({
                           )}
                         </div>
                       </div>
-                      <ChevronRightIcon className={cn(
-                        'w-5 h-5 transition-transform',
-                        isSelected ? 'rotate-90 text-orange-700 dark:text-orange-600' : 'text-gray-500 dark:text-gray-400'
-                      )} />
                     </div>
                   </div>
                 );
@@ -226,18 +196,11 @@ export function RebalancingPlanCard({
             <div className="space-y-2">
               {buyActions.map((action, _index) => {
                 const globalIndex = actions.indexOf(action);
-                const isSelected = selectedActions.has(globalIndex);
 
                 return (
                   <div
                     key={globalIndex}
-                    className={cn(
-                      'border rounded-lg p-4 cursor-pointer transition-all',
-                      isSelected
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                        : 'border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-700'
-                    )}
-                    onClick={() => toggleAction(globalIndex)}
+                    className="border border-gray-200 dark:border-gray-700 rounded-lg p-4"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -258,7 +221,7 @@ export function RebalancingPlanCard({
                           </span>
                           {action.shares != null && action.shares > 0 && action.currentPrice != null && action.currentPrice > 0 && (
                             <span className="text-gray-500 dark:text-gray-400">
-                              {t('rebalancing.plan.shareEstimate', { shares: action.shares.toFixed(0), price: formatCurrency(action.currentPrice) })}
+                              {t('rebalancing.plan.shareEstimate', { shares: action.shares.toLocaleString(undefined, { maximumFractionDigits: 8 }), price: formatCurrency(action.currentPrice) })}
                             </span>
                           )}
                           {action.estimatedFee != null && action.estimatedFee > 0 && (
@@ -268,10 +231,6 @@ export function RebalancingPlanCard({
                           )}
                         </div>
                       </div>
-                      <ChevronRightIcon className={cn(
-                        'w-5 h-5 transition-transform',
-                        isSelected ? 'rotate-90 text-blue-600' : 'text-gray-500 dark:text-gray-400'
-                      )} />
                     </div>
                   </div>
                 );
@@ -281,44 +240,11 @@ export function RebalancingPlanCard({
         )}
       </div>
 
-      {/* Action Buttons */}
+      {/* Nothing here places an order: the user trades at their broker. */}
       {actions.length > 0 && (
-        <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {t('rebalancing.plan.selectedCount', { count: selectedActions.size })}
-              </p>
-              {selectedActions.size > 0 && (
-                <p className="text-lg font-semibold text-gray-900 dark:text-white">
-                  {t('rebalancing.plan.selectedTotal', { amount: formatCurrency(selectedTotal) })}
-                </p>
-              )}
-            </div>
-            <div className="flex gap-3">
-              <button
-                className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                onClick={() => setSelectedActions(new Set())}
-              >
-                {t('rebalancing.plan.clearSelection')}
-              </button>
-              <button
-                className={cn(
-                  'px-4 py-2 rounded-lg font-medium transition-colors',
-                  selectedActions.size > 0
-                    ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                    : 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
-                )}
-                disabled={selectedActions.size === 0}
-              >
-                {t('rebalancing.plan.executeSelected')}
-              </button>
-            </div>
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
-            {t('rebalancing.plan.executeWarning')}
-          </p>
-        </div>
+        <p className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 text-center">
+          {t('rebalancing.plan.executeWarning')}
+        </p>
       )}
 
       {/* Empty State */}

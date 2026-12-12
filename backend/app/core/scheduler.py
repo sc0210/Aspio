@@ -25,7 +25,7 @@ from app.modules.portfolio.price_update_service import PriceUpdateService
 from app.modules.portfolio.historical_price_service import HistoricalPriceService
 from app.modules.portfolio.models import PortfolioHolding
 from app.modules.users.models import User
-from app.modules.portfolio.market_data_service import resolve_symbol_market
+from app.modules.portfolio.market_data_service import holding_price_market, resolve_symbol_market
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +202,9 @@ async def sync_historical_data_for_all_users(days: int = 7):
                 or sym.endswith("-LEND")
             ):
                 continue
-            markets_by_symbol.setdefault(row.symbol, set()).add(row.market)
+            markets_by_symbol.setdefault(row.symbol, set()).add(
+                holding_price_market(row.market, row.type)
+            )
 
         symbol_markets = {
             symbol: resolve_symbol_market(symbol, candidates)

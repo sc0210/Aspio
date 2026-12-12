@@ -321,6 +321,85 @@
       "title": "取代所有交易",
       "message": "⚠️ 這將刪除現有的 {{existing}} 筆交易，並以 {{incoming}} 筆新交易取代。\n\n確定要繼續嗎？",
       "confirm": "取代"
+    },
+    "description": "從 CSV 批次匯入交易，或匯出目前的交易記錄",
+    "exportHint": "將交易記錄下載為 CSV 檔，可依日期範圍篩選出需要的資料。",
+    "dateRange": "日期範圍",
+    "presets": {
+      "all": "全部",
+      "last30": "最近 30 天",
+      "last90": "最近 90 天",
+      "thisYear": "今年",
+      "lastYear": "去年",
+      "custom": "自訂"
+    },
+    "from": "起",
+    "to": "迄",
+    "exporting": "匯出中…",
+    "exportButton": "匯出 CSV",
+    "importHint": "上傳含有交易記錄的 CSV 檔，請確認格式正確。",
+    "importMode": "匯入方式：",
+    "append": {
+      "label": "附加（加到現有記錄）",
+      "hint": "保留目前的交易並加入新交易"
+    },
+    "replace": {
+      "label": "取代（先刪除全部）",
+      "hint": "匯入前先刪除目前所有交易"
+    },
+    "replaceWarning_one": "⚠️ 注意：匯入前會先刪除現有的 {{count}} 筆交易！",
+    "replaceWarning_other": "⚠️ 注意：匯入前會先刪除現有的 {{count}} 筆交易！",
+    "processing": "處理中…",
+    "chooseFile": "選擇 CSV 檔",
+    "downloadTemplate": "下載範本",
+    "requiredColumns": "CSV 欄位：",
+    "optional": "（選填）",
+    "previewTitle": "匯入預覽",
+    "validationErrors_one": "{{count}} 個驗證錯誤：",
+    "validationErrors_other": "{{count}} 個驗證錯誤：",
+    "moreErrors": "……還有 {{count}} 個錯誤",
+    "validRows_one": "{{count}} 筆有效交易可匯入",
+    "validRows_other": "{{count}} 筆有效交易可匯入",
+    "duplicates_one": "{{count}} 筆可能重複（已標示）",
+    "duplicates_other": "{{count}} 筆可能重複（已標示）",
+    "possibleDuplicate": "可能重複",
+    "columns": {
+      "date": "日期",
+      "type": "類型",
+      "amount": "金額",
+      "currency": "幣別",
+      "category": "分類",
+      "description": "說明",
+      "paymentMethod": "付款方式"
+    },
+    "importing": "匯入中…",
+    "importButton_one": "匯入 {{count}} 筆交易",
+    "importButton_other": "匯入 {{count}} 筆交易",
+    "cancel": "取消",
+    "rowErrors": {
+      "dateRequired": "第 {{row}} 列：缺少日期",
+      "dateInvalid": "第 {{row}} 列：日期格式錯誤，請用 YYYY-MM-DD",
+      "typeRequired": "第 {{row}} 列：缺少類型",
+      "typeInvalid": "第 {{row}} 列：類型必須是 \"income\"、\"expense\" 或 \"transfer\"",
+      "amountInvalid": "第 {{row}} 列：金額必須是正數",
+      "categoryRequired": "第 {{row}} 列：缺少分類"
+    },
+    "toast": {
+      "exported": "交易已匯出為 CSV",
+      "exportFailed": "匯出失敗：{{message}}",
+      "validationErrors_one": "發現 {{count}} 個驗證錯誤",
+      "validationErrors_other": "發現 {{count}} 個驗證錯誤",
+      "previewWithDuplicates_one": "預覽：{{total}} 筆交易（{{count}} 筆可能重複）",
+      "previewWithDuplicates_other": "預覽：{{total}} 筆交易（{{count}} 筆可能重複）",
+      "previewReady_one": "預覽：{{count}} 筆交易可匯入",
+      "previewReady_other": "預覽：{{count}} 筆交易可匯入",
+      "parseFailed": "無法解析 CSV：{{message}}",
+      "replaced_one": "已用 {{count}} 筆新交易取代全部交易",
+      "replaced_other": "已用 {{count}} 筆新交易取代全部交易",
+      "imported_one": "已匯入 {{count}} 筆交易",
+      "imported_other": "已匯入 {{count}} 筆交易",
+      "importFailed": "匯入失敗：{{message}}",
+      "unknownError": "未知錯誤"
     }
   },
   "incomeCategories": {
@@ -475,10 +554,8 @@
   "splitBadge": "分帳",
   "stats": {
     "averageTransaction": "平均交易金額",
-    "hideTransfers": "只計自己的收支",
-    "hideTransfersNote": "已排除自有錢包之間的轉帳，以及只是經手的錢（押金、代購、代墊）。下方清單仍會顯示這些交易，因此總計不再等於清單加總。",
     "loadFailed": "無法載入統計金額",
-    "netIncome": "淨收入",
+    "netIncome": "收支淨額",
     "totalExpenses": "總支出",
     "totalIncome": "總收入",
     "transactionCount": "交易筆數"
@@ -526,7 +603,8 @@
   },
   "types": {
     "expense": "支出",
-    "income": "收入"
+    "income": "收入",
+    "transfer": "轉帳"
   },
   "wallet": {
     "emergency": "緊急錢包",
@@ -539,16 +617,25 @@
     "noMatch": "沒有符合的交易",
     "searchLabel": "搜尋交易",
     "searchPlaceholder": "搜尋交易…",
-    "typeFilter": "類型"
+    "typeFilter": "類型",
+    "previousMonth": "上一個月",
+    "nextMonth": "下一個月",
+    "backToThisMonth": "回到本月",
+    "cashFlow": "現金流",
+    "net": "淨額",
+    "whereItWent": "錢花到哪裡",
+    "searchAllMonths": "搜尋結果（所有月份）",
+    "clearCategory": "取消篩選 {{category}}",
+    "inMonth": "{{month}}的交易"
   },
   "passThrough": {
     "chip": "不計入支出",
     "label": "不是我的支出",
     "labelIncome": "不是我的收入",
-    "hint": "押金、幫朋友代購、替家人付的帳單。錢包照常扣款，但不計入你的支出統計。",
-    "hintIncome": "退回的押金，或別人還你的錢。錢包照常增加，但不計入你的收入統計。",
+    "hint": "押金、幫朋友代購、替家人付的帳單。錢包照常扣款，也會算進當月收支；月度摘要與支出平均則不計入。",
+    "hintIncome": "退回的押金，或別人還你的錢。錢包照常增加，也會算進當月收支；月度摘要與收入平均則不計入。",
     "badge": "代墊",
-    "badgeTitle": "經手的錢：不計入收支統計"
+    "badgeTitle": "經手的錢：不計入月度摘要與平均"
   },
   "bills": {
     "title": "定期帳單",

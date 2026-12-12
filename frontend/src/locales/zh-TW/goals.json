@@ -542,11 +542,40 @@
     "horizonWarning": "此目標有 {{amount}} 投入股票、基金或加密貨幣，且將在 {{months}} 個月後到期。3 年內要用的錢放在定存較安全：市場下跌可能來不及回升。",
     "horizonShort": "3 年內到期，仍有資金投入股票、基金或加密貨幣。",
     "goalLot": "目標",
-    "goalLotHint": "以目標預留的資金買入；賣出後資金會回到該目標。"
+    "goalLotHint": "計入目標；賣出後的金額會回到該目標。",
+    "investThis": "投資這筆錢"
   },
   "noMatch": {
     "title": "沒有符合篩選條件的目標",
     "subtitle": "你的目標都還在，調整或清除篩選即可看到。",
     "clear": "清除篩選"
+  },
+  "history": {
+    "title": "紀錄",
+    "save": "儲存",
+    "confirmDelete": "刪除",
+    "editAria": "編輯 {{date}} 的紀錄",
+    "deleteAria": "刪除 {{date}} 的紀錄",
+    "updated": "已更新紀錄",
+    "deleted": "已刪除紀錄",
+    "failed": "無法修改這筆紀錄",
+    "kind": {
+      "reserve": "存入",
+      "release": "取回",
+      "legacy": "先前進度",
+      "gain": "賣出損益",
+      "assign": "連結持股"
+    }
+  },
+  "link": {
+    "title": "計入目標",
+    "hint": "把已持有的部位連結到目標。不會移動資金：目標的價值跟著這筆持股的市值變動，賣出後的金額會回到目標。",
+    "choose": "選擇目標",
+    "link": "連結",
+    "unlink": "取消連結",
+    "noGoals": "目前沒有可以投資的目標。",
+    "linked": "已將持股連結到目標",
+    "unlinked": "已取消持股與目標的連結",
+    "failed": "無法變更目標連結"
   }
 }
