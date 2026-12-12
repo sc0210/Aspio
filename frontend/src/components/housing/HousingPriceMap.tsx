@@ -37,6 +37,7 @@ const SHEAR = 0.22;
 const tilt = (x: number, y: number): [number, number] => [x + SHEAR * y, SQUASH * y];
 
 const COUNTIES = data.counties as Region[];
+const FOLDED = 6;
 const HSINCHU: Region[] = [...(data.towns.J as Region[]), ...COUNTIES.filter((c) => c.id === 'O')];
 
 function bounds(regions: Region[]) {
@@ -65,6 +66,7 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
     const money = (v: number) => (isValueVisible ? wan(v).replace(' ', ' ') : '•••');
     const [view, setView] = useState<View>('taiwan');
     const [selected, setSelected] = useState<string | null>(null);
+    const [showAll, setShowAll] = useState(false);
     // Columns rise once the map is on screen (instantly under reduced motion).
     const [grown, setGrown] = useState(false);
     useEffect(() => { const id = requestAnimationFrame(() => setGrown(true)); return () => cancelAnimationFrame(id); }, []);
@@ -84,6 +86,9 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
     const isUnlocked = (r: Region) => r.median != null && !r.sparse && r.median <= buyingPower;
     const pick = (id: string) => setSelected((s) => (s === id ? null : id));
     const chosen = regions.find((r) => r.id === selected) ?? null;
+    // Cheapest first: the unlocked, then the locked, then the thin and the unsold.
+    const list = [...game.unlocked].reverse().concat(game.locked, game.thin, regions.filter((x) => x.median == null)) as Region[];
+    const frontier = Math.max(0, Math.min(game.unlocked.length - 2, list.length - FOLDED));
     const priced = game.unlocked.length + game.locked.length;
     const unit = t(view === 'taiwan' ? 'housing.map.unitCounty' : 'housing.map.unitTown');
 
@@ -222,9 +227,11 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
                 </div>
             )}
 
-            {/* Every region as a button: the way to pick one on a phone or by keyboard. */}
+            {/* Every region as a button: the way to pick one on a phone or by keyboard.
+                Folded to the six around your buying power (the last two unlocked,
+                the next four to unlock): all 21 took half a phone screen. */}
             <ul className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                {[...game.unlocked].reverse().concat(game.locked, game.thin, regions.filter((x) => x.median == null)).map((r) => {
+                {(showAll ? list : list.slice(frontier, frontier + FOLDED)).map((r) => {
                     const region = r as Region;
                     return (
                         <li key={r.id}>
@@ -241,6 +248,12 @@ export function HousingPriceMap({ buyingPower, cashPct }: Props) {
                     );
                 })}
             </ul>
+            {list.length > FOLDED && (
+                <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}
+                    className="mt-2 w-full min-h-[44px] rounded-lg text-sm font-semibold text-primary-700 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                    {showAll ? t('housing.map.showLess', 'Show fewer') : t('housing.map.showAll', { n: list.length, defaultValue: 'Show all {{n}}' })}
+                </button>
+            )}
 
             <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
                 {t('housing.map.source', {

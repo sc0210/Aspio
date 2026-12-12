@@ -20,8 +20,20 @@ it('unlocks the counties your buying power reaches and names the next one', () =
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
 });
 
+it('folds the list to the six around your buying power, and unfolds to all', () => {
+  render(<HousingPriceMap buyingPower={6_700_000} cashPct={33} />);
+  // 2 unlocked (基隆市, 花蓮縣) then the next four to unlock.
+  const names = () => screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent).filter((x) => /[市縣]/.test(x ?? ''));
+  expect(names()).toHaveLength(6);
+  expect(names()[0]).toMatch(/基隆市/);
+  expect(names()[2]).toMatch(/屏東縣/);
+  fireEvent.click(screen.getByRole('button', { name: /housing\.map\.showAll/ }));
+  expect(names()).toHaveLength(22);
+});
+
 it('opens a region with its median, the cash it asks for, and how far off it is', () => {
   render(<HousingPriceMap buyingPower={6_700_000} cashPct={33} />);
+  fireEvent.click(screen.getByRole('button', { name: /housing\.map\.showAll/ }));
   fireEvent.click(screen.getByRole('button', { name: /台北市/ }));
   expect(screen.getByRole('button', { name: /台北市/ })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('housing.map.median')).toBeInTheDocument();
@@ -31,6 +43,7 @@ it('opens a region with its median, the cash it asks for, and how far off it is'
 it('drills into 新竹, where thin townships are listed but never unlocked', () => {
   render(<HousingPriceMap buyingPower={50_000_000} cashPct={33} />);
   fireEvent.click(screen.getByRole('button', { name: 'housing.map.view.hsinchu' }));
+  fireEvent.click(screen.getByRole('button', { name: /housing\.map\.showAll/ }));
   // 9 townships with enough sales (新竹市 counted as one), all within 5000萬.
   expect(screen.getByText(/housing\.map\.score\|unlocked=9,total=9/)).toBeInTheDocument();
   expect(screen.getByText('housing.map.all')).toBeInTheDocument();
@@ -44,6 +57,7 @@ it('drills into 新竹, where thin townships are listed but never unlocked', () 
 
 it('lists regions with no sales too, so a keyboard can reach them', () => {
   render(<HousingPriceMap buyingPower={6_700_000} cashPct={33} />);
+  fireEvent.click(screen.getByRole('button', { name: /housing\.map\.showAll/ }));
   fireEvent.click(screen.getByRole('button', { name: /連江縣/ }));
   expect(screen.getByText('housing.map.noSales')).toBeInTheDocument();
 });
