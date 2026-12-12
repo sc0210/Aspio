@@ -31,6 +31,7 @@ from .schemas import (
     GoalUpdate,
     GoalMilestoneCreate,
     GoalContributionCreate,
+    GoalContributionUpdate,
 )
 
 logger = logging.getLogger(__name__)
@@ -432,6 +433,83 @@ class GoalService:
         await self.repository.refresh(contribution)
         return contribution
 
+    async def list_contributions(self, goal_id: UUID, user_id: UUID) -> Optional[List[GoalContribution]]:
+        """A goal's rows, newest first; None when the goal is not the user's."""
+        if not await self.get_goal(goal_id, user_id):
+            return None
+        return await self.repository.contributions(goal_id)
+
+    async def update_contribution(
+        self, goal_id: UUID, contribution_id: UUID, user_id: UUID, data: GoalContributionUpdate
+    ) -> Optional[GoalContribution]:
+        """Correct a row's amount, date or note, under the rules the original move obeyed."""
+        goal, row = await self._editable_row(goal_id, contribution_id, user_id)
+        if row is None:
+            return None
+        try:
+            if data.amount is not None:
+                sign = Decimal("-1") if row.kind == ContributionKind.RELEASE.value else Decimal("1")
+                await self._check_cash_change(goal, row, sign * data.amount - row.amount)
+                row.amount = sign * data.amount
+            if data.contribution_date is not None:
+                row.contribution_date = data.contribution_date
+            if "notes" in data.model_fields_set:
+                row.notes = data.notes
+            await self._settle(goal)
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+        await self.repository.refresh(row)
+        return row
+
+    async def delete_contribution(self, goal_id: UUID, contribution_id: UUID, user_id: UUID) -> bool:
+        """Remove a row, as if that reservation, release or old entry never happened."""
+        goal, row = await self._editable_row(goal_id, contribution_id, user_id)
+        if row is None:
+            return False
+        try:
+            await self._check_cash_change(goal, row, -row.amount)
+            await self.repository.delete_contribution(row)
+            await self._settle(goal)
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+        return True
+
+    async def _editable_row(self, goal_id: UUID, contribution_id: UUID, user_id: UUID):
+        goal = await self._locked_goal(goal_id, user_id)
+        row = await self.repository.get_contribution(goal_id, contribution_id) if goal else None
+        if row is not None and row.kind == ContributionKind.GAIN.value:
+            # It mirrors a sale of the goal's holdings; change the sale instead.
+            raise BusinessLogicException("A sale's gain or loss follows the sale and cannot be edited here")
+        return goal, row
+
+    async def _check_cash_change(self, goal: Goal, row: GoalContribution, delta: Decimal) -> None:
+        """A change to what a goal holds obeys the rules of reserving or releasing that much.
+
+        `delta` is the change in the row's signed amount. A legacy row holds no
+        cash, so only reserve and release rows are checked.
+        """
+        if row.kind not in (ContributionKind.RESERVE.value, ContributionKind.RELEASE.value) or delta == 0:
+            return
+        if delta > 0:
+            cash = await life_cash(self.session, goal.user_id)
+            if delta > cash.available:
+                raise ValidationException(
+                    f"Only NT${max(cash.available, Decimal('0')):,.0f} of your Life Wallet is free to set aside",
+                    details={"available": str(cash.available), "amount": str(delta)},
+                )
+        else:
+            held = (await goal_money(self.session, goal.user_id, [goal.id])).get(goal.id)
+            reserved = held.reserved if held else Decimal("0")
+            if -delta > reserved:
+                raise ValidationException(
+                    f"Only NT${reserved:,.0f} is reserved for {goal.title}",
+                    details={"reserved": str(reserved), "amount": str(-delta)},
+                )
+
     async def record_sale_gain(
         self, goal_id: UUID, user_id: UUID, amount: Decimal, when: datetime, notes: str
     ) -> None:
@@ -490,6 +568,11 @@ class GoalService:
             notes=notes,
         )
         self.repository.add_contribution(contribution)
+        await self._settle(goal)
+        return contribution
+
+    async def _settle(self, goal: Goal) -> None:
+        """Bring the goal's progress, status and milestones in line with its rows (caller commits)."""
         # Progress is every contribution row (reservations.py). Re-read the sum
         # rather than adding to the loaded figure, so the column cannot drift
         # from the rows whatever ran before.
@@ -510,7 +593,6 @@ class GoalService:
             from app.modules.peers.service import PeerService
 
             await PeerService(self.session).sync_backed_goal(goal.shared_goal_id, goal.user_id)
-        return contribution
 
     @staticmethod
     def _check_milestones_sync(goal: Goal):

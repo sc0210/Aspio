@@ -224,6 +224,20 @@ class GoalContributionCreate(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
 
+class GoalContributionUpdate(BaseModel):
+    """Correct a reserve, release or legacy row: its amount (always positive), date or note."""
+
+    amount: Optional[Decimal] = Field(None, gt=0, decimal_places=2)
+    contribution_date: Optional[datetime] = Field(
+        None,
+        validation_alias="contributionDate",
+        serialization_alias="contributionDate",
+    )
+    notes: Optional[str] = Field(None, max_length=10000)
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
 class GoalContributionResponse(BaseModel):
     """Contribution response schema"""
 
