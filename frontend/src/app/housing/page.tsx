@@ -15,6 +15,7 @@ import { HousingPrinciples } from '@/components/housing/HousingPrinciples';
 import { MobileHousing } from '@/components/housing/MobileHousing';
 import { useHousingModel, INITIAL_DERIVED } from '@/components/housing/useHousingModel';
 import { PriceToIncomePanel } from '@/components/housing/PriceToIncomePanel';
+import { DownPaymentFundCard } from '@/components/housing/DownPaymentFundCard';
 
 function DesktopHousingPage() {
     const { t } = useTranslation('common');
@@ -50,6 +51,7 @@ function DesktopHousingPage() {
                         />
                         <PriceToIncomePanel housePrice={derived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths}
                             terms={derived.terms} monthlyExpenses={seed.monthlyExpenses} saved={seed.liquidFunds} />
+                        <DownPaymentFundCard housePrice={derived.housePrice} terms={derived.terms} monthlySaving={seed.monthlyIncome - seed.monthlyExpenses} />
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={derived.upfrontCash}

@@ -54,6 +54,8 @@ jest.mock('@/hooks/useOptimizedDashboard', () => ({
     }),
 }));
 // A household with real room to borrow, so the ceiling is a number that can move.
+// The house fund card reads goals; it has its own test.
+jest.mock('@/components/housing/DownPaymentFundCard', () => ({ DownPaymentFundCard: () => null }));
 jest.mock('@/hooks/useAnnualCashFlow', () => ({
     useAnnualCashFlow: () => ({
         avgMonthlyIncome: 150_000,
