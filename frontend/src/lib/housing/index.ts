@@ -10,3 +10,4 @@ export * from './timeline';
 export * from './carImpact';
 export * from './principles';
 export * from './priceToIncome';
+export * from './downPaymentFund';

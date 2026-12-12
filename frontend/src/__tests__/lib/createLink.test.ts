@@ -9,6 +9,13 @@ describe('createLinkDefaults (/goals?create=…)', () => {
     expect(retirement.defaults?.category).toBe('retirement');
   });
 
+  it("opens a down-payment goal for 'house:<TWD>', sized when the amount is valid", () => {
+    expect(createLinkDefaults('house:4950000').defaults).toMatchObject({ category: 'house_down_payment', target_amount: 4_950_000 });
+    expect(createLinkDefaults('house').defaults?.target_amount).toBeUndefined();
+    expect(createLinkDefaults('house:abc').defaults?.target_amount).toBeUndefined();
+    expect(createLinkDefaults('house:-5').defaults?.target_amount).toBeUndefined();
+  });
+
   it('opens nothing otherwise', () => {
     expect(createLinkDefaults(null).open).toBe(false);
     expect(createLinkDefaults('0').open).toBe(false);
