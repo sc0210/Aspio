@@ -1122,8 +1122,15 @@ export default function EditTransactionPage() {
     <SplitExpenseModal
       transaction={splitting ? savedRow : null}
       onClose={() => setSplitting(false)}
-      onSuccess={() => {
+      onSuccess={(split) => {
         setSplitting(false);
+        // Accepted at once with nothing left for you: your row is gone, so there is
+        // nothing to reload (it read "Transaction not found" over the success toast).
+        if (split?.status === 'active' && Number(split.my_share) === 0) {
+          toast.success(t('transactions:toast.splitAllTheirs', { name: split.partner_name, defaultValue: '{{name}} covers all of it; it is off your ledger' }));
+          router.push(returnTo);
+          return;
+        }
         toast.success(t('transactions:toast.splitSent', 'Sent to your partner'));
         setReloadKey((k) => k + 1);
       }}

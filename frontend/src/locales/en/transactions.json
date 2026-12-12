@@ -599,7 +599,8 @@
     "savedAddNext": "Saved. Add the next one.",
     "demoSaved": "Demo: saved for this session — sign up to keep real data",
     "investTagsFailed": "The holding was saved, but the tags were not. Try saving again.",
-    "splitSent": "Sent to your partner"
+    "splitSent": "Sent to your partner",
+    "splitAllTheirs": "{{name}} covers all of it; it is off your ledger"
   },
   "types": {
     "expense": "Expense",

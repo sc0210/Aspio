@@ -8,13 +8,14 @@ import { invalidateAllFinancialData } from '@/hooks/useDataSynchronization';
 import { apiClient } from '@/lib/api-client';
 import { Modal } from '@/components/ui/Modal';
 import { formatCurrency } from '@/utils/formatters';
-import type { PeerConnectionOut, SplitMethod, Transaction } from '@/shared/types';
+import type { PeerConnectionOut, SplitMethod, SplitOut, Transaction } from '@/shared/types';
 
 interface SplitExpenseModalProps {
   /** The expense to split; null when closed. */
   transaction: Transaction | null;
   onClose: () => void;
-  onSuccess: () => void;
+  /** The split as created: accepted already (status 'active') if the partner auto-accepts. */
+  onSuccess: (split: SplitOut | undefined) => void;
 }
 
 const INPUT =
@@ -77,7 +78,7 @@ export default function SplitExpenseModal({ transaction, onClose, onSuccess }: S
     setSubmitting(true);
     setError('');
     try {
-      await apiClient.splitTransaction({
+      const res = await apiClient.splitTransaction({
         transaction_id: transaction.id,
         connection_id: connectionId,
         method,
@@ -86,7 +87,7 @@ export default function SplitExpenseModal({ transaction, onClose, onSuccess }: S
       });
       // The expense now carries a split (and maybe a new amount).
       invalidateAllFinancialData(queryClient);
-      onSuccess();
+      onSuccess(res.data);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : t('savings.splits.errors.createFailed', 'Failed to split the bill'));

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/cn';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { useDialogStackEntry } from '@/hooks/useDialog';
+import { useKeyboardViewport } from '@/hooks/useKeyboardViewport';
 
 interface ModalProps {
   isOpen: boolean;
@@ -69,6 +70,9 @@ export function Modal({
   useScrollLock(isOpen);
   useDialogStackEntry(isOpen);
   const { t } = useTranslation('common');
+  // While a phone keyboard is up, hold the layers to the visible part of the screen.
+  const keyboard = useKeyboardViewport(isOpen);
+  const pinned = keyboard ? { top: keyboard.top, height: keyboard.height, bottom: 'auto' } : undefined;
 
   // Headless UI reports Escape and an outside click through one onClose. React's
   // keydown runs before Headless UI's window listener, so an Escape is marked
@@ -87,8 +91,8 @@ export function Modal({
       onKeyDown={(e) => { escapePressed.current = e.key === 'Escape'; }}
       className="relative z-50"
     >
-      <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="fixed inset-0 bg-black/50" style={pinned} aria-hidden="true" />
+      <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={pinned}>
         <DialogPanel
           className={cn(
             'relative flex w-full flex-col overflow-hidden bg-white dark:bg-gray-800 shadow-xl',
