@@ -395,6 +395,26 @@ class TransactionRepository:
 
         return stmt
 
+    async def logged_days(self, user_id: str, since: date) -> List[date]:
+        """The days since `since` with something the user recorded, newest first.
+
+        Completed rows only, and not the rows a partner's split writes into this
+        ledger: those are someone else's doing, not a day the user logged.
+        """
+        result = await self.db.execute(
+            select(Transaction.transaction_date)
+            .where(
+                Transaction.user_id == uuid_module.UUID(str(user_id)),
+                Transaction.is_deleted == False,  # noqa: E712
+                Transaction.status == TransactionStatus.COMPLETED,
+                Transaction.peer_split_share_id.is_(None),
+                Transaction.transaction_date >= since,
+            )
+            .distinct()
+            .order_by(desc(Transaction.transaction_date))
+        )
+        return list(result.scalars().all())
+
     async def set_day_order(self, user_id: str, day: date, ids: List[str]) -> List[str]:
         """Put the given rows of one day in the given order (#478).
 

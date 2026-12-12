@@ -615,5 +615,33 @@
     "source": "證交所 · 主計總處",
     "collecting": "正在蒐集市場歷史資料——每日更新會在首次執行時回補 2005 年以來的資料。",
     "shortTitle": "台股估值 · CAPE"
+  },
+  "today": {
+    "title": "今天",
+    "canSpend": "今天還能花",
+    "perDay": "／天",
+    "overBy": "已超過平常一個月 {{amount}}",
+    "basis_other": "平常一個月 {{usual}} · 已花 {{spent}} · 剩 {{count}} 天",
+    "lessThanLastMonth": "比上月同期少 {{pct}}%",
+    "moreThanLastMonth": "比上月同期多 {{pct}}%",
+    "needAMonth": "記滿一個月後，這裡會算出每天還能花多少。",
+    "loading": "載入中…",
+    "loadFailed": "本月花費載入失敗。",
+    "streak_other": "記帳連續 {{count}} 天",
+    "keepStreak_other": "今天還沒記帳 · 已連續 {{count}} 天",
+    "startStreak": "今天記一筆，開始連續記帳",
+    "dueToday": "今天",
+    "dueIn_other": "{{count}} 天後",
+    "waiting": {
+      "title": "待處理",
+      "splits_other": "{{count}} 筆分帳等你回覆",
+      "loan": "{{name}} 扣款 {{amount}}",
+      "bills_other": "{{count}} 筆帳單一週內到期",
+      "goals_other": "{{count}} 個目標進度落後",
+      "rebalance": "投資組合偏離目標最多 {{pts}} 個百分點",
+      "none": "目前沒有待處理的事",
+      "someFailed": "有些項目載入失敗。"
+    },
+    "committed": "待付 {{amount}}"
   }
 }

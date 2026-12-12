@@ -62,6 +62,7 @@ from .schemas import (
     ReminderAction,
     DayOrderRequest,
     DayOrderResponse,
+    LoggingStreakResponse,
 )
 from .models import TransactionType, TransactionWalletType
 from app.common.schemas import ApiResponse
@@ -373,6 +374,17 @@ async def update_wallet_transfer(
     except Exception as e:
         logger.error("Transfer update failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="An internal error occurred")
+
+
+@router.get("/logging-streak", response_model=ApiResponse[LoggingStreakResponse])
+async def get_logging_streak(
+    transaction_service: TransactionServiceDepends,
+    current_user: User = Depends(get_current_user),
+):
+    """Days in a row with something recorded (Taipei days), for the home page."""
+    return ApiResponse.success_response(
+        data=LoggingStreakResponse(**await transaction_service.logging_streak(current_user.id))
+    )
 
 
 # Registered before PUT /{transaction_id}, which would otherwise take "day-order"

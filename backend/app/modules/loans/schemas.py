@@ -98,6 +98,9 @@ class DebtAccountResponse(BaseModel):
     next_payment_date: Optional[date] = Field(
         None, description="Date of the next scheduled payment"
     )
+    last_payment_date: Optional[date] = Field(
+        None, description="Date of the latest recorded payment, if any"
+    )
 
     model_config = {"from_attributes": True}
 
