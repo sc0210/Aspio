@@ -18,7 +18,7 @@ const inputClass =
 
 /**
  * A goal's rows, newest first, each correctable: its amount or date, or the
- * whole row. A sale's gain or loss follows the sale, so it is shown, not edited.
+ * whole row. A sale's gain or loss follows the sale, so it is shown, not edited; so is a linked holding, undone by unlinking it.
  */
 export function GoalContributionHistory({ goalId, currency }: Props) {
     const { t } = useTranslation(['goals']);
@@ -99,7 +99,7 @@ export function GoalContributionHistory({ goalId, currency }: Props) {
                                         r.amount < 0 ? 'text-gray-600 dark:text-gray-300' : 'text-gray-900 dark:text-white')}>
                                         {r.amount > 0 ? '+' : '−'}{money(Math.abs(r.amount))}
                                     </span>
-                                    {kind !== 'gain' && (deleting === r.id ? (
+                                    {kind !== 'gain' && kind !== 'assign' && (deleting === r.id ? (
                                         <span className="flex items-center gap-1">
                                             <button type="button"
                                                 onClick={async () => { await edit.mutateAsync({ goalId, id: r.id, data: null }); setDeleting(null); }}

@@ -272,3 +272,35 @@ async def delete_goal_contribution(
     if not await get_goal_service(session).delete_contribution(goal_id, contribution_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Contribution not found")
     return ApiResponse.success_response(message="Contribution deleted")
+
+
+@router.post("/{goal_id}/holdings/{holding_id}", response_model=ApiResponse[GoalResponse])
+async def link_goal_holding(
+    goal_id: UUID,
+    holding_id: UUID,
+    current_user: CurrentUser,
+    session: AsyncSession = Depends(get_db),
+):
+    """Count a Portfolio lot the user already owns toward this goal (no cash moves)."""
+    service = get_goal_service(session)
+    goal = await service.link_holding(goal_id, holding_id, current_user.id)
+    if goal is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Goal or holding not found")
+    await service.attach_money([goal], current_user.id)
+    return ApiResponse.success_response(data=GoalResponse.model_validate(goal), message="Holding linked to the goal")
+
+
+@router.delete("/{goal_id}/holdings/{holding_id}", response_model=ApiResponse[GoalResponse])
+async def unlink_goal_holding(
+    goal_id: UUID,
+    holding_id: UUID,
+    current_user: CurrentUser,
+    session: AsyncSession = Depends(get_db),
+):
+    """Stop counting a linked lot toward this goal."""
+    service = get_goal_service(session)
+    goal = await service.unlink_holding(goal_id, holding_id, current_user.id)
+    if goal is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Goal or linked holding not found")
+    await service.attach_money([goal], current_user.id)
+    return ApiResponse.success_response(data=GoalResponse.model_validate(goal), message="Holding unlinked from the goal")

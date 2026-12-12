@@ -162,6 +162,7 @@ class GoalService:
             goal.legacy_amount = m.legacy
             goal.invested_amount = m.invested
             goal.at_risk_amount = m.at_risk
+            goal.invested_cost = m.invested_cost
             goal.tracks_emergency = _is_emergency_goal(goal)
             goal.value_amount = emergency if goal.tracks_emergency else m.value
         return goals
@@ -484,6 +485,8 @@ class GoalService:
         if row is not None and row.kind == ContributionKind.GAIN.value:
             # It mirrors a sale of the goal's holdings; change the sale instead.
             raise BusinessLogicException("A sale's gain or loss follows the sale and cannot be edited here")
+        if row is not None and row.kind == ContributionKind.ASSIGN.value:
+            raise BusinessLogicException("A linked holding is undone by unlinking it, not by editing its entry")
         return goal, row
 
     async def _check_cash_change(self, goal: Goal, row: GoalContribution, delta: Decimal) -> None:
@@ -521,6 +524,86 @@ class GoalService:
         goal = await self._locked_goal(goal_id, user_id)
         if goal is not None:
             await self._record(goal, ContributionKind.GAIN, amount.quantize(Decimal("0.01")), when, notes)
+
+    async def link_holding(self, goal_id: UUID, holding_id: UUID, user_id: UUID) -> Optional[Goal]:
+        """Count a lot the user already owns toward a goal, without moving cash.
+
+        Progress gains the lot's cost (an `assign` row); the goal's money gains
+        the lot's market value from then on, and a sale's proceeds return to the
+        goal's reserve, exactly as for a lot the goal bought. None: not found.
+        """
+        from app.modules.portfolio.models import HoldingWalletType
+        from app.modules.portfolio.repositories import HoldingRepository
+
+        # The lot's position lock first, then the goals': the order a sale takes.
+        lot = await HoldingRepository(self.session).get_by_id_locked(holding_id, user_id)
+        goal = await self._locked_goal(goal_id, user_id) if lot is not None else None
+        if lot is None or goal is None or not lot.is_active:
+            return None
+        if lot.goal_id is not None:
+            raise BusinessLogicException("This holding already counts toward a goal")
+        if getattr(lot.wallet_type, "value", lot.wallet_type) != HoldingWalletType.PORTFOLIO.value:
+            raise BusinessLogicException("Only Portfolio wallet holdings can count toward a goal; the Emergency wallet is the emergency fund")
+        if goal.status == GoalStatus.CANCELLED or _is_emergency_goal(goal):
+            raise BusinessLogicException("This goal cannot hold investments")
+        try:
+            cost = (Decimal(str(lot.total_cost or 0)) * await self._twd_rate(lot.currency)).quantize(Decimal("0.01"))
+            lot.goal_id = goal.id
+            row = await self._record(goal, ContributionKind.ASSIGN, cost, None, f"Linked {lot.symbol}")
+            row.extra_data = {"holding_id": str(lot.id), "quantity": str(lot.quantity)}
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+        return goal
+
+    async def unlink_holding(self, goal_id: UUID, holding_id: UUID, user_id: UUID) -> Optional[Goal]:
+        """Stop counting a linked lot toward the goal: progress loses the cost of what is left."""
+        from app.modules.portfolio.repositories import HoldingRepository
+
+        lot = await HoldingRepository(self.session).get_by_id_locked(holding_id, user_id)
+        goal = await self._locked_goal(goal_id, user_id) if lot is not None else None
+        if lot is None or goal is None or not lot.is_active or lot.goal_id != goal.id:
+            return None
+        link = next((  # newest first: the latest link or unlink is the one in force
+            r for r in await self.repository.contributions(goal.id)
+            if r.kind == ContributionKind.ASSIGN.value
+            and (r.extra_data or {}).get("holding_id") == str(lot.id)
+        ), None)
+        if link is None or link.amount <= 0:
+            # Its buy leg spent the goal's reserve: the money is the goal's.
+            raise BusinessLogicException("The goal bought this holding with its own money; sell it to free the money")
+        linked_qty = Decimal(str(link.extra_data.get("quantity") or 0))
+        held = Decimal(str(lot.quantity))
+        if linked_qty <= 0 or held > linked_qty:
+            # A goal-funded buy of the same symbol merged into it (_same_position).
+            raise BusinessLogicException("This holding now also holds units the goal bought; sell them instead")
+        # A sale since the link already moved progress by its gain or loss, so
+        # what leaves now is the cost of the units still held.
+        try:
+            lot.goal_id = None
+            row = await self._record(
+                goal, ContributionKind.ASSIGN,
+                -(link.amount * held / linked_qty).quantize(Decimal("0.01")), None, f"Unlinked {lot.symbol}",
+            )
+            row.extra_data = {"holding_id": str(lot.id), "quantity": str(-held)}
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+        return goal
+
+    async def _twd_rate(self, currency: Optional[str]) -> Decimal:
+        """Rate to TWD; refuses rather than record a foreign cost as if it were TWD."""
+        currency = (currency or "TWD").upper()
+        if currency == "TWD":
+            return Decimal("1")
+        from app.utils.exchange_rate_service import get_exchange_rate_service
+
+        rate = await get_exchange_rate_service(self.session).get_exchange_rate(currency, "TWD")
+        if not rate or Decimal(str(rate)) <= 0:
+            raise BusinessLogicException(f"No {currency}→TWD rate is available right now; try again later")
+        return Decimal(str(rate))
 
     async def _locked_goal(self, goal_id: UUID, user_id: UUID) -> Optional[Goal]:
         """The goal, read after its owner's goals are locked.

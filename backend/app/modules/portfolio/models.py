@@ -41,6 +41,22 @@ class HoldingWalletType(str, enum.Enum):
     EMERGENCY = "emergency"  # Emergency fund, not for trading
 
 
+# The emergency fund is cash or a fixed deposit, never invested in a market:
+# what the Emergency holding wallet accepts.
+EMERGENCY_HOLDING_TYPES = frozenset({"cash", "bond", "cpf", "gold_savings"})
+
+
+def emergency_type_error(wallet_type, asset_type) -> "str | None":
+    """Why this holding cannot sit in its wallet, or None when it can."""
+    wallet = getattr(wallet_type, "value", wallet_type)
+    if wallet == HoldingWalletType.EMERGENCY.value and asset_type not in EMERGENCY_HOLDING_TYPES:
+        return (
+            "The Emergency wallet holds cash or fixed deposits only "
+            f"({', '.join(sorted(EMERGENCY_HOLDING_TYPES))}), not {asset_type}."
+        )
+    return None
+
+
 class Portfolio(Base):
     """Portfolio model for tracking investment portfolios"""
 

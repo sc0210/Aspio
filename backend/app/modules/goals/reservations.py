@@ -10,16 +10,19 @@ available figure.
     reserved(goal) = Σ reserve/release rows + Σ signed TWD of its linked transactions
     spent(goal)    = Σ its linked expenses, in TWD (not the holdings it bought)
     legacy(goal)   = progress recorded before reservations existed (holds no cash)
-    progress       = Σ every contribution row: reserve/release, legacy, and the
+    progress       = Σ every contribution row: reserve/release, legacy, the
                      realized gain or loss of each sale of the goal's lots (kind
-                     gain), which keeps it equal to the money the goal has
-    invested(goal) = market value, in TWD, of the active lots its money bought
+                     gain) and the cost of lots linked to it (kind assign), which
+                     keeps it equal to the money the goal has
+    invested(goal) = market value, in TWD, of its active lots (bought or linked)
     value          = reserved + spent + legacy + invested (progress at market value)
 
 Investing goal money (portfolio_holdings.goal_id) is a Life expense carrying the
 goal's id, like paying from it, so reserved drops by the cost and Life's
 available cash does not move; the lot's market value is the goal's instead. A
 sale's proceeds carry the id back, so the reserve grows by what the lot fetched.
+A lot the user already owned can be linked instead (GoalService.link_holding):
+no cash moves, progress gains its cost, and from then on it is the goal's lot.
 
     Life available = Life balance − Σ reserved over the user's goals
 
@@ -59,6 +62,8 @@ class GoalMoney:
     # move with a market (stocks, funds, crypto), all in TWD.
     invested: Decimal = ZERO
     at_risk: Decimal = ZERO
+    # What those lots cost, in TWD at today's rate: invested − this is their gain.
+    invested_cost: Decimal = ZERO
 
     @property
     def value(self) -> Decimal:
@@ -112,8 +117,10 @@ async def goal_money(
     legacy: Dict[UUID, Decimal] = {}
     for goal_id, kind, total in (await db.execute(contributions)).all():
         total = Decimal(str(total))
-        if kind == ContributionKind.GAIN.value:
-            continue  # progress only: the sale's proceeds already hold the cash
+        if kind in (ContributionKind.GAIN.value, ContributionKind.ASSIGN.value):
+            # Progress only: a sale's proceeds already hold the cash, and a
+            # linked lot's market value is counted with the goal's lots below.
+            continue
         bucket = legacy if kind == ContributionKind.LEGACY.value else reserved
         bucket[goal_id] = bucket.get(goal_id, ZERO) + total
 
@@ -152,19 +159,24 @@ async def goal_money(
         select(PortfolioHolding.currency).where(and_(*lots)).distinct()
     )).scalars().all() if with_holdings else []
     invested: Dict[UUID, Decimal] = {}
+    invested_cost: Dict[UUID, Decimal] = {}
     at_risk: Dict[UUID, Decimal] = {}
     if with_holdings and currencies:
-        value = in_twd(PortfolioHolding.total_value, PortfolioHolding.currency,
-                       await twd_rates_for(db, currencies))
+        rates = await twd_rates_for(db, currencies)
+        value = in_twd(PortfolioHolding.total_value, PortfolioHolding.currency, rates)
+        # At today's rate too, so the gain shown is the market's, not the currency's.
+        cost = in_twd(PortfolioHolding.total_cost, PortfolioHolding.currency, rates)
         steady = PortfolioHolding.type.in_(sorted(STEADY_TYPES))
         rows = await db.execute(
-            select(PortfolioHolding.goal_id, steady, func.coalesce(func.sum(value), 0))
+            select(PortfolioHolding.goal_id, steady, func.coalesce(func.sum(value), 0),
+                   func.coalesce(func.sum(cost), 0))
             .where(and_(*lots))
             .group_by(PortfolioHolding.goal_id, steady)
         )
-        for goal_id, is_steady, total in rows.all():
+        for goal_id, is_steady, total, paid in rows.all():
             total = Decimal(str(total))
             invested[goal_id] = invested.get(goal_id, ZERO) + total
+            invested_cost[goal_id] = invested_cost.get(goal_id, ZERO) + Decimal(str(paid))
             if not is_steady:
                 at_risk[goal_id] = at_risk.get(goal_id, ZERO) + total
 
@@ -180,6 +192,7 @@ async def goal_money(
             legacy=cents(legacy, goal_id),
             invested=cents(invested, goal_id),
             at_risk=cents(at_risk, goal_id),
+            invested_cost=cents(invested_cost, goal_id),
         )
         for goal_id in {*reserved, *spent, *legacy, *invested}
     }
