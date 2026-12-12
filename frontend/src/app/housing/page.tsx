@@ -15,6 +15,13 @@ import { HousingPrinciples } from '@/components/housing/HousingPrinciples';
 import { MobileHousing } from '@/components/housing/MobileHousing';
 import { useHousingModel, INITIAL_DERIVED } from '@/components/housing/useHousingModel';
 import { PriceToIncomePanel } from '@/components/housing/PriceToIncomePanel';
+import dynamic from 'next/dynamic';
+
+// The map brings its own data (52 KB of outlines and prices): load it with the card.
+const HousingPriceMap = dynamic(
+    () => import('@/components/housing/HousingPriceMap').then((m) => ({ default: m.HousingPriceMap })),
+    { ssr: false },
+);
 import { DownPaymentFundCard } from '@/components/housing/DownPaymentFundCard';
 
 function DesktopHousingPage() {
@@ -23,6 +30,7 @@ function DesktopHousingPage() {
     // The simulator reports what its current inputs imply; every panel reads it
     // through useHousingModel, which the phone view shares.
     const [derived, setDerived] = useState<SimulatorDerived>(INITIAL_DERIVED);
+    const [ceiling, setCeiling] = useState<{ maxPrice: number; cashPct: number } | null>(null);
     const handleDerived = useCallback((d: SimulatorDerived) => setDerived(d), []);
     const { seed, affordability, houseContext, cashFlowBasisMonths, showSpinner, loadFailed, retry, startingPrice } = useHousingModel(derived);
 
@@ -48,10 +56,12 @@ function DesktopHousingPage() {
                             inputs={affordability}
                             cashFlowBasisMonths={cashFlowBasisMonths}
                             termsOwnedBySimulator
+                            onCeiling={setCeiling}
                         />
                         <PriceToIncomePanel housePrice={derived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths}
                             terms={derived.terms} monthlyExpenses={seed.monthlyExpenses} saved={seed.liquidFunds} />
                         <DownPaymentFundCard housePrice={derived.housePrice} terms={derived.terms} monthlySaving={seed.monthlyIncome - seed.monthlyExpenses} />
+                        {ceiling && <HousingPriceMap buyingPower={ceiling.maxPrice} cashPct={ceiling.cashPct} />}
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={derived.upfrontCash}

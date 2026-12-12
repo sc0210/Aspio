@@ -1,6 +1,7 @@
 'use client';
 
 import { QueryErrorCard } from '@/components/ui/QueryErrorCard';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -9,6 +10,13 @@ import { AffordabilityPanel } from '@/components/housing/AffordabilityPanel';
 import { ReadinessScorecard } from '@/components/housing/ReadinessScorecard';
 import { useHousingModel, INITIAL_DERIVED } from '@/components/housing/useHousingModel';
 import { PriceToIncomePanel } from '@/components/housing/PriceToIncomePanel';
+import dynamic from 'next/dynamic';
+
+// The map brings its own data (52 KB of outlines and prices): load it with the card.
+const HousingPriceMap = dynamic(
+    () => import('@/components/housing/HousingPriceMap').then((m) => ({ default: m.HousingPriceMap })),
+    { ssr: false },
+);
 import { DownPaymentFundCard } from '@/components/housing/DownPaymentFundCard';
 import { PageHeader } from '@/components/layout/PageHeader';
 
@@ -21,6 +29,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 export function MobileHousing() {
     const { t } = useTranslation(['common', 'dashboard']);
     const { seed, affordability, cashFlowBasisMonths, showSpinner, loadFailed, retry, startingDerived } = useHousingModel(INITIAL_DERIVED);
+    const [ceiling, setCeiling] = useState<{ maxPrice: number; cashPct: number } | null>(null);
 
     return (
         <DashboardLayout>
@@ -35,10 +44,11 @@ export function MobileHousing() {
                     <QueryErrorCard onRetry={retry} />
                 ) : (
                     <>
-                        <AffordabilityPanel inputs={affordability} cashFlowBasisMonths={cashFlowBasisMonths} />
+                        <AffordabilityPanel inputs={affordability} cashFlowBasisMonths={cashFlowBasisMonths} onCeiling={setCeiling} />
                         <PriceToIncomePanel housePrice={startingDerived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths}
                             terms={startingDerived.terms} monthlyExpenses={seed.monthlyExpenses} saved={seed.liquidFunds} />
                         <DownPaymentFundCard housePrice={startingDerived.housePrice} terms={startingDerived.terms} monthlySaving={seed.monthlyIncome - seed.monthlyExpenses} />
+                        {ceiling && <HousingPriceMap buyingPower={ceiling.maxPrice} cashPct={ceiling.cashPct} />}
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={startingDerived.upfrontCash}

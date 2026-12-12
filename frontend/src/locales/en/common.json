@@ -336,6 +336,38 @@
       "never": "At this pace the target moves away faster than you approach it: save more, or aim for a lower price.",
       "note": "Saved = your liquid funds net of debt; saving = your own income minus spending, no investment return. A partner’s saving is not counted."
     },
+    "map": {
+      "title": "House price map",
+      "viewLabel": "Map area",
+      "view": {
+        "taiwan": "Taiwan",
+        "hsinchu": "Hsinchu"
+      },
+      "unitCounty": "counties",
+      "unitTown": "areas",
+      "power": "Your buying power {{amount}}",
+      "score": "{{unlocked}} / {{total}} {{unit}} unlocked",
+      "scoreLabel": "Regions unlocked",
+      "next": "Next: {{name}}, {{gap}} more buying power",
+      "all": "Every region with sales is within reach.",
+      "legendOpen": "Within reach",
+      "legendLocked": "Not yet",
+      "legendWater": "How far your buying power reaches",
+      "unlocked": "Unlocked",
+      "locked": "Locked",
+      "gap": "{{gap}} to go",
+      "median": "Median price",
+      "middleHalf": "Middle half",
+      "perPing": "Per 坪",
+      "cash": "Cash needed ({{pct}}%)",
+      "noSales": "No home sales recorded here in the last year.",
+      "sparse": "Only {{n}} sales: a rough guide.",
+      "sales": "{{n}} sales",
+      "source": "Median total price (parking included) of {{sales}} home sales, quarters {{quarters}}, through {{through}}; sales between relatives and other special cases left out. Source: 內政部 實價登錄. 新竹市 records no district, so it is one region.",
+      "notScored": "Too few sales to score",
+      "showAll": "Show all {{n}}",
+      "showLess": "Show fewer"
+    },
     "fund": {
       "title": "House fund",
       "none": "No house fund goal yet. This house needs {{cash}} in cash; a goal tracks how much of it you have set aside.",

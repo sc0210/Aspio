@@ -336,6 +336,38 @@
       "never": "照這個速度，目標變大得比你存得快：要多存一點，或把目標房價降低。",
       "note": "已存＝扣除負債後的可動用資金；每年存＝你自己的收入減支出，不含投資報酬，也不含另一半的儲蓄。"
     },
+    "map": {
+      "title": "房價地圖",
+      "viewLabel": "地圖範圍",
+      "view": {
+        "taiwan": "全台",
+        "hsinchu": "新竹"
+      },
+      "unitCounty": "縣市",
+      "unitTown": "區",
+      "power": "你的購屋力 {{amount}}",
+      "score": "已解鎖 {{unlocked}} / {{total}} {{unit}}",
+      "scoreLabel": "已解鎖的地區",
+      "next": "下一個：{{name}}，購屋力還差 {{gap}}",
+      "all": "有成交的地區你都買得起了。",
+      "legendOpen": "買得起",
+      "legendLocked": "還差一點",
+      "legendWater": "你的購屋力到這裡",
+      "unlocked": "已解鎖",
+      "locked": "未解鎖",
+      "gap": "還差 {{gap}}",
+      "median": "成交中位數",
+      "middleHalf": "中間一半",
+      "perPing": "每坪",
+      "cash": "自備款（{{pct}}%）",
+      "noSales": "近一年沒有住宅成交紀錄。",
+      "sparse": "只有 {{n}} 筆成交，僅供參考。",
+      "sales": "{{n}} 筆成交",
+      "source": "近一年 {{sales}} 筆住宅買賣的總價中位數（含車位），季別 {{quarters}}，至 {{through}}；已排除親友等特殊交易。資料：內政部實價登錄。新竹市的資料沒有分區，以全市計。",
+      "notScored": "樣本太少，不計分",
+      "showAll": "顯示全部 {{n}} 個",
+      "showLess": "收合"
+    },
     "fund": {
       "title": "買房基金進度",
       "none": "還沒有買房基金目標。這間房子需要 {{cash}} 現金，建立目標就能追蹤已經存下多少。",
