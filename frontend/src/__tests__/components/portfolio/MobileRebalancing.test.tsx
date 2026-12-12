@@ -125,6 +125,21 @@ describe('editing targets on a phone', () => {
     expect(screen.getByLabelText(/0050/)).toBeInTheDocument();
   });
 
+  it('opens targets that do not round to one decimal as saveable, and saves untouched ones exactly', async () => {
+    const onTargetUpdate = jest.fn().mockResolvedValue(undefined);
+    show({ allocations: [alloc('A', 30, 33.3333), alloc('B', 30, 33.3333), alloc('C', 40, 33.3334)], onTargetUpdate });
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.editTargets' }));
+    expect(screen.getByLabelText(/^A/)).toHaveValue('33.33');
+    expect(screen.getByRole('status')).toHaveTextContent('Total 100.0%');
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.save' }));
+    await waitFor(() => expect(onTargetUpdate.mock.calls[0][0].map((u: { targetPct: number }) => u.targetPct)).toEqual([33.3333, 33.3333, 33.3334]));
+  });
+
+  it('keeps the bar legend beside the edit button', () => {
+    show({ allocations, onTargetUpdate: jest.fn() });
+    expect(screen.getByText('Bar = now · Line = target')).toBeInTheDocument();
+  });
+
   it('cancel drops the edits; no edit button without a way to save (demo)', () => {
     show({ allocations, onTargetUpdate: jest.fn() });
     fireEvent.click(screen.getByRole('button', { name: 'allocation.editTargets' }));

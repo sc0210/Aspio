@@ -53,15 +53,23 @@ export function MobileRebalancing({ allocations, actions, onBack, onTargetUpdate
     const { isValueVisible } = usePrivacy();
     const hide = (s: string) => (isValueVisible ? s : '••••');
     // Editing: one text field per asset, kept as typed so "12." survives a keystroke.
+    // Fields open at two decimals; one left as it opened keeps its exact stored
+    // target, so 33.33/33.33/33.34 still totals 100 and an untouched asset is
+    // saved unrounded.
     const [draft, setDraft] = useState<Record<string, string> | null>(null);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
-    const draftPct = (asset: string) => Number(draft?.[asset]) || 0;
+    const shown = (a: Allocation) => String(Number((a.targetPct || 0).toFixed(2)));
+    const byAsset = new Map(allocations.map((a) => [a.asset, a]));
+    const draftPct = (asset: string) => {
+        const a = byAsset.get(asset);
+        return a && draft?.[asset] === shown(a) ? a.targetPct || 0 : Number(draft?.[asset]) || 0;
+    };
     const draftTotal = draft ? allocations.reduce((s, a) => s + draftPct(a.asset), 0) : 0;
     const draftValid = !!draft && Math.abs(draftTotal - 100) < 0.01
         && allocations.every((a) => { const v = Number(draft[a.asset]); return Number.isFinite(v) && v >= 0 && v <= 100; });
     const startEdit = () => {
-        setDraft(Object.fromEntries(allocations.map((a) => [a.asset, String(Number((a.targetPct || 0).toFixed(1)))])));
+        setDraft(Object.fromEntries(allocations.map((a) => [a.asset, shown(a)])));
         setSaveError(null);
     };
     const save = async () => {
@@ -142,17 +150,18 @@ export function MobileRebalancing({ allocations, actions, onBack, onTargetUpdate
                 {allocations.length > 0 && <section className="rounded-3xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm p-5">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-extrabold text-gray-900 dark:text-white">{t('allocation.title')}</h2>
-                        {draft ? null : onTargetUpdate ? (
+                        {!draft && onTargetUpdate && (
                             <button type="button" onClick={startEdit}
                                 className="min-h-[44px] -my-2 px-3 rounded-xl text-sm font-bold text-primary-700 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
                                 {t('allocation.editTargets')}
                             </button>
-                        ) : (
-                            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                                {t('mobile.rebalance.legend', 'Bar = now · Line = target')}
-                            </span>
                         )}
                     </div>
+                    {!draft && (
+                        <p className="mt-0.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
+                            {t('mobile.rebalance.legend', 'Bar = now · Line = target')}
+                        </p>
+                    )}
                     {draft ? (
                         <form className="mt-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
                             <ul className="space-y-2">
