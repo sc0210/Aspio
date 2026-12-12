@@ -9,6 +9,14 @@ import { AffordabilityPanel } from '@/components/housing/AffordabilityPanel';
 import { ReadinessScorecard } from '@/components/housing/ReadinessScorecard';
 import { useHousingModel, INITIAL_DERIVED } from '@/components/housing/useHousingModel';
 import { PriceToIncomePanel } from '@/components/housing/PriceToIncomePanel';
+import dynamic from 'next/dynamic';
+import { calcAffordability } from '@/lib/housing';
+
+// The map brings its own data (52 KB of outlines and prices): load it with the card.
+const HousingPriceMap = dynamic(
+    () => import('@/components/housing/HousingPriceMap').then((m) => ({ default: m.HousingPriceMap })),
+    { ssr: false },
+);
 import { PageHeader } from '@/components/layout/PageHeader';
 
 /**
@@ -37,6 +45,8 @@ export function MobileHousing() {
                         <AffordabilityPanel inputs={affordability} cashFlowBasisMonths={cashFlowBasisMonths} />
                         <PriceToIncomePanel housePrice={startingDerived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths}
                             terms={startingDerived.terms} monthlyExpenses={seed.monthlyExpenses} saved={seed.liquidFunds} />
+                        <HousingPriceMap buyingPower={calcAffordability(affordability).maxPrice}
+                            cashPct={startingDerived.terms.downPaymentPct + startingDerived.terms.buyingCostPct} />
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={startingDerived.upfrontCash}
