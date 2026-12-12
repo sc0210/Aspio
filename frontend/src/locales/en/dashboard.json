@@ -130,26 +130,6 @@
     "title": "Explore",
     "subtitle": "Growth forecast · portfolio and cash-flow heatmaps"
   },
-  "fx": {
-    "accumulated": "Accumulated so far",
-    "accumulating": "Still accumulating…",
-    "approxUsd": "≈ ${{amount}} USD",
-    "convertNow": "Convert now",
-    "convertWhenReady": "Convertible once the threshold is reached",
-    "convertibleUsd": "Convertible USD",
-    "currentRate": "Current rate",
-    "estimatedFee": "Estimated fee",
-    "lastUpdated": "Last updated: {{at}}",
-    "liveRate": "Live rate",
-    "notice": "What accumulates here is the TWD from selling overweight assets. At {{threshold}} you will be prompted to convert it to USD for buying VT / BNDW and other US-listed ETFs.",
-    "noticeLabel": "Tip:",
-    "progress": "Accumulation progress",
-    "ready": "Ready to convert",
-    "stillNeeded": "{{amount}} to go",
-    "subtitle": "Accumulate TWD to the threshold, then convert to USD",
-    "threshold": "Target threshold",
-    "title": "FX Conversion Tracker"
-  },
   "goals": {
     "title": "FIRE Goals Progress"
   },
@@ -281,6 +261,7 @@
     "fullLoans": "Edit, delete & paid-off history",
     "fullPortfolio": "Performance charts, IRR & rebalancing",
     "fullReview": "Income sources, wealth moves & goals",
+    "fullReviewRest": "Wealth moves & goals",
     "fullTransactions": "Filters, search, heatmap & bulk import",
     "highlights": "Today's highlights",
     "income": "Income",
@@ -412,17 +393,13 @@
     "page": {
       "about": "ℹ️ About this dashboard",
       "back": "Go back",
-      "fxComingSoon": "FX conversion is coming in a later release",
       "help": {
-        "allocation1": "Current allocation against target, live",
+        "allocation1": "Starts from what you hold; set targets to see how far off you are",
         "allocation2": "Flags any holding more than 5 percentage points off target",
         "allocation3": "Works out the funds available from overweight assets",
         "plan1": "Generates buy and sell suggestions",
         "plan2": "Orders the trades by priority",
-        "plan3": "Estimates brokerage and FX costs",
-        "fx1": "Accumulates TWD towards the threshold (NT$80,000)",
-        "fx2": "Tells you when it is worth converting",
-        "fx3": "Live rate, with an estimate of the fee",
+        "plan3": "Estimates fees and share counts; with new money, buys only",
         "whatIf1": "Shows how a trade would change the allocation",
         "whatIf2": "Flags deviations as you go",
         "whatIf3": "Touches nothing in your real data"
@@ -437,9 +414,7 @@
     "plan": {
       "buyActions": "Buy actions ({{count}})",
       "buyAsset": "Buy {{asset}}",
-      "clearSelection": "Clear selection",
-      "executeSelected": "Execute selected",
-      "executeWarning": "⚠️ Check the trades before executing — the price you get may differ from the estimate.",
+      "executeWarning": "Aspiro doesn't place orders: make these trades at your broker. Prices and fees are estimates.",
       "feeAmount": "Fee {{amount}}",
       "feeBreakdown": "Brokerage + FX",
       "fundsShort": "Short of funds — allocating proportionally",
@@ -449,8 +424,6 @@
         "medium": "Medium",
         "low": "Low"
       },
-      "selectedCount": "{{count}} trades selected",
-      "selectedTotal": "Total: {{amount}}",
       "sellActions": "Sell actions ({{count}})",
       "sellAsset": "Sell {{asset}}",
       "shareEstimate": "≈{{shares}} shares @ {{price}}",
@@ -467,13 +440,20 @@
     "subtitle": "Trading recommendations based on target allocation",
     "tab": {
       "allocation": "Asset Allocation",
-      "plan": "Execution Plan",
-      "fx": "FX Tracker"
+      "plan": "Execution Plan"
     },
     "targetCash": "Target cash",
     "title": "Rebalancing Recommendations",
     "totalFees": "Total Fees",
-    "viewExecutionPlan": "View execution plan"
+    "viewExecutionPlan": "View execution plan",
+    "invest": {
+      "label": "Invest new money (NT$)",
+      "placeholder": "e.g. 50000",
+      "submit": "Plan the buys",
+      "clear": "Back to rebalancing",
+      "hint": "Enter an amount to put new money where it is most under target: buys only, in whole shares.",
+      "active": "Buys only: nothing is sold. Whatever is left over stays as cash."
+    }
   },
   "recentTransactions": {
     "addFirst": "Start tracking your finances",

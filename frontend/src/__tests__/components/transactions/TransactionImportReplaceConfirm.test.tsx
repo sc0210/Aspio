@@ -46,7 +46,7 @@ const reachConfirm = async () => {
   );
   const input = document.body.querySelector('input[type="file"]') as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File([CSV], 'tx.csv', { type: 'text/csv' })] } });
-  const importButton = await screen.findByRole('button', { name: /Import 1 Transactions/ });
+  const importButton = await screen.findByRole('button', { name: /Import 1 Transaction\b/ });
   fireEvent.click(document.body.querySelector('input[type="radio"][value="replace"]') as HTMLInputElement);
   fireEvent.click(importButton);
   return { onImport, onClose };

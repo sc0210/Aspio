@@ -122,14 +122,16 @@ async def fetch_all_holdings_historical_prices(
                 message="No holdings to fetch data for",
             )
 
-        # Extract symbols and markets
-        symbols = []
-        markets = {}
+        # Extract symbols and markets (a crypto lot is CRYPTO, whatever its label)
+        from ..market_data_service import holding_price_market, resolve_symbol_market
+
+        candidates: dict = {}
         for holding in holdings:
-            symbol = holding.symbol.upper()
-            if symbol not in symbols:
-                symbols.append(symbol)
-                markets[symbol] = holding.market
+            candidates.setdefault(holding.symbol.upper(), set()).add(
+                holding_price_market(holding.market, holding.type)
+            )
+        symbols = list(candidates)
+        markets = {sym: resolve_symbol_market(sym, labels) for sym, labels in candidates.items()}
 
         # Fetch data for all symbols
         historical_service = get_historical_price_service(session)

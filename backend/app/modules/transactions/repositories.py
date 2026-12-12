@@ -803,6 +803,62 @@ class TransactionRepository:
         )
 
     @staticmethod
+    def living_expense():
+        """True for an expense that is the user's own living cost.
+
+        Every expense except investment purchases, wallet transfers and
+        pass-through money; see `living_expenses` in get_summary for why each
+        comes out. Loan payments stay in.
+        """
+        return and_(
+            Transaction.type == TransactionType.EXPENSE,
+            Transaction.holding_id.is_(None),
+            ~TransactionRepository.transfer_leg(),
+            Transaction.pass_through == False,  # noqa: E712
+        )
+
+    # Words that make an income category a loan received. The system category
+    # is "Loan Receipt" (loans/repositories.py), but a receipt recorded by hand
+    # goes under whatever the user named theirs — "Loan Receipts", 借款收入,
+    # 借入 — and one whose loan was deleted has had its `loan_id` nulled; all of
+    # them are still borrowed. Matched as substrings, case-insensitively, the
+    # same rule as the income card's "Borrowed" source
+    # (frontend/src/lib/review/incomeSources.ts), so the two cannot disagree.
+    LOAN_RECEIPT_PATTERNS = ("loan receipt", "借款", "借入", "借貸")
+
+    @staticmethod
+    def loan_receipt():
+        """True for money borrowed: linked to a loan, or in a loan-receipt category."""
+        name = func.lower(TransactionCategory.name)
+        return or_(
+            Transaction.loan_id.isnot(None),
+            Transaction.category_id.in_(
+                select(TransactionCategory.id).where(
+                    or_(*(name.like(f"%{p}%") for p in TransactionRepository.LOAN_RECEIPT_PATTERNS))
+                )
+            ),
+        )
+
+    @staticmethod
+    def own_income():
+        """True for income the user actually earned or was given.
+
+        The income side of `living_expense()`: every income row except sale
+        proceeds (the holding's own money coming back), wallet transfers (it only
+        changed pocket), pass-through money (someone paying back what was
+        theirs) and money borrowed (see `loan_receipt()`). The
+        savings rate is own income less living costs, so a month that bought
+        stock or moved money to Emergency is not scored as one that overspent.
+        """
+        return and_(
+            Transaction.type == TransactionType.INCOME,
+            Transaction.holding_id.is_(None),
+            ~TransactionRepository.loan_receipt(),
+            ~TransactionRepository.transfer_leg(),
+            Transaction.pass_through == False,  # noqa: E712
+        )
+
+    @staticmethod
     def is_transfer_leg(txn) -> bool:
         """`transfer_leg()` for a row already loaded, rather than in SQL.
 
@@ -932,25 +988,17 @@ class TransactionRepository:
             #
             # Loan payments deliberately stay in — they keep arriving whether or
             # not there is an emergency.
+            # Pass-through money comes out too: a deposit or a purchase for
+            # someone else is not the user's own spending.
             func.coalesce(
-                func.sum(
-                    case(
-                        (
-                            and_(
-                                Transaction.type == TransactionType.EXPENSE,
-                                Transaction.holding_id.is_(None),
-                                ~TransactionRepository.transfer_leg(),
-                                # Not the user's own spending (a deposit, a
-                                # purchase for someone else).
-                                Transaction.pass_through == False,  # noqa: E712
-                            ),
-                            amount_twd,
-                        ),
-                        else_=0,
-                    )
-                ),
+                func.sum(case((TransactionRepository.living_expense(), amount_twd), else_=0)),
                 0,
             ).label("living_expenses"),
+            # The income the savings rate is measured against (see own_income).
+            func.coalesce(
+                func.sum(case((TransactionRepository.own_income(), amount_twd), else_=0)),
+                0,
+            ).label("own_income"),
             func.count(Transaction.id).label("transaction_count"),
         ).where(and_(*conditions))
 
@@ -964,6 +1012,7 @@ class TransactionRepository:
             "total_income": total_income,
             "total_expenses": total_expenses,
             "living_expenses": row.living_expenses or Decimal("0"),
+            "own_income": row.own_income or Decimal("0"),
             "net_amount": total_income - total_expenses,
             "transaction_count": row.transaction_count or 0,
             "currency": currency,

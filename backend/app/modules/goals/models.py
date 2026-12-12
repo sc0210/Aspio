@@ -74,6 +74,11 @@ class ContributionKind(str, enum.Enum):
     # The realized gain (+) or loss (−) of a sale of the goal's lots: progress
     # only, since the proceeds returning to the reserve already hold the cash.
     GAIN = "gain"
+    # A lot the user already owned, linked to the goal (+ its cost in TWD) or
+    # unlinked (− the cost of what is left). Progress only, like gain: the lot's
+    # market value is the goal's money, and its sale proceeds return to the
+    # reserve as a goal-bought lot's do. extra_data names the holding.
+    ASSIGN = "assign"
 
 
 # Backwards-compatible alias — tests and older code that import GoalType map to GoalCategory

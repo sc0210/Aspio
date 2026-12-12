@@ -187,6 +187,17 @@ class ReportsService:
             transactions, amounts, TransactionType.INCOME
         )
 
+        # The month measured on the user's own money: income they earned and
+        # what they lived on, without transfers, holding trades, pass-through
+        # money or loans. The totals above stay every row (the wallets have to
+        # reconcile); the savings rate on /review is read from these. The
+        # dashboard's own figures, from the same query.
+        own = await TransactionRepository(self.db).get_summary(
+            user_id=user_uuid, date_from=date_from, date_to=date_to
+        )
+        own_income = round(float(own["own_income"]), 2)
+        living_expenses = round(float(own["living_expenses"]), 2)
+
         # Monthly trends — standalone-only (extra grouped query)
         monthly_trends = (
             await self._get_monthly_trends(user_id, date_from, date_to, rates)
@@ -221,6 +232,8 @@ class ReportsService:
             top_merchants=top_merchants,
             insights=insights,
             comparison_period=comparison_period,
+            own_income=own_income,
+            living_expenses=living_expenses,
         )
 
     async def _twd_rates(
@@ -349,6 +362,12 @@ class ReportsService:
                         else_=0,
                     )
                 ).label("expenses"),
+                func.sum(
+                    case((TransactionRepository.own_income(), amount_twd), else_=0)
+                ).label("own_income"),
+                func.sum(
+                    case((TransactionRepository.living_expense(), amount_twd), else_=0)
+                ).label("living_expenses"),
             )
             .where(
                 and_(
@@ -379,6 +398,8 @@ class ReportsService:
                     income=round(income, 2),
                     expenses=round(expenses, 2),
                     net=round(net, 2),
+                    own_income=round(float(row.own_income or 0), 2),
+                    living_expenses=round(float(row.living_expenses or 0), 2),
                 )
             )
 

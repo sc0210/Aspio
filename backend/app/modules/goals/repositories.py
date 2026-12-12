@@ -108,6 +108,27 @@ class GoalRepository:
     # Contributions
     # ------------------------------------------------------------------
 
+    async def contributions(self, goal_id: UUID) -> List[GoalContribution]:
+        """A goal's rows, newest first."""
+        result = await self.db.execute(
+            select(GoalContribution)
+            .where(GoalContribution.goal_id == goal_id)
+            .order_by(GoalContribution.contribution_date.desc(), GoalContribution.created_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def get_contribution(self, goal_id: UUID, contribution_id: UUID) -> Optional[GoalContribution]:
+        """One row of this goal (None if it belongs to another goal)."""
+        return await self.db.scalar(
+            select(GoalContribution).where(
+                GoalContribution.id == contribution_id, GoalContribution.goal_id == goal_id
+            )
+        )
+
+    async def delete_contribution(self, contribution: GoalContribution) -> None:
+        """Remove a row (caller commits)."""
+        await self.db.delete(contribution)
+
     def add_contribution(self, contribution: GoalContribution) -> GoalContribution:
         """Stage a new contribution in the session (no flush/commit)."""
         self.db.add(contribution)

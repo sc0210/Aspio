@@ -130,26 +130,6 @@
     "title": "深入探索",
     "subtitle": "成長預測 · 投資組合與現金流熱力圖"
   },
-  "fx": {
-    "accumulated": "目前累積",
-    "accumulating": "持續累積中...",
-    "approxUsd": "約 ${{amount}} USD",
-    "convertNow": "立即執行換匯",
-    "convertWhenReady": "達到門檻後可執行換匯",
-    "convertibleUsd": "可兌換 USD",
-    "currentRate": "當前匯率",
-    "estimatedFee": "預估手續費",
-    "lastUpdated": "最後更新：{{at}}",
-    "liveRate": "即時匯率",
-    "notice": "累積金額來自超配資產賣出後的 TWD，當達到 {{threshold}} 門檻時，系統會提示您執行換匯，將 TWD 轉換為 USD 用於購買 VT/BNDW 等美股 ETF。",
-    "noticeLabel": "提示：",
-    "progress": "累積進度",
-    "ready": "可轉換",
-    "stillNeeded": "還需 {{amount}}",
-    "subtitle": "累積 TWD 至門檻後轉換為 USD",
-    "threshold": "目標門檻",
-    "title": "外幣轉換追蹤"
-  },
   "goals": {
     "title": "FIRE 目標進度"
   },
@@ -281,6 +261,7 @@
     "fullLoans": "編輯、刪除與已還清紀錄",
     "fullPortfolio": "績效圖表、IRR 與再平衡",
     "fullReview": "收入來源、資產變動與目標",
+    "fullReviewRest": "資產變動與目標",
     "fullTransactions": "篩選、搜尋、熱力圖與批次匯入",
     "highlights": "今日重點",
     "income": "收入",
@@ -412,17 +393,13 @@
     "page": {
       "about": "ℹ️ 關於再平衡儀表板",
       "back": "返回上一頁",
-      "fxComingSoon": "FX 換匯功能將在後續版本中實作",
       "help": {
-        "allocation1": "即時顯示當前配置 vs 目標配置",
+        "allocation1": "從目前持股出發；設定目標後即可看到偏離程度",
         "allocation2": "標示偏離目標超過 5 個百分點的資產",
         "allocation3": "計算可動用資金（來自超配資產）",
         "plan1": "自動產生買入/賣出建議",
         "plan2": "依優先順序排序交易動作",
-        "plan3": "預估手續費與匯費成本",
-        "fx1": "累積 TWD 至門檻 (NT$80,000)",
-        "fx2": "達標後提示換匯時機",
-        "fx3": "即時匯率與手續費估算",
+        "plan3": "估算手續費與股數；投入新資金時只買不賣",
         "whatIf1": "模擬交易後的配置變化",
         "whatIf2": "即時顯示偏離警示",
         "whatIf3": "不影響實際資產數據"
@@ -437,9 +414,7 @@
     "plan": {
       "buyActions": "買入動作 ({{count}})",
       "buyAsset": "買入 {{asset}}",
-      "clearSelection": "取消選擇",
-      "executeSelected": "執行選定交易",
-      "executeWarning": "⚠️ 執行前請確認交易內容，實際成交價格可能與預估不同",
+      "executeWarning": "Aspiro 不會下單：請到券商自行交易。價格與手續費皆為估計值。",
       "feeAmount": "手續費 {{amount}}",
       "feeBreakdown": "手續費 + 匯費",
       "fundsShort": "資金不足，按比例配置",
@@ -449,8 +424,6 @@
         "medium": "中優先",
         "low": "低優先"
       },
-      "selectedCount": "已選擇 {{count}} 項交易",
-      "selectedTotal": "總金額：{{amount}}",
       "sellActions": "賣出動作 ({{count}})",
       "sellAsset": "賣出 {{asset}}",
       "shareEstimate": "約 {{shares}} 股 @ {{price}}",
@@ -467,13 +440,20 @@
     "subtitle": "根據目標配置生成的交易建議",
     "tab": {
       "allocation": "資產配置",
-      "plan": "執行計畫",
-      "fx": "外匯追蹤"
+      "plan": "執行計畫"
     },
     "targetCash": "目標現金",
     "title": "再平衡建議方案",
     "totalFees": "總費用",
-    "viewExecutionPlan": "查看執行計畫"
+    "viewExecutionPlan": "查看執行計畫",
+    "invest": {
+      "label": "投入新資金（NT$）",
+      "placeholder": "例如 50000",
+      "submit": "規劃買進",
+      "clear": "回到再平衡",
+      "hint": "輸入金額，把新資金投入最低於目標的部位：只買不賣，以整股計算。",
+      "active": "只買不賣，剩餘金額保留為現金。"
+    }
   },
   "recentTransactions": {
     "addFirst": "開始追蹤您的財務",

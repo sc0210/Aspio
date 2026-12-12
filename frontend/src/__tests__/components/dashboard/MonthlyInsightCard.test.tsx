@@ -202,4 +202,15 @@ describe('MonthlyInsightCard', () => {
       ).not.toThrow();
     });
   });
+
+  it('nets own money, not every row: a stock purchase and a transfer in leave Net Saved alone', () => {
+    // 100k salary + 50k moved in; 30k living + 200k of shares.
+    render(<MonthlyInsightCard stats={{
+      monthlyIncome: 150000, monthlyExpenses: 230000,
+      ownIncome: 100000, livingExpenses: 30000, savingsRate: 70,
+    }} />);
+    expect(screen.getByText('+NT$70000')).toBeInTheDocument();
+    expect(screen.getByText('70.0%')).toBeInTheDocument();
+    expect(screen.queryByText(/-NT\$80000/)).not.toBeInTheDocument();
+  });
 });

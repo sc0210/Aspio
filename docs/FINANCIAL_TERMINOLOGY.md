@@ -52,7 +52,7 @@ Aspiro uses a three-wallet system to organize your finances:
 | Wallet | Purpose | Examples |
 |--------|---------|----------|
 | **Life Wallet** | Daily living, bills, expenses | Groceries, rent, utilities, entertainment |
-| **Emergency Wallet** | Emergency fund, safety net | Emergency savings, insurance funds, holdings parked as reserve |
+| **Emergency Wallet** | Emergency fund, safety net | Emergency savings, insurance funds; holdings only as cash or fixed deposits (cash, bond, CPF, gold savings — `EMERGENCY_HOLDING_TYPES`), never stocks, funds or crypto |
 | **Portfolio Wallet** | Invested assets (stocks, ETFs, crypto) | Stock holdings, ETF positions, crypto assets |
 
 Cash lives only in **Life** and **Emergency**. The **Portfolio** wallet holds assets, never cash — money enters it by buying a holding (which debits Life) and leaves it by selling (which credits Life back).
@@ -175,13 +175,17 @@ Savings Rate = (Total Income - Total Expenses) / Total Income × 100%
 - Expenses: NT$70,000/month
 - **Savings Rate = 30%**
 
+The rate, and every "saved" or "kept" figure beside it, use the user's **own money** (`TransactionRepository.own_income()` / `living_expense()`, sent as `ownIncome` / `livingExpenses` on the spending report, its monthly trends and `/dashboard/stats`): on `/review` the rate, the month's verdict, "kept", the next-month prompts and the twelve-month ranking; on the dashboard the strip's Saved column and the cash-flow card's Net Saved and rate.
+- own income leaves out wallet transfers in, sale proceeds (`holding_id`), money borrowed (`loan_id`, or for one entered by hand a category named like a loan received: "loan receipt", 借款, 借入, 借貸) and pass-through money;
+- living costs (`living_expenses`) leave out wallet transfers out, holding purchases and pass-through money; loan payments stay in.
+
+The income and spending totals beside them still count every row (the money that moved), so a month that bought NT$300k of stock reads NT$300k of spending and still a good month for saving. Figures labelled cash flow (the Transactions page card, the phone dashboard's cash-flow card) count every row too.
+
 ### Pass-through money (`transactions.pass_through`, "Not my own spending")
-Money that only passed through the user: a deposit (押金, 訂金), something bought for a friend (代購), a bill paid for family, and the refund or repayment that comes back. The wallet still moves, so every balance counts it. The figures that answer "what did I spend or earn" leave it out, the same places a wallet transfer is left out:
+Money that only passed through the user: a deposit (押金, 訂金), something bought for a friend (代購), a bill paid for family, and the refund or repayment that comes back. The wallet still moves, so every balance counts it, and so does every month's money flow: the Transactions page totals and top 5 lists (desktop and phone), the dashboard month figures, and `/review`, where it is its own "Pass-through" slice rather than under its category and can be one of the biggest expenses or income. Wallet transfers count the same way, both legs. The figures that answer "what do I normally spend or earn" leave it out, the same places a wallet transfer is left out:
 - the Monthly Summary (no bucket, not in `total` or `income`; the page says how much it left out);
-- `living_expenses` (emergency-fund cover) and the spending alert, which now compares living expenses rather than every outflow;
-- the trailing averages (`useExpenseBreakdown`, `useAnnualCashFlow`) and the phone's month hero;
-- the Transactions page totals when "Only my own money" is on (`exclude_transfers`).
-The reports (`/review`) still count it, so they reconcile with the wallets, but as its own "Pass-through" slice rather than under its category. Its "biggest expenses" list is the exception: it uses the "Only my own money" filter, so a deposit is a slice of the total but never one of your biggest expenses.
+- `living_expenses` (emergency-fund cover) and the spending alert, which compares living expenses rather than every outflow;
+- the trailing averages (`useExpenseBreakdown`, `useAnnualCashFlow`).
 
 ### Bills (`/transactions/recurring`)
 A bill is a recurring rule without `auto_create`: nothing posts it. On its due date it waits on the Bills page, where the user records it at what it really cost (the rule then remembers that amount) or skips it. Recording claims the occurrence first (`next_occurrence` must still be the date the user saw), so a second tap or device gets 409 and one occurrence never records twice. Bills split with a partner are `auto_create` rules managed from Savings and do not appear here. Suggestions come from the user's own expenses: the same description in at least 3 of the last 6 months, about once a month, seen in the last two, Dining and Groceries excluded.
@@ -214,6 +218,8 @@ A goal never holds money of its own and is not a wallet. It **reserves** Life Wa
 - **Paying from a goal** is an ordinary Life expense carrying `transactions.goal_id`. It counts as spending everywhere, and moves the goal's money from *reserved* to *spent*, so Available does not drop a second time. It can't exceed what the goal holds. Unlinking, editing or deleting the expense gives the money back to the goal: every figure is derived from rows.
 - **Progress** (`goals.current_amount`) = Σ contribution rows = what was put in. Every write re-reads it from the rows. Spending and investing do not lower it; releasing does (and reopens a completed goal that falls below target). Cancelling a goal releases what it holds.
 - **Investing goal money** (`portfolio_holdings.goal_id`): a buy paid with a goal's money is the usual Life expense (the buy leg), carrying the goal's id. Reserved drops by the cost, Available does not move, and the lot's market value counts toward the goal as *invested*. It can't exceed what the goal holds. Every goal-funded buy leaves Life, including a cash or lending lot in the Portfolio wallet (a fixed deposit), which otherwise moves no money. A goal's lots never merge with, or sell as part of, lots that are not the goal's; a sale's proceeds carry the goal's id back to its reserve. Deleting the holding withdraws its leg, so the cash returns to the goal.
+- **Linking a lot already owned** (`POST /goals/{id}/holdings/{holding}`; `DELETE` unlinks) sets its `goal_id` with no transaction: progress gains the lot's cost in TWD (a `kind = assign` row, read-only in the history) and its market value counts as *invested*. From then on it behaves as a goal-bought lot: a sale returns the proceeds to the reserve and books the gain, so progress ends equal to the money. Unlinking takes off the cost of the units still held. Only Portfolio wallet lots can be linked, and a lot the goal paid for (or one a goal-funded buy merged into) is freed by selling it, not unlinking. A foreign lot is costed at the link day's rate but its sale at the sale day's, so an FX move in between shows in progress.
+- **The goal card** shows the goal's lots' gain: `investedAmount − investedCost`, both at today's rate, so it is the market's move, not the currency's.
 - **Value** = reserved + spent + legacy + invested at market value: progress counting the goal's holdings at today's price. The goal card shows it once anything is invested, and warns when a goal due within 3 years holds stocks, funds or crypto (cash, lending and CPF lots are steady).
 - **Legacy** rows are progress recorded before reservations existed (2026-11-14 migration): they count toward the goal but hold no cash.
 - **Shared goals (couples, `peers`)** are two personal goals, one per partner (`goals.shared_goal_id`). A side is that partner's goal: its target is their *part*, its value (reserved + spent + legacy + invested) their amount. The shared goal holds no money and no target of its own: its target is the sum of the two parts and its amount the sum of the two values, so each partner sets and edits only their own part. Creating one makes the creator's part (a new goal of the amount they give, or a goal they already have); the partner adds theirs with `POST /peers/goals/{id}/link-goal` (default: the creator's part). A part must be the caller's own, not cancelled, and not another shared goal's. Each partner reserves only their own Life cash and sees only the other side's totals; the history (`GET /peers/goals/{id}/history`) shows each side's net progress per day, never notes. It is "completed" only once both parts exist and the sum is met, read from today's totals. Cancelling a part unlinks it; deleting the shared goal leaves both parts. Saving records (typed amounts holding no cash) were retired on 2026-11-16 and became `legacy` progress on each partner's part.
@@ -299,7 +305,7 @@ All of these measure the **Portfolio wallet only**, in **TWD**, with your own de
 | **Portfolio Value** | Portfolio + Emergency | Legacy holding-wallet total | API responses |
 | **Total Income** | Sum of income transactions | Money earned | Transactions |
 | **Total Expenses** | Sum of expense transactions | Money spent | Transactions |
-| **Savings Rate** | (Income - Expenses) / Income | % of income saved | Dashboard |
+| **Savings Rate** | (Own income - Living expenses) / Own income | % of own income kept | Dashboard, /review |
 | **Annual return** | TWR since inception, annualised (≥1y, ≥90% real prices) | What the investments earned per year, deposits taken out | Portfolio stats, /lifecycle |
 | **Per-lot IRR** | The lot's own CAGR from its purchase date (none under 1y) | One lot's return | `portfolio_holdings.irr` |
 | **Beta / Alpha** | Dimson beta and Jensen's alpha vs TAIEX/VT blend, trailing year | Market sensitivity; excess return | Portfolio stats |

@@ -32,6 +32,8 @@ const push = jest.fn();
 // whatever the test just typed. next/navigation's real hooks are stable.
 const router = { push };
 const params = { id: 'holding-1' };
+// The goal link section has its own test (GoalLinkSection.test.tsx).
+jest.mock('@/components/goals/GoalLinkSection', () => ({ GoalLinkSection: () => null }));
 jest.mock('next/navigation', () => ({
     useRouter: () => router,
     useParams: () => params,

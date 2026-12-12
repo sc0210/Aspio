@@ -34,12 +34,10 @@ const TRANSACTIONS_LIST = '/transactions';
 export function safeReturnTo(raw: string | null | undefined): string {
     if (!raw) return TRANSACTIONS_LIST;
 
-    let value = raw;
-    try {
-        value = decodeURIComponent(raw);
-    } catch {
-        return TRANSACTIONS_LIST; // malformed percent-encoding
-    }
+    // Already decoded: callers pass `searchParams.get()`, which decodes once.
+    // Decoding again turned an encoded `&` inside the list's own query
+    // (category=Food+%26+Dining) into a bare one, splitting the filter in two.
+    const value = raw;
 
     if (!value.startsWith('/')) return TRANSACTIONS_LIST; // absolute or scheme-relative
     if (value.startsWith('//')) return TRANSACTIONS_LIST; // "//evil.example" is absolute
@@ -52,7 +50,7 @@ export function safeReturnTo(raw: string | null | undefined): string {
 }
 
 /** `/transactions/edit/<id>?returnTo=<the list view to come back to>` */
-function editHrefFor(id: string, listUrl: string): string {
+export function editHrefFor(id: string, listUrl: string): string {
     const base = `${TRANSACTIONS_LIST}/edit/${encodeURIComponent(id)}`;
     // Nothing to carry when the list is unfiltered — keeps the common URL clean.
     if (!listUrl || listUrl === TRANSACTIONS_LIST) return base;

@@ -13,6 +13,24 @@ const spending = (income: number, cats: Record<string, number>) => ({
 const kinds = (s: ReturnType<typeof monthSuggestions>) => s.map((x) => x.kind);
 
 describe('monthSuggestions', () => {
+  it('a month that bought stock and topped up Emergency did not overspend', () => {
+    // Every row: NT$60k in, NT$410k out. Own money: NT$60k earned, NT$30k lived on.
+    const r = buildMonthReview(sep, {
+      ...spending(60_000, { Rent: 30_000, 'Investment Purchase': 300_000, Transfer: 80_000 }),
+      ownIncome: 60_000,
+      livingExpenses: 30_000,
+    }, {
+      ...spending(60_000, { Rent: 30_000 }),
+      ownIncome: 60_000,
+      livingExpenses: 30_000,
+    });
+    const s = monthSuggestions(r);
+    expect(kinds(s)).not.toContain('overspent');
+    // Neither the purchase nor the transfer is a "new regular" to think about.
+    expect(kinds(s)).not.toContain('newCategory');
+    expect(s).toContainEqual(expect.objectContaining({ kind: 'putToWork', kept: 30_000 }));
+  });
+
   it('an overspent month leads with the shortfall and names the biggest category', () => {
     const r = buildMonthReview(sep, spending(50_000, { Rent: 40_000, Dining: 15_000 }), spending(50_000, { Rent: 40_000, Dining: 5_000 }));
     const s = monthSuggestions(r);
@@ -57,6 +75,20 @@ describe('monthSuggestions', () => {
     // 2,000/day × 31 days = 62,000 (16 days in) against last month's 30,000.
     expect(s).toContainEqual(expect.objectContaining({ kind: 'pace', projected: 62_000, previous: 30_000 }));
     expect(kinds(s)).not.toContain('overspent');
+  });
+
+  it('a stock purchase mid-month is not a pace of spending', () => {
+    const oct = monthRange('2026-10', new Date(2026, 9, 20)); // 20 days in
+    const r = buildMonthReview(
+      oct,
+      { ...spending(60_000, { Rent: 30_000, 'Investment Purchase': 300_000 }), ownIncome: 60_000, livingExpenses: 30_000 },
+      { ...spending(60_000, { Rent: 35_000 }), ownIncome: 60_000, livingExpenses: 35_000 },
+    );
+    // Living costs: 1,500/day × 31 = 46,500 against 35,000 would still warn; rent
+    // landing early is what the half-month rule is for. The point is the NT$300k
+    // purchase stays out of the projection.
+    const pace = monthSuggestions(r).find((x) => x.kind === 'pace');
+    expect(pace).toMatchObject({ projected: 46_500, previous: 35_000 });
   });
 
   it('never more than three, the most money first; nothing for an empty month', () => {

@@ -291,3 +291,10 @@ SELECT 'user_activity_logs' AS what,
        CASE WHEN to_regclass('user_activity_logs') IS NULL THEN 'gone'
             ELSE (xpath('/row/c/text()', query_to_xml('SELECT count(*) AS c FROM user_activity_logs', false, true, '')))[1]::text
        END AS value;
+-- 2026_12_11_price_market_labels: expect 0 (price rows of a crypto pair or the TAIEX
+-- still under another label). Before the apply, it is how many rows the relabel moves.
+SELECT 'price rows under a stray market label' AS what, count(*)::text AS value
+FROM historical_prices
+WHERE (symbol IN ('BTC-USD', 'ETH-USD', 'SOL-USD', 'BNB-USD', 'XRP-USD', 'ADA-USD',
+                  'DOGE-USD', 'DOT-USD', 'AVAX-USD', 'MATIC-USD', 'LTC-USD') AND market <> 'CRYPTO')
+   OR (symbol = '^TWII' AND market <> 'TW-INDEX');

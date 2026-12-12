@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { formatTWD } from '@/utils/formatters';
-import type { MonthContext, MonthReview } from '@/lib/review';
+import { transactionsHref, type MonthContext, type MonthReview } from '@/lib/review';
+import { categoryLabel } from '@/lib/transactions/categoryLabel';
 import { monthSuggestions, type Suggestion, type SuggestionTone } from '@/lib/review/suggestions';
 import { cn } from '@/utils/cn';
 
@@ -34,34 +35,35 @@ export function NextMonthCard({ review, context }: Props) {
     if (items.length === 0) return null;
 
     const money = (v: number) => maskValue(formatTWD(v));
+    const cat = (category: string) => categoryLabel(category, t);
 
     const sentence = (s: Suggestion): { text: string; href?: string } => {
         switch (s.kind) {
             case 'overspent':
                 return {
                     text: s.category
-                        ? t('review.next.overspent', 'You spent {{amount}} more than came in. {{category}} is the biggest line — the first place to look.', { amount: money(s.shortfall), category: s.category })
-                        : t('review.next.overspentPlain', 'You spent {{amount}} more than came in.', { amount: money(s.shortfall) }),
-                    href: '/transactions',
+                        ? t('review.next.overspent', 'You spent {{amount}} more than your own income. {{category}} is the biggest line — the first place to look.', { amount: money(s.shortfall), category: cat(s.category) })
+                        : t('review.next.overspentPlain', 'You spent {{amount}} more than your own income.', { amount: money(s.shortfall) }),
+                    href: transactionsHref(review.range, { type: 'expense', categories: s.category ? [s.category] : undefined }),
                 };
             case 'categorySpike':
                 return {
                     text: t('review.next.categorySpike', '{{category}} came to {{amount}}, up from {{previous}}. Capping it at last month\'s level frees {{diff}}.', {
-                        category: s.category, amount: money(s.amount), previous: money(s.previous), diff: money(s.amount - s.previous),
+                        category: cat(s.category), amount: money(s.amount), previous: money(s.previous), diff: money(s.amount - s.previous),
                     }),
-                    href: '/transactions',
+                    href: transactionsHref(review.range, { type: 'expense', categories: [s.category] }),
                 };
             case 'newCategory':
-                return { text: t('review.next.newCategory', '{{category}} is new this month at {{amount}}. Worth deciding whether it\'s a one-off or a new regular.', { category: s.category, amount: money(s.amount) }) };
+                return { text: t('review.next.newCategory', '{{category}} is new this month at {{amount}}. Worth deciding whether it\'s a one-off or a new regular.', { category: cat(s.category), amount: money(s.amount) }) };
             case 'saveMore':
                 return {
-                    text: t('review.next.saveMore', 'You kept {{rate}}% of income. Keeping 20% would mean {{gap}} more — a goal makes it automatic.', { rate: Math.round(s.rate), gap: money(s.gap) }),
+                    text: t('review.next.saveMore', 'You kept {{rate}}% of your own income. Keeping 20% would mean {{gap}} more — a goal makes it automatic.', { rate: Math.round(s.rate), gap: money(s.gap) }),
                     href: '/goals',
                 };
             case 'putToWork':
                 return {
                     text: t('review.next.putToWork', 'A strong month: {{amount}} kept. Consider moving some to Emergency or investing it.', { amount: money(s.kept) }),
-                    href: '/transactions',
+                    href: transactionsHref(review.range),
                 };
             case 'belowAverage':
                 return { text: t('review.next.belowAverage', 'You kept {{gap}} less than your twelve-month average of {{average}}.', { gap: money(s.gap), average: money(s.average) }) };

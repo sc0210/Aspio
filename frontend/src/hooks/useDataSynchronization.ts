@@ -48,7 +48,7 @@ export const QUERY_KEYS = {
   REVIEW_SPENDING: 'review-spending',
   REVIEW_GOALS: 'review-goals',
   REVIEW_CONTEXT: 'review-context',
-  REVIEW_TOP_EXPENSES: 'review-top-expenses',
+  REVIEW_TOP_TRANSACTIONS: 'review-top-transactions',
   // Repeating bills: recording one writes a transaction, and the suggestions
   // are read off the ledger.
   RECURRING_BILLS: 'recurring-bills',
@@ -138,7 +138,7 @@ const LEDGER_DERIVED: readonly QueryKeyValue[] = [
   QUERY_KEYS.REVIEW_SPENDING,
   QUERY_KEYS.REVIEW_GOALS,
   QUERY_KEYS.REVIEW_CONTEXT,
-  QUERY_KEYS.REVIEW_TOP_EXPENSES,
+  QUERY_KEYS.REVIEW_TOP_TRANSACTIONS,
   QUERY_KEYS.RECURRING_BILLS,
   QUERY_KEYS.PORTFOLIO_ANALYTICS,
   QUERY_KEYS.PORTFOLIO_DAILY_PERFORMANCE,
