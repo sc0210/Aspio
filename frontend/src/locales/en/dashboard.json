@@ -613,5 +613,39 @@
     "source": "TWSE · DGBAS",
     "collecting": "Collecting market history — the first daily update backfills it from 2005.",
     "shortTitle": "Taiwan market · CAPE"
+  },
+  "today": {
+    "title": "Today",
+    "canSpend": "Left to spend today",
+    "perDay": "a day",
+    "overBy": "{{amount}} over a usual month",
+    "basis_one": "Usual month {{usual}} · spent {{spent}} · {{count}} day left",
+    "basis_other": "Usual month {{usual}} · spent {{spent}} · {{count}} days left",
+    "lessThanLastMonth": "{{pct}}% less than last month by this day",
+    "moreThanLastMonth": "{{pct}}% more than last month by this day",
+    "needAMonth": "After a month of records, this shows what you can spend each day.",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load this month's spending.",
+    "streak_one": "{{count}}-day streak",
+    "streak_other": "{{count}}-day streak",
+    "keepStreak_one": "Log today · {{count}}-day streak",
+    "keepStreak_other": "Log today · {{count}}-day streak",
+    "startStreak": "Log today to start a streak",
+    "dueToday": "today",
+    "dueIn_one": "in {{count}} day",
+    "dueIn_other": "in {{count}} days",
+    "waiting": {
+      "title": "Waiting on you",
+      "splits_one": "{{count}} split to answer",
+      "splits_other": "{{count}} splits to answer",
+      "loan": "{{name}} payment {{amount}}",
+      "bills_one": "{{count}} bill due this week",
+      "bills_other": "{{count}} bills due this week",
+      "goals_one": "{{count}} goal falling behind",
+      "goals_other": "{{count}} goals falling behind",
+      "rebalance": "Portfolio off target by up to {{pts}} pts",
+      "none": "Nothing waiting",
+      "someFailed": "Some items couldn't load."
+    }
   }
 }

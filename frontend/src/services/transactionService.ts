@@ -65,6 +65,12 @@ interface TransactionStats {
   categoryBreakdown: ChartDataPoint[];
 }
 
+export interface LoggingStreak {
+  current_streak: number;
+  /** False: the streak counts up to yesterday and today has nothing yet. */
+  logged_today: boolean;
+}
+
 class TransactionService {
   // Cache for category name to ID mapping
   private categoryCache: Map<string, string> = new Map();
@@ -776,6 +782,13 @@ class TransactionService {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(objectUrl);
+  }
+
+  /** Days in a row with something recorded (Taipei days), for the home page. */
+  async getLoggingStreak(): Promise<LoggingStreak> {
+    const res = await apiClient.get<LoggingStreak>('/transactions/logging-streak');
+    if (!res.data) throw new Error('No logging streak in the response');
+    return res.data;
   }
 }
 

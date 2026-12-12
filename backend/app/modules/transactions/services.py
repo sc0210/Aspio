@@ -48,6 +48,24 @@ logger = logging.getLogger(__name__)
 UNKNOWN_CATEGORY_FALLBACK = {"expense": "Others", "income": "Other Income"}
 
 
+
+# A streak longer than this reads as "365+": the query stays one bounded scan.
+STREAK_WINDOW_DAYS = 366
+
+
+def logging_streak(days: List[date], today: date) -> Dict[str, Any]:
+    """Consecutive days with a row, ending today, or yesterday if today has none
+    yet: a streak is not broken until a whole day passes without a record."""
+    logged = set(days)
+    logged_today = today in logged
+    day = today if logged_today else today - timedelta(days=1)
+    streak = 0
+    while day in logged and streak <= STREAK_WINDOW_DAYS:
+        streak += 1
+        day -= timedelta(days=1)
+    return {"current_streak": streak, "logged_today": logged_today}
+
+
 class TransactionService:
     """Service for transaction business logic"""
 
@@ -862,6 +880,14 @@ class TransactionService:
             transaction.holding_id, str(transaction.user_id)
         )
         return self.transaction_repo.is_sole_purchase_leg(transaction, legs, offsetting)
+
+    async def logging_streak(self, user_id: str) -> Dict[str, Any]:
+        """Days in a row with something recorded, for the home page."""
+        today = business_today()
+        days = await self.transaction_repo.logged_days(
+            str(user_id), today - timedelta(days=STREAK_WINDOW_DAYS)
+        )
+        return logging_streak(days, today)
 
     async def set_day_order(self, user_id: str, day: date, ids: List[str]) -> List[str]:
         """Order one day's rows as the user dragged them (#478); see the repository."""

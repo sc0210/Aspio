@@ -52,6 +52,9 @@ export const QUERY_KEYS = {
   // Repeating bills: recording one writes a transaction, and the suggestions
   // are read off the ledger.
   RECURRING_BILLS: 'recurring-bills',
+  // The home page's 今天 / 待處理 cards: spending pace, the logging streak, and
+  // what is waiting (splits, goals behind, rebalancing), all off the ledger.
+  TODAY_STATUS: 'today-status',
 
   // Portfolio analytics — derived from holdings and their prices.
   PORTFOLIO_ANALYTICS: 'portfolio-analytics',
@@ -140,6 +143,7 @@ const LEDGER_DERIVED: readonly QueryKeyValue[] = [
   QUERY_KEYS.REVIEW_CONTEXT,
   QUERY_KEYS.REVIEW_TOP_TRANSACTIONS,
   QUERY_KEYS.RECURRING_BILLS,
+  QUERY_KEYS.TODAY_STATUS,
   QUERY_KEYS.PORTFOLIO_ANALYTICS,
   QUERY_KEYS.PORTFOLIO_DAILY_PERFORMANCE,
   QUERY_KEYS.PORTFOLIO_RISK_METRICS,

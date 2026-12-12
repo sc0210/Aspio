@@ -455,6 +455,12 @@ class DayOrderResponse(BaseModel):
     ids: List[str]
 
 
+class LoggingStreakResponse(BaseModel):
+    current_streak: int
+    # False: the streak counts up to yesterday and today still has nothing.
+    logged_today: bool
+
+
 class BulkTransactionCreate(BaseModel):
     """Schema for bulk transaction creation"""
 

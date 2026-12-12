@@ -395,6 +395,20 @@ class TransactionRepository:
 
         return stmt
 
+    async def logged_days(self, user_id: str, since: date) -> List[date]:
+        """The days since `since` with at least one live row, newest first."""
+        result = await self.db.execute(
+            select(Transaction.transaction_date)
+            .where(
+                Transaction.user_id == uuid_module.UUID(str(user_id)),
+                Transaction.is_deleted == False,  # noqa: E712
+                Transaction.transaction_date >= since,
+            )
+            .distinct()
+            .order_by(desc(Transaction.transaction_date))
+        )
+        return list(result.scalars().all())
+
     async def set_day_order(self, user_id: str, day: date, ids: List[str]) -> List[str]:
         """Put the given rows of one day in the given order (#478).
 

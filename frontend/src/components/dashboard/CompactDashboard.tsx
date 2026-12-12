@@ -3,6 +3,7 @@
 import { GetStarted } from './GetStarted';
 import { DashboardDataNotice } from './DashboardDataNotice';
 import { SharedBalanceNote } from './SharedBalanceNote';
+import { TodayPanel } from './TodayPanel';
 import { useTranslation } from 'react-i18next';
 import {
     BanknotesIcon,
@@ -148,6 +149,9 @@ export function CompactDashboard() {
 
                 {/* Open shared bills: why the wallets differ from the bank */}
                 <SharedBalanceNote />
+
+                {/* Today: what can still be spent, the streak, and what is waiting */}
+                <TodayPanel />
 
                 {/* THREE INSIGHTS — all visible, no swipe */}
                 <section data-tour="dash-flow">
