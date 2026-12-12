@@ -10,7 +10,6 @@ import { cn } from '@/utils/cn';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { GoalContributionHistory } from '@/components/goals/GoalContributionHistory';
 
 interface ContributeModalProps {
     isOpen: boolean;
@@ -173,6 +172,7 @@ export function ContributeModal({
                       {[25, 50, 75, 100].map((percentage) => (
                           <Button
                               key={percentage}
+                              type="button"
                               size="sm"
                               variant="secondary"
                               onClick={() => handleQuickAmount(percentage)}
@@ -264,7 +264,6 @@ export function ContributeModal({
 
           </form>
 
-          <GoalContributionHistory goalId={goalId} currency={currency} />
         </Modal>
     );
 }

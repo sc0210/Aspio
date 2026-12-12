@@ -570,7 +570,8 @@
       "legacy": "Earlier progress",
       "gain": "Sale gain or loss",
       "assign": "Linked holding"
-    }
+    },
+    "empty": "No entries yet. Money you set aside or take back shows here."
   },
   "link": {
     "title": "Counts toward a goal",
@@ -582,5 +583,13 @@
     "linked": "Holding linked to the goal",
     "unlinked": "Holding unlinked from the goal",
     "failed": "Couldn't change the goal link"
+  },
+  "details": {
+    "title": "Entries & investments",
+    "open": "Entries & investments",
+    "openFor": "Entries and investments of {{title}}",
+    "holdingsTitle": "Holdings counted toward this goal",
+    "noHoldings": "No holdings count toward this goal yet.",
+    "chooseHolding": "Choose a Portfolio holding"
   }
 }

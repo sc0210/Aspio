@@ -39,6 +39,8 @@ interface AssetGoalCardProps {
     valueAmount?: number | null;
     /** Given: a link to invest the goal's reserved cash (Portfolio → Add, goal preselected). */
     goalId?: string;
+    /** Opens the goal's entries (edit date/amount) and linked holdings. */
+    onDetails?: () => void;
     /** Follows the Emergency Wallet: valueAmount is its balance, no reserving. */
     tracksEmergency?: boolean;
     onContribute?: () => void;
@@ -65,6 +67,7 @@ export function AssetGoalCard({
     atRiskAmount,
     investedCost,
     goalId,
+    onDetails,
     valueAmount,
     tracksEmergency = false,
     onContribute,
@@ -381,14 +384,28 @@ export function AssetGoalCard({
             {tracksEmergency && (
                 <p className="mb-3 text-xs text-gray-600 dark:text-gray-400">{t('goals:reserve.tracksEmergency')}</p>
             )}
-            {goalId && !tracksEmergency && reserved > 0 && (
-                <Link
-                    href={`/portfolio/add?goalId=${goalId}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-block mb-3 text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline focus-visible:underline"
-                >
-                    {t('goals:invest.investThis')} →
-                </Link>
+            {((goalId && !tracksEmergency && reserved > 0) || onDetails) && (
+                <div className="flex flex-wrap gap-x-4 -mt-2 mb-1">
+                    {goalId && !tracksEmergency && reserved > 0 && (
+                        <Link
+                            href={`/portfolio/add?goalId=${goalId}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center min-h-[44px] text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline focus-visible:outline-none focus-visible:underline"
+                        >
+                            {t('goals:invest.investThis')} →
+                        </Link>
+                    )}
+                    {onDetails && (
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onDetails(); }}
+                            aria-label={t('goals:details.openFor', { title })}
+                            className="inline-flex items-center min-h-[44px] text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline focus-visible:outline-none focus-visible:underline"
+                        >
+                            {t('goals:details.open')} →
+                        </button>
+                    )}
+                </div>
             )}
             {horizonWarning && (
                 <p role="note" className="mb-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">

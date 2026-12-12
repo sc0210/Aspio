@@ -4,12 +4,13 @@ import { ContributeModal } from '@/components/goals/ContributeModal';
 
 // ── Module mocks ─────────────────────────────────────────────────────────────
 
+const reserveMock = jest.fn().mockResolvedValue({});
 jest.mock('@/hooks/useGoals', () => ({
   // The history under the form: no rows, so it renders nothing here.
   useGoalContributions: () => ({ data: [] }),
   useEditContribution: () => ({ mutateAsync: jest.fn(), isPending: false }),
   useAddContribution: () => ({
-    mutateAsync: jest.fn().mockResolvedValue({}),
+    mutateAsync: reserveMock,
     isPending: false,
   }),
   useReleaseFromGoal: () => ({
@@ -95,5 +96,15 @@ describe('ContributeModal — mobile UX fixes', () => {
         expect(btn.className).toContain('min-h-[44px]');
       });
     });
+  });
+});
+
+describe('ContributeModal quick amounts', () => {
+  it('fill the amount without submitting the form', () => {
+    const { fireEvent } = jest.requireActual('@testing-library/react') as typeof import('@testing-library/react');
+    render(<ContributeModal {...defaultProps} />);
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '100' } });
+    fireEvent.click(screen.getByText('50%'));
+    expect(reserveMock).not.toHaveBeenCalled();
   });
 });

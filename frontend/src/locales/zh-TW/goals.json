@@ -565,7 +565,8 @@
       "legacy": "先前進度",
       "gain": "賣出損益",
       "assign": "連結持股"
-    }
+    },
+    "empty": "還沒有紀錄。預留或取回的金額會顯示在這裡。"
   },
   "link": {
     "title": "計入目標",
@@ -577,5 +578,13 @@
     "linked": "已將持股連結到目標",
     "unlinked": "已取消持股與目標的連結",
     "failed": "無法變更目標連結"
+  },
+  "details": {
+    "title": "紀錄與投資",
+    "open": "紀錄與投資",
+    "openFor": "{{title}}的紀錄與投資",
+    "holdingsTitle": "計入此目標的持股",
+    "noHoldings": "目前沒有計入此目標的持股。",
+    "chooseHolding": "選擇投資組合中的持股"
   }
 }

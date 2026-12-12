@@ -30,8 +30,6 @@ export function GoalContributionHistory({ goalId, currency }: Props) {
     const [editing, setEditing] = useState<{ id: string; amount: string; date: string } | null>(null);
     const [deleting, setDeleting] = useState<GoalContribution | null>(null);
 
-    if (rows.length === 0) return null;
-
     const money = (n: number) => (isValueVisible ? formatCashAmount(n, currency) : '•••••');
     // The date the row was entered with: the create form sends a bare YYYY-MM-DD.
     const day = (r: GoalContribution) => r.contributionDate.slice(0, 10);
@@ -40,8 +38,9 @@ export function GoalContributionHistory({ goalId, currency }: Props) {
         if (!editing) return;
         const amount = Number(editing.amount);
         if (!(amount > 0)) return;
-        await edit.mutateAsync({ goalId, id: editing.id, data: { amount, contributionDate: editing.date } });
-        setEditing(null);
+        // A refusal is toasted by the hook; the form stays open to correct it.
+        await edit.mutateAsync({ goalId, id: editing.id, data: { amount, contributionDate: editing.date } })
+            .then(() => setEditing(null), () => undefined);
     };
 
     const remove = async () => {
@@ -51,10 +50,13 @@ export function GoalContributionHistory({ goalId, currency }: Props) {
     };
 
     return (
-        <section className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700" aria-labelledby={`history-${goalId}`}>
+        <section aria-labelledby={`history-${goalId}`}>
             <h3 id={`history-${goalId}`} className="text-sm font-semibold text-gray-900 dark:text-white mb-2">
                 {t('goals:history.title')}
             </h3>
+            {rows.length === 0 && (
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('goals:history.empty')}</p>
+            )}
             <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700">
                 {rows.map((r) => {
                     const kind = r.kind ?? 'reserve';

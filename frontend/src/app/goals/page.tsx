@@ -22,6 +22,10 @@ const EditGoalModal = dynamic(
   () => import('@/components/goals/EditGoalModal').then(m => ({ default: m.EditGoalModal })),
   { ssr: false }
 );
+const GoalDetailsModal = dynamic(
+  () => import('@/components/goals/GoalDetailsModal').then(m => ({ default: m.GoalDetailsModal })),
+  { ssr: false }
+);
 const ContributeModal = dynamic(
   () => import('@/components/goals/ContributeModal').then(m => ({ default: m.ContributeModal })),
   { ssr: false }
@@ -64,6 +68,7 @@ function DesktopGoalsPage() {
     const [createModalDefaults, setCreateModalDefaults] = useState<Record<string, unknown> | null>(null);
     const [returnToPortfolio, setReturnToPortfolio] = useState(false);
     const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+    const [detailsGoal, setDetailsGoal] = useState<Goal | null>(null);
     const [contributeGoal, setContributeGoal] = useState<{
         id: string;
         title: string;
@@ -578,6 +583,7 @@ function DesktopGoalsPage() {
                                     atRiskAmount={goal.atRiskAmount}
                                     investedCost={goal.investedCost}
                                     goalId={goal.id}
+                                    onDetails={isDemoMode ? undefined : () => setDetailsGoal(goal)}
                                     valueAmount={goal.valueAmount}
                                     tracksEmergency={goal.tracksEmergency}
                                     onContribute={() => handleContribute(goal)}
@@ -618,6 +624,7 @@ function DesktopGoalsPage() {
                                     atRiskAmount={goal.atRiskAmount}
                                     investedCost={goal.investedCost}
                                     goalId={goal.id}
+                                    onDetails={isDemoMode ? undefined : () => setDetailsGoal(goal)}
                                     valueAmount={goal.valueAmount}
                                     tracksEmergency={goal.tracksEmergency}
                                     // A finished goal's leftover cash is released from here.
@@ -692,6 +699,17 @@ function DesktopGoalsPage() {
                         targetAmount={contributeGoal.targetAmount}
                         currency={contributeGoal.currency}
                         reservedAmount={contributeGoal.reservedAmount}
+                    />
+                )}
+
+                {detailsGoal && (
+                    <GoalDetailsModal
+                        isOpen
+                        onClose={() => setDetailsGoal(null)}
+                        goalId={detailsGoal.id}
+                        goalTitle={detailsGoal.title}
+                        currency={detailsGoal.currency || 'TWD'}
+                        tracksEmergency={detailsGoal.tracksEmergency}
                     />
                 )}
             </div>

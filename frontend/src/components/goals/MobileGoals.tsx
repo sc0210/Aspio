@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { usePortfolio } from '@/hooks/usePortfolio';
 import { selectPrimaryGoal } from '@/hooks/useDashboardSummary';
 import { usePrivacy } from '@/contexts/PrivacyContext';
+import { useAppMode } from '@/hooks/useAppMode';
 import { GOAL_CATEGORIES } from '@/utils/constants';
 import { formatTWDCompact } from '@/utils/formatters';
 import { Card } from '@/components/ui/Card';
@@ -26,6 +27,10 @@ import { PageHeader } from '@/components/layout/PageHeader';
 // The same windows the desktop page uses, loaded only when opened.
 const CreateGoalModal = dynamic(
     () => import('@/components/goals/CreateGoalModal').then((m) => ({ default: m.CreateGoalModal })),
+    { ssr: false },
+);
+const GoalDetailsModal = dynamic(
+    () => import('@/components/goals/GoalDetailsModal').then((m) => ({ default: m.GoalDetailsModal })),
     { ssr: false },
 );
 const ContributeModal = dynamic(
@@ -73,6 +78,9 @@ export function MobileGoals() {
     const [createOpen, setCreateOpen] = useState(false);
     const [createLink, setCreateLink] = useState<ReturnType<typeof createLinkDefaults> | null>(null);
     const [moneyGoal, setMoneyGoal] = useState<Goal | null>(null);
+    // Entries and linked holdings need the API, so demo mode has none to show.
+    const { isDemo } = useAppMode();
+    const [detailsGoal, setDetailsGoal] = useState<Goal | null>(null);
     const [editGoal, setEditGoal] = useState<Goal | null>(null);
     const [deleteGoal, setDeleteGoal] = useState<Goal | null>(null);
     const deleteGoalMutation = useDeleteGoal();
@@ -104,6 +112,13 @@ export function MobileGoals() {
                     aria-label={t('goals:card.aria.delete', { title: g.title })}
                     className="min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap text-error-700 dark:text-error-400 hover:bg-error-50 dark:hover:bg-error-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error-400">
                     {t('goals:delete', 'Delete Goal')}
+                </button>
+            )}
+            {!isDemo && (
+                <button type="button" onClick={() => setDetailsGoal(g)}
+                    aria-label={t('goals:details.openFor', { title: g.title })}
+                    className="min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                    {t('goals:details.open')}
                 </button>
             )}
             {moneyButton(g)}
@@ -294,6 +309,16 @@ export function MobileGoals() {
                 }}
                 onCancel={() => setDeleteGoal(null)}
             />
+            {detailsGoal && (
+                <GoalDetailsModal
+                    isOpen
+                    onClose={() => setDetailsGoal(null)}
+                    goalId={detailsGoal.id}
+                    goalTitle={detailsGoal.title}
+                    currency={detailsGoal.currency || 'TWD'}
+                    tracksEmergency={detailsGoal.tracksEmergency}
+                />
+            )}
             {moneyGoal && (
                 <ContributeModal
                     isOpen
