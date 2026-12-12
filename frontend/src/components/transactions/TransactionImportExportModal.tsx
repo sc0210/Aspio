@@ -18,6 +18,7 @@ import { transactionService } from '@/services/transactionService';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { unguardCell } from '@/utils/csvCell';
+import { parseCsvNumber, parseCsvRows } from '@/utils/csvParse';
 import { businessToday } from '@/lib/portfolio/businessDate';
 import { toDateInputValue } from '@/utils/formatters';
 
@@ -149,58 +150,15 @@ export function TransactionImportExportModal({ transactions, onClose, onImport }
     toast.success(t('transactions:toast.csvTemplateDownloaded'));
   };
 
-  // Parse CSV file — RFC 4180 compliant: handles quoted fields with embedded commas/newlines
   const parseCSV = (text: string): ParsedRow[] => {
-    // Split text respecting quoted fields (newlines inside quotes stay in the field)
-    const splitLines = (raw: string): string[] => {
-      const result: string[] = [];
-      let cur = '';
-      let inQ = false;
-      for (let i = 0; i < raw.length; i++) {
-        if (raw[i] === '"') { inQ = !inQ; cur += raw[i]; }
-        else if (!inQ && (raw[i] === '\n' || raw[i] === '\r')) {
-          if (cur.trim()) result.push(cur);
-          cur = '';
-          if (raw[i] === '\r' && raw[i + 1] === '\n') i++;
-        } else { cur += raw[i]; }
-      }
-      if (cur.trim()) result.push(cur);
-      return result;
-    };
-
-    // Parse a single CSV row into fields
-    const parseRow = (line: string): string[] => {
-      const fields: string[] = [];
-      let i = 0;
-      while (i <= line.length) {
-        if (i === line.length) { fields.push(''); break; }
-        if (line[i] === '"') {
-          let field = ''; i++;
-          while (i < line.length) {
-            if (line[i] === '"' && line[i + 1] === '"') { field += '"'; i += 2; }
-            else if (line[i] === '"') { i++; break; }
-            else { field += line[i++]; }
-          }
-          fields.push(field.trim());
-          if (line[i] === ',') i++;
-        } else {
-          const end = line.indexOf(',', i);
-          if (end === -1) { fields.push(line.slice(i).trim()); break; }
-          fields.push(line.slice(i, end).trim());
-          i = end + 1;
-        }
-      }
-      return fields;
-    };
-
-    const lines = splitLines(text);
+    const lines = parseCsvRows(text);
     if (lines.length < 2) throw new Error('CSV file is empty or has no data rows');
 
-    const headers = parseRow(lines[0]).map(h => h.replace(/^"|"$/g, '').toLowerCase());
+    const headers = lines[0].map(h => h.toLowerCase());
     const rows: ParsedRow[] = [];
 
     for (let i = 1; i < lines.length; i++) {
-      const values = parseRow(lines[i]);
+      const values = lines[i];
       const row: ParsedRow = {};
 
       headers.forEach((header, index) => {
@@ -216,7 +174,7 @@ export function TransactionImportExportModal({ transactions, onClose, onImport }
             row.type = value.toLowerCase();
             break;
           case 'amount':
-            row.amount = parseFloat(value);
+            row.amount = parseCsvNumber(value);
             break;
           case 'currency':
             row.currency = value.toUpperCase() || 'TWD';
@@ -235,7 +193,8 @@ export function TransactionImportExportModal({ transactions, onClose, onImport }
             row.paymentMethod = value || undefined;
             break;
           case 'tags':
-            row.tags = value ? value.split(';').map(t => t.trim()).filter(Boolean) : undefined;
+            // The template separates tags with ";", our own export with ",".
+            row.tags = value ? value.split(value.includes(';') ? ';' : ',').map(t => t.trim()).filter(Boolean) : undefined;
             break;
         }
       });

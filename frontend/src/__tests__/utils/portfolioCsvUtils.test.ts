@@ -1,34 +1,8 @@
 import {
-  stripCurrencyPrefix,
   normalizeDate,
   parsePortfolioCSV,
   validatePortfolioImportData,
 } from '@/utils/portfolioCsvUtils';
-
-// ─── stripCurrencyPrefix ────────────────────────────────────────────────────
-
-describe('stripCurrencyPrefix', () => {
-  it('strips NT$ prefix', () => {
-    expect(stripCurrencyPrefix('NT$114.04')).toBe('114.04');
-  });
-
-  it('strips plain $ prefix', () => {
-    expect(stripCurrencyPrefix('$59.97')).toBe('59.97');
-  });
-
-  it('leaves plain numbers unchanged', () => {
-    expect(stripCurrencyPrefix('114.04')).toBe('114.04');
-  });
-
-  it('strips leading minus and currency prefix', () => {
-    // Net income values like -NT$9,921.48
-    expect(stripCurrencyPrefix('-NT$9,921.48')).toBe('9921.48');
-  });
-
-  it('strips commas from large numbers', () => {
-    expect(stripCurrencyPrefix('NT$61,500.00')).toBe('61500.00');
-  });
-});
 
 // ─── normalizeDate ──────────────────────────────────────────────────────────
 
@@ -99,6 +73,18 @@ describe('parsePortfolioCSV — new trade-log format', () => {
     expect(row.averageCost).toBeCloseTo(114.04);
   });
 
+  it('reads quoted prices and shares with thousands separators', () => {
+    const csv = makeCSV(['2025/01/03,買入,2330,TWD,"1,000","NT$1,085.50","-NT$1,085,500.00"']);
+    const [row] = parsePortfolioCSV(csv);
+    expect(row.quantity).toBe(1000);
+    expect(row.averageCost).toBe(1085.5);
+  });
+
+  it('reads the tiny share counts our own export writes as 1e-05', () => {
+    const csv = makeCSV(['"2025/01/03","買入","BTC-USD","USD",1e-05,60000.0,-0.6']);
+    expect(parsePortfolioCSV(csv)[0].quantity).toBe(0.00001);
+  });
+
   it('strips UTF-8 BOM from start of file', () => {
     const csv = '﻿' + makeCSV(['2025/01/03,買入,0050,TWD,87,114.04,-9921.48']);
     expect(() => parsePortfolioCSV(csv)).not.toThrow();
@@ -137,6 +123,13 @@ describe('parsePortfolioCSV — legacy snapshot format', () => {
     expect(row.averageCost).toBeCloseTo(61.5);
     expect(row.exchange).toBe('TWSE');
     expect(row.purchaseDate).toBe('2024-01-15');
+  });
+
+  it('keeps the columns in place when a quoted name holds a comma', () => {
+    const csv = makeCSV(['BRK-B,"Berkshire Hathaway, Inc.",stock,3,"1,450.25",USD,US,,2024-01-15']);
+    expect(parsePortfolioCSV(csv)[0]).toMatchObject({
+      name: 'Berkshire Hathaway, Inc.', type: 'stock', quantity: 3, averageCost: 1450.25, currency: 'USD', exchange: 'US',
+    });
   });
 });
 
