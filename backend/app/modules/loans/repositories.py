@@ -12,11 +12,11 @@ The caller (service) is responsible for commit() / rollback().
 
 import uuid
 import logging
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Optional, List
+from typing import Dict, Optional, List
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.loans.models import DebtAccount, LoanStatus
@@ -139,6 +139,20 @@ class LoanTransactionRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def last_payment_dates(self, user_id: uuid.UUID) -> Dict[uuid.UUID, date]:
+        """Each of the user's loans with a payment, and the date of its latest one."""
+        stmt = (
+            select(Transaction.loan_id, func.max(Transaction.transaction_date))
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.loan_id.is_not(None),
+                Transaction.type == TransactionType.EXPENSE,
+                Transaction.is_deleted == False,  # noqa: E712
+            )
+            .group_by(Transaction.loan_id)
+        )
+        return {loan_id: day for loan_id, day in (await self.session.execute(stmt)).all()}
 
     async def list_payments(
         self, loan_id: uuid.UUID, user_id: uuid.UUID

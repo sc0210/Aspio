@@ -646,6 +646,7 @@
       "rebalance": "Portfolio off target by up to {{pts}} pts",
       "none": "Nothing waiting",
       "someFailed": "Some items couldn't load."
-    }
+    },
+    "committed": "still to pay {{amount}}"
   }
 }

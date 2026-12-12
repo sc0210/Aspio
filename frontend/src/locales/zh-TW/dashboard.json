@@ -639,6 +639,7 @@
       "rebalance": "投資組合偏離目標最多 {{pts}} 個百分點",
       "none": "目前沒有待處理的事",
       "someFailed": "有些項目載入失敗。"
-    }
+    },
+    "committed": "待付 {{amount}}"
   }
 }

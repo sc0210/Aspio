@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { usePrivacy } from '@/contexts/PrivacyContext';
 import { useTodayStatus } from '@/hooks/useTodayStatus';
 import { cn } from '@/utils/cn';
-import { formatTWDCompact } from '@/utils/formatters';
+import { formatCurrency, formatTWDCompact } from '@/utils/formatters';
 
 const ROW = 'flex items-center gap-2 min-h-[44px] -mx-2 px-2 rounded-xl text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400';
 const MUTED = 'text-xs font-semibold text-gray-500 dark:text-gray-400';
@@ -31,7 +31,7 @@ export function TodayPanel() {
         ...(w.splits > 0 ? [{ key: 'splits', href: '/savings?tab=splits', text: t('today.waiting.splits', { count: w.splits }) }] : []),
         ...w.loans.map((l) => ({
             key: `loan-${l.id}`, href: '/loans',
-            text: t('today.waiting.loan', { name: l.name, amount: money(l.amount) }),
+            text: t('today.waiting.loan', { name: l.name, amount: isValueVisible ? formatCurrency(l.amount, l.currency, { compact: true }) : '•••' }),
             sub: l.days === 0 ? t('today.dueToday') : t('today.dueIn', { count: l.days }),
         })),
         ...(w.bills.length > 0 ? [{ key: 'bills', href: '/transactions/recurring', text: t('today.waiting.bills', { count: w.bills.length }) }] : []),
@@ -71,6 +71,7 @@ export function TodayPanel() {
                     </p>
                     <p className={MUTED}>
                         {t('today.basis', { usual: money(a.usual), spent: money(a.spent), count: a.daysLeft })}
+                        {a.committed > 0 && <> · {t('today.committed', { amount: money(a.committed) })}</>}
                     </p>
                     {s.pace != null && Math.abs(s.pace) >= 0.005 && (
                         <p className={cn('mt-1.5 text-xs font-bold', s.pace < 0 ? 'text-success-700 dark:text-success-400' : 'text-error-600 dark:text-error-400')}>

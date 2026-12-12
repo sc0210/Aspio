@@ -21,7 +21,7 @@ jest.mock('@/hooks/useTodayStatus', () => ({ useTodayStatus: () => mockStatus })
 const NONE: Status['waiting'] = { splits: 0, bills: [], loans: [], goalsBehind: 0, rebalance: null };
 const status = (over: Partial<Status> = {}): Status => ({
   enabled: true,
-  allowance: { usual: 35000, spent: 15000, left: 20000, perDay: 1000, daysLeft: 20 },
+  allowance: { usual: 35000, spent: 15000, committed: 0, left: 20000, perDay: 1000, daysLeft: 20 },
   pace: -0.12,
   spendingFailed: false,
   streak: { current_streak: 5, logged_today: true },
@@ -47,10 +47,20 @@ it('shows the daily allowance, the pace and the streak', () => {
 });
 
 it('past a usual month shows how far over, not a day amount', () => {
-  mockStatus = status({ allowance: { usual: 10000, spent: 12000, left: -2000, perDay: 0, daysLeft: 5 }, pace: 0.3 });
+  mockStatus = status({ allowance: { usual: 10000, spent: 12000, committed: 0, left: -2000, perDay: 0, daysLeft: 5 }, pace: 0.3 });
   render(<TodayPanel />);
   expect(screen.getByText(/today.overBy .*NT\$2,000/)).toBeInTheDocument();
   expect(screen.getByText(/today.moreThanLastMonth .*"pct":30/)).toBeInTheDocument();
+});
+
+it('shows what is still to pay beside the basis, and a loan in its own currency', () => {
+  mockStatus = status({
+    allowance: { usual: 35000, spent: 15000, committed: 12000, left: 8000, perDay: 400, daysLeft: 20 },
+    waiting: { ...NONE, loans: [{ id: 'l2', name: 'Car', currency: 'USD', amount: 500, days: 3, date: '2026-12-15', paid: false }] },
+  });
+  render(<TodayPanel />);
+  expect(screen.getByText(/today.basis/)).toHaveTextContent(/today.committed .*NT\$1\.2萬/);
+  expect(screen.getByRole('link', { name: /today.waiting.loan .*Car/ })).not.toHaveTextContent('NT$');
 });
 
 it('nudges to log when today has nothing yet', () => {
@@ -64,7 +74,7 @@ it('lists what is waiting, each linking to where it is handled', () => {
     waiting: {
       splits: 2,
       bills: [{ id: 'b1' }] as Status['waiting']['bills'],
-      loans: [{ id: 'l1', name: '房貸', amount: 32000, days: 0 }],
+      loans: [{ id: 'l1', name: '房貸', currency: 'TWD', amount: 32000, days: 0, date: '2026-12-12', paid: false }],
       goalsBehind: 1,
       rebalance: 6.25,
     },

@@ -5,7 +5,7 @@ import { useAppMode } from '@/hooks/useAppMode';
 import { QUERY_KEYS } from '@/hooks/useDataSynchronization';
 import { useLoans } from '@/hooks/useLoans';
 import { ApiError, apiClient } from '@/lib/api-client';
-import { SOON_DAYS, dailyAllowance, daysToDueDay, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
+import { SOON_DAYS, dailyAllowance, loanDue, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
 import { rebalancingService } from '@/services/rebalancingService';
 import { recurringService } from '@/services/recurringService';
 import { reportsService } from '@/services/reportsService';
@@ -68,15 +68,31 @@ export function useTodayStatus() {
         ...common,
     });
     // Its own window, not useDueBills: that stops at the end of this month, so
-    // on the 28th a bill due on the 2nd would be missed.
+    // on the 28th a bill due on the 2nd would be missed. To the month's end as
+    // well, for what is still to be paid this month.
+    const until = w.soon > w.monthEnd ? w.soon : w.monthEnd;
     const bills = useQuery({
-        queryKey: [...key, 'bills', w.soon],
-        queryFn: () => recurringService.dueBills(w.soon),
+        queryKey: [...key, 'bills', until],
+        queryFn: () => recurringService.dueBills(until),
         ...common,
     });
     const loans = useLoans();
+    const dueLoans = loans.loans
+        .filter((l) => l.status === 'active' && Number(l.current_balance) > 0)
+        .map((l) => ({
+            id: l.id, name: l.name, currency: l.currency || 'TWD', amount: Number(l.minimum_payment) || 0,
+            ...loanDue(l.payment_due_day, l.last_payment_date),
+        }))
+        .filter((l) => !l.paid);
 
-    const allowance = trends.data ? dailyAllowance(trends.data, w.monthKey, w.daysLeft) : undefined;
+    // Still to pay this month, held back from what is left to spend.
+    // shortcut: TWD only, and a bill set up for a loan's payment counts twice;
+    // convert and de-duplicate if either shows up in real use.
+    const committed = dueLoans.filter((l) => l.date <= w.monthEnd && l.currency === 'TWD').reduce((s, l) => s + l.amount, 0)
+        + (bills.data ?? []).filter((b) => b.nextOccurrence <= w.monthEnd && b.currency === 'TWD').reduce((s, b) => s + Number(b.amount), 0);
+    const committedReady = !bills.isPending && !loans.isLoading;
+
+    const allowance = trends.data && committedReady ? dailyAllowance(trends.data, w.monthKey, w.daysLeft, committed) : undefined;
     return {
         enabled,
         allowance,
@@ -85,12 +101,8 @@ export function useTodayStatus() {
         streak: streak.data,
         waiting: {
             splits: splits.data ?? 0,
-            bills: bills.data ?? [],
-            loans: loans.loans
-                .filter((l) => l.status === 'active' && Number(l.current_balance) > 0)
-                .map((l) => ({ id: l.id, name: l.name, amount: Number(l.minimum_payment) || 0, days: daysToDueDay(l.payment_due_day) }))
-                .filter((l) => l.days <= SOON_DAYS)
-                .sort((a, b) => a.days - b.days),
+            bills: (bills.data ?? []).filter((b) => b.nextOccurrence <= w.soon),
+            loans: dueLoans.filter((l) => l.days <= SOON_DAYS).sort((a, b) => a.days - b.days),
             goalsBehind: goals.data ?? 0,
             rebalance: rebalance.data ?? null,
         },

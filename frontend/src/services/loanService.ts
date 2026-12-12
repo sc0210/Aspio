@@ -38,6 +38,8 @@ export interface DebtAccount {
   payoff_months_estimate: number | null;
   total_interest_remaining: number | null;
   next_payment_date: string | null;
+  /** YYYY-MM-DD of the latest recorded payment; null with none yet. */
+  last_payment_date?: string | null;
 }
 
 export interface DebtAccountSummary {

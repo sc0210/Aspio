@@ -1,4 +1,4 @@
-import { dailyAllowance, daysToDueDay, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
+import { dailyAllowance, loanDue, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
 import type { MonthlyTrend } from '@/services/reportsService';
 
 const trend = (month: string, livingExpenses: number) =>
@@ -22,7 +22,13 @@ describe('dailyAllowance', () => {
     it('spreads what is left of a usual month over the days left', () => {
         const a = dailyAllowance([trend('2026-09', 30000), trend('2026-10', 0), trend('2026-11', 40000), trend('2026-12', 15000)], '2026-12', 20);
         // October (nothing recorded) is not a usual month.
-        expect(a).toEqual({ usual: 35000, spent: 15000, left: 20000, perDay: 1000, daysLeft: 20 });
+        expect(a).toEqual({ usual: 35000, spent: 15000, committed: 0, left: 20000, perDay: 1000, daysLeft: 20 });
+    });
+
+    it('holds back what is still to pay this month', () => {
+        // A 35k usual month includes a 12k mortgage not yet paid.
+        expect(dailyAllowance([trend('2026-11', 35000), trend('2026-12', 15000)], '2026-12', 20, 12000))
+            .toMatchObject({ left: 8000, perDay: 400 });
     });
 
     it('reads past the usual as nothing left, not a negative day', () => {
@@ -39,12 +45,19 @@ it('paceVsLastMonth', () => {
     expect(paceVsLastMonth(500, 0)).toBeNull();
 });
 
-describe('daysToDueDay', () => {
+describe('loanDue', () => {
+    const today = new Date(2026, 11, 12);
     it('counts a payment due today as 0', () => {
-        expect(daysToDueDay(12, new Date(2026, 11, 12))).toBe(0);
+        expect(loanDue(12, null, today)).toEqual({ days: 0, date: '2026-12-12', paid: false });
     });
     it('rolls past days into next month, clamped to its length', () => {
-        expect(daysToDueDay(10, new Date(2026, 11, 12))).toBe(29); // 10 January
-        expect(daysToDueDay(31, new Date(2027, 1, 1))).toBe(27);   // 28 February
+        expect(loanDue(10, null, today)).toMatchObject({ days: 29, date: '2027-01-10' });
+        expect(loanDue(31, null, new Date(2027, 1, 1))).toMatchObject({ days: 27, date: '2027-02-28' });
+    });
+    it('is paid once a payment lands after the previous due date', () => {
+        expect(loanDue(15, '2026-12-10', today).paid).toBe(true);   // paid early for the 15th
+        expect(loanDue(15, '2026-11-15', today).paid).toBe(false);  // that was November's
+        expect(loanDue(12, '2026-12-12', today).paid).toBe(true);   // paid on the day
+        expect(loanDue(10, '2026-12-10', today).paid).toBe(false);  // December's; January's is next
     });
 });

@@ -156,7 +156,7 @@ def _next_payment_date(due_day: int, today: Optional[date] = None) -> date:
     return candidate
 
 
-def _enrich(loan: DebtAccount) -> DebtAccountResponse:
+def _enrich(loan: DebtAccount, last_payment: Optional[date] = None) -> DebtAccountResponse:
     """Attach computed fields to a DebtAccountResponse."""
     progress = None
     if loan.principal_amount > 0:
@@ -204,6 +204,7 @@ def _enrich(loan: DebtAccount) -> DebtAccountResponse:
         payoff_months_estimate=payoff_estimate,
         total_interest_remaining=total_int,
         next_payment_date=next_pay,
+        last_payment_date=last_payment,
     )
 
 
@@ -230,11 +231,12 @@ class LoanService:
 
     async def list_loans(self, user_id: uuid.UUID) -> List[DebtAccountResponse]:
         loans = await self._loans.list_by_user(user_id)
-        return [_enrich(loan) for loan in loans]
+        last = await self._txns.last_payment_dates(user_id)
+        return [_enrich(loan, last.get(loan.id)) for loan in loans]
 
     async def get_loan(self, user_id: uuid.UUID, loan_id: uuid.UUID) -> DebtAccountResponse:
         loan = await self._get_or_error(user_id, loan_id)
-        return _enrich(loan)
+        return _enrich(loan, (await self._txns.last_payment_dates(user_id)).get(loan.id))
 
     async def create_loan(self, user_id: uuid.UUID, data: DebtAccountCreate) -> DebtAccountResponse:
         loan = DebtAccount(
