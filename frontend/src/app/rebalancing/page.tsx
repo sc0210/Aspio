@@ -45,10 +45,11 @@ export default function RebalancingPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Fetch auth mode rebalancing data
-  // `quiet` keeps the page up while only the plan changes (a new contribution, new
-  // targets): a quiet refresh that fails keeps what is shown rather than replacing
-  // the page with an error, since what it follows (a save) already worked.
-  const fetchRebalancingData = useCallback((amount = 0, quiet = false): Promise<void> => {
+  // `quiet` keeps the page up while only the plan changes (a new contribution).
+  // `keepOnError`: a refresh after a save that worked keeps what is shown if it
+  // fails, rather than replacing the page with an error. A contribution refresh
+  // does not: the old plan would sit under the new amount.
+  const fetchRebalancingData = useCallback((amount = 0, quiet = false, keepOnError = false): Promise<void> => {
     if (isDemo) return Promise.resolve();
     if (!quiet) setIsLoading(true);
     if (!quiet) setError(null);
@@ -60,7 +61,7 @@ export default function RebalancingPage() {
       })
       .catch((err) => {
         log.error('Failed to fetch rebalancing data:', err);
-        if (quiet) toast.error(t('rebalancing.page.loadFailed'));
+        if (keepOnError) toast.error(t('rebalancing.page.loadFailed'));
         else setError(t('rebalancing.page.loadFailed'));
       })
       .finally(() => {
@@ -104,7 +105,7 @@ export default function RebalancingPage() {
     try {
       await rebalancingService.updateTargetAllocations(updates);
       // Refresh before the editor closes, so it reopens on the new targets.
-      await fetchRebalancingData(contribution, true);
+      await fetchRebalancingData(contribution, true, true);
     } catch (error) {
       log.error('Failed to update target allocations:', error);
       throw error; // Re-throw to let the component handle the error

@@ -135,6 +135,12 @@ describe('editing targets on a phone', () => {
     await waitFor(() => expect(onTargetUpdate.mock.calls[0][0].map((u: { targetPct: number }) => u.targetPct)).toEqual([33.3333, 33.3333, 33.3334]));
   });
 
+  it('accepts default targets that round to 99.99 (each share rounded on its own)', () => {
+    show({ allocations: [alloc('A', 33.33, 33.33), alloc('B', 33.33, 33.33), alloc('C', 33.33, 33.33)], onTargetUpdate: jest.fn() });
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.editTargets' }));
+    expect(screen.getByRole('button', { name: 'allocation.save' })).toBeEnabled();
+  });
+
   it('keeps the bar legend beside the edit button', () => {
     show({ allocations, onTargetUpdate: jest.fn() });
     expect(screen.getByText('Bar = now · Line = target')).toBeInTheDocument();

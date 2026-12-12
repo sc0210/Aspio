@@ -66,7 +66,9 @@ export function MobileRebalancing({ allocations, actions, onBack, onTargetUpdate
         return a && draft?.[asset] === shown(a) ? a.targetPct || 0 : Number(draft?.[asset]) || 0;
     };
     const draftTotal = draft ? allocations.reduce((s, a) => s + draftPct(a.asset), 0) : 0;
-    const draftValid = !!draft && Math.abs(draftTotal - 100) < 0.01
+    // Within 0.05 pp: default targets are each holding's share rounded on its own
+    // (3 × 33.33 = 99.99), and the server allows 0.1 pp.
+    const draftValid = !!draft && Math.abs(draftTotal - 100) <= 0.05 + 1e-9
         && allocations.every((a) => { const v = Number(draft[a.asset]); return Number.isFinite(v) && v >= 0 && v <= 100; });
     const startEdit = () => {
         setDraft(Object.fromEntries(allocations.map((a) => [a.asset, shown(a)])));
