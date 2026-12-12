@@ -310,6 +310,31 @@
       "fitIncome": "To bring this home to 8×, the household needs {{income}} a year.",
       "noIncome": "Record some income, or type a household income, to see the ratio.",
       "usePagePrice": "Use the page price ({{price}})"
+    },
+    "burden": {
+      "title": "Mortgage burden",
+      "basis": "{{down}}% down, {{rate}}% over {{years}} years: {{payment}} a month, against household income",
+      "band": {
+        "reasonable": "Reasonable",
+        "slightlyHard": "Slightly hard",
+        "hard": "Hard",
+        "veryHard": "Very hard"
+      },
+      "standard": "Ministry of the Interior: up to 30% is reasonably affordable, past 50% very hard.",
+      "grace": "With a {{years}}-year interest-only start: {{first}} a month ({{firstPct}}%), then {{after}} ({{afterPct}}%, {{band}})."
+    },
+    "race": {
+      "title": "Can your saving keep up with prices?",
+      "cash": "Cash needed at purchase ({{down}}% down + {{costs}}% buying costs): {{cash}}. It grows with the price.",
+      "growth": "House prices rise a year",
+      "youSave": "You save a year",
+      "targetGrows": "The target grows a year",
+      "savedLabel": "Saved toward the cash needed",
+      "saved": "Saved {{saved}} of {{cash}} ({{pct}}%)",
+      "done": "You already hold the cash needed.",
+      "years": "At this pace you have it in about {{years}} years (the target is {{future}} by then).",
+      "never": "At this pace the target moves away faster than you approach it: save more, or aim for a lower price.",
+      "note": "Saved = your liquid funds net of debt; saving = your own income minus spending, no investment return. A partner’s saving is not counted."
     }
   },
   "landing": {

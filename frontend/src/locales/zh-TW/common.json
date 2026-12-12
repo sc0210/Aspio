@@ -310,6 +310,31 @@
       "fitIncome": "要讓這間房回到 8 倍，家庭年收入需要 {{income}}。",
       "noIncome": "記錄收入，或填入家人收入後，才能計算房價所得比。",
       "usePagePrice": "改用頁面房價（{{price}}）"
+    },
+    "burden": {
+      "title": "房貸負擔率",
+      "basis": "以頭期 {{down}}%、利率 {{rate}}%、{{years}} 年計，每月房貸 {{payment}}，占家庭月收入",
+      "band": {
+        "reasonable": "可合理負擔",
+        "slightlyHard": "略低",
+        "hard": "偏低",
+        "veryHard": "過低"
+      },
+      "standard": "內政部標準：30% 以下可合理負擔，超過 50% 負擔能力過低。",
+      "grace": "若用 {{years}} 年寬限期：前 {{years}} 年每月 {{first}}（{{firstPct}}%），之後 {{after}}（{{afterPct}}%，{{band}}）。"
+    },
+    "race": {
+      "title": "存錢追得上房價嗎？",
+      "cash": "買房時要準備的現金（頭期 {{down}}% + 雜支 {{costs}}%）：{{cash}}，會跟著房價一起漲。",
+      "growth": "房價每年漲",
+      "youSave": "你每年存",
+      "targetGrows": "目標每年變大",
+      "savedLabel": "已存到的自備款",
+      "saved": "已存 {{saved}}／{{cash}}（{{pct}}%）",
+      "done": "你手上的錢已經夠付自備款。",
+      "years": "照這個速度，約 {{years}} 年後存夠（屆時目標約 {{future}}）。",
+      "never": "照這個速度，目標變大得比你存得快：要多存一點，或把目標房價降低。",
+      "note": "已存＝扣除負債後的可動用資金；每年存＝你自己的收入減支出，不含投資報酬，也不含另一半的儲蓄。"
     }
   },
   "landing": {
