@@ -5,7 +5,7 @@ import { useAppMode } from '@/hooks/useAppMode';
 import { QUERY_KEYS } from '@/hooks/useDataSynchronization';
 import { useLoans } from '@/hooks/useLoans';
 import { ApiError, apiClient } from '@/lib/api-client';
-import { SOON_DAYS, dailyAllowance, loanDue, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
+import { SOON_DAYS, dailyAllowance, loanDue, occurrencesUntil, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
 import { rebalancingService } from '@/services/rebalancingService';
 import { recurringService } from '@/services/recurringService';
 import { reportsService } from '@/services/reportsService';
@@ -89,15 +89,17 @@ export function useTodayStatus() {
     // shortcut: TWD only, and a bill set up for a loan's payment counts twice;
     // convert and de-duplicate if either shows up in real use.
     const committed = dueLoans.filter((l) => l.date <= w.monthEnd && l.currency === 'TWD').reduce((s, l) => s + l.amount, 0)
-        + (bills.data ?? []).filter((b) => b.nextOccurrence <= w.monthEnd && b.currency === 'TWD').reduce((s, b) => s + Number(b.amount), 0);
+        + (bills.data ?? []).filter((b) => b.currency === 'TWD').reduce((s, b) => s + Number(b.amount) * occurrencesUntil(b, w.monthEnd), 0);
     const committedReady = !bills.isPending && !loans.isLoading;
+    // Without them the allowance would count unpaid bills as spendable.
+    const committedFailed = bills.isError || loans.isError;
 
-    const allowance = trends.data && committedReady ? dailyAllowance(trends.data, w.monthKey, w.daysLeft, committed) : undefined;
+    const allowance = trends.data && committedReady && !committedFailed ? dailyAllowance(trends.data, w.monthKey, w.daysLeft, committed) : undefined;
     return {
         enabled,
         allowance,
         pace: allowance && lastMonth.data !== undefined ? paceVsLastMonth(allowance.spent, lastMonth.data) : null,
-        spendingFailed: trends.isError,
+        spendingFailed: trends.isError || committedFailed,
         streak: streak.data,
         waiting: {
             splits: splits.data ?? 0,

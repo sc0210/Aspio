@@ -1,4 +1,4 @@
-import { dailyAllowance, loanDue, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
+import { dailyAllowance, loanDue, occurrencesUntil, paceVsLastMonth, todayWindows } from '@/lib/dashboard/today';
 import type { MonthlyTrend } from '@/services/reportsService';
 
 const trend = (month: string, livingExpenses: number) =>
@@ -59,5 +59,14 @@ describe('loanDue', () => {
         expect(loanDue(15, '2026-11-15', today).paid).toBe(false);  // that was November's
         expect(loanDue(12, '2026-12-12', today).paid).toBe(true);   // paid on the day
         expect(loanDue(10, '2026-12-10', today).paid).toBe(false);  // December's; January's is next
+        expect(loanDue(15, '2026-11-20', today).paid).toBe(false);  // November's, paid late
     });
+});
+
+it('occurrencesUntil counts a weekly bill each week, a monthly one once', () => {
+    const bill = (frequency: string, interval = 1) => ({ nextOccurrence: '2026-12-03', frequency, interval });
+    expect(occurrencesUntil(bill('weekly'), '2026-12-31')).toBe(5);    // 3, 10, 17, 24, 31
+    expect(occurrencesUntil(bill('weekly', 2), '2026-12-31')).toBe(3); // 3, 17, 31
+    expect(occurrencesUntil(bill('monthly'), '2026-12-31')).toBe(1);
+    expect(occurrencesUntil(bill('monthly'), '2026-12-02')).toBe(0);
 });
