@@ -94,6 +94,8 @@ export function Modal({
       <div className="fixed inset-0 bg-black/50" style={pinned} aria-hidden="true" />
       <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4" style={pinned}>
         <DialogPanel
+          // Pinned above a keyboard, the sheet fits the visible part; 90dvh does not shrink for it.
+          style={keyboard ? { maxHeight: keyboard.height } : undefined}
           className={cn(
             'relative flex w-full flex-col overflow-hidden bg-white dark:bg-gray-800 shadow-xl',
             'rounded-t-2xl sm:rounded-2xl border border-gray-200 dark:border-gray-700',

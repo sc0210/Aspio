@@ -8,14 +8,13 @@ import { invalidateAllFinancialData } from '@/hooks/useDataSynchronization';
 import { apiClient } from '@/lib/api-client';
 import { Modal } from '@/components/ui/Modal';
 import { formatCurrency } from '@/utils/formatters';
-import type { PeerConnectionOut, SplitMethod, SplitOut, Transaction } from '@/shared/types';
+import type { PeerConnectionOut, SplitMethod, Transaction } from '@/shared/types';
 
 interface SplitExpenseModalProps {
   /** The expense to split; null when closed. */
   transaction: Transaction | null;
   onClose: () => void;
-  /** The split as created: accepted already (status 'active') if the partner auto-accepts. */
-  onSuccess: (split: SplitOut | undefined) => void;
+  onSuccess: () => void;
 }
 
 const INPUT =
@@ -65,7 +64,10 @@ export default function SplitExpenseModal({ transaction, onClose, onSuccess }: S
     const v = parseFloat(myValue) || 0;
     return method === 'percent' ? (total * v) / 100 : v;
   }, [method, total, myValue]);
-  const invalidShare = method !== 'equal' && (myValue === '' || myShare < 0 || myShare > total);
+  // Your share is at least a cent: the server rounds to cents, and a split never
+  // leaves the expense you recorded at 0 (that would delete it).
+  const zeroShare = method !== 'equal' && myValue !== '' && Math.round(myShare * 100) <= 0;
+  const invalidShare = method !== 'equal' && (myValue === '' || zeroShare || myShare < 0 || myShare > total);
   if (!transaction) return null;
 
   const currency = transaction.currency || 'TWD';
@@ -78,7 +80,7 @@ export default function SplitExpenseModal({ transaction, onClose, onSuccess }: S
     setSubmitting(true);
     setError('');
     try {
-      const res = await apiClient.splitTransaction({
+      await apiClient.splitTransaction({
         transaction_id: transaction.id,
         connection_id: connectionId,
         method,
@@ -87,7 +89,7 @@ export default function SplitExpenseModal({ transaction, onClose, onSuccess }: S
       });
       // The expense now carries a split (and maybe a new amount).
       invalidateAllFinancialData(queryClient);
-      onSuccess(res.data);
+      onSuccess();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : t('savings.splits.errors.createFailed', 'Failed to split the bill'));
@@ -155,8 +157,10 @@ export default function SplitExpenseModal({ transaction, onClose, onSuccess }: S
               </p>
             )}
             {method !== 'equal' && myValue !== '' && invalidShare && (
-              <p className="mt-2 text-xs text-error-700 dark:text-error-400">
-                {t('savings.splits.errors.shareTooBig', 'Your share has to be between 0 and the total.')}
+              <p role="alert" className="mt-2 text-xs text-error-700 dark:text-error-400">
+                {zeroShare
+                  ? t('savings.splits.errors.zeroShare', 'Your share has to be more than 0: splitting never removes an expense you recorded. If none of it is yours, turn on "Not my expense" instead.')
+                  : t('savings.splits.errors.shareTooBig', 'Your share has to be between 0 and the total.')}
               </p>
             )}
           </fieldset>

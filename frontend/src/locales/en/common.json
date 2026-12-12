@@ -884,7 +884,8 @@
         "createFailed": "Failed to split the bill",
         "loadFailed": "Failed to load shared bills",
         "actionFailed": "That didn’t work",
-        "shareTooBig": "Your share has to be between 0 and the total."
+        "shareTooBig": "Your share has to be between 0 and the total.",
+        "zeroShare": "Your share has to be more than 0: splitting never removes an expense you recorded. If none of it is yours, turn on \"Not my expense\" instead."
       },
       "paidBack": {
         "done": "Paid back",

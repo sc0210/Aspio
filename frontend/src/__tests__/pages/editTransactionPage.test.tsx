@@ -128,13 +128,11 @@ jest.mock('@/components/transactions/SplitExpenseModal', () => {
   return {
     __esModule: true,
     canSplit: actual.canSplit,
-    default: ({ transaction, onSuccess }: { transaction: { amount: number } | null; onSuccess: (split?: object) => void }) =>
+    default: ({ transaction, onSuccess }: { transaction: { amount: number } | null; onSuccess: () => void }) =>
       transaction ? (
         <div role="dialog" aria-label="Split expense">
           splitting {transaction.amount}
-          <button type="button" onClick={() => onSuccess({ status: 'proposed', my_share: 125, partner_name: 'Bob' })}>Send split</button>
-          {/* The partner auto-accepts a split that leaves you nothing: your row is deleted. */}
-          <button type="button" onClick={() => onSuccess({ status: 'active', my_share: '0.00', partner_name: 'Bob' })}>Send all to partner</button>
+          <button type="button" onClick={onSuccess}>Send split</button>
         </div>
       ) : null,
   };
@@ -682,17 +680,6 @@ describe('EditTransactionPage — split with a partner', () => {
     });
     await waitFor(() => expect(mockGetTransactionById).toHaveBeenCalledWith('test-transaction-id'));
     expect(screen.queryByRole('dialog', { name: 'Split expense' })).not.toBeInTheDocument();
-  });
-
-  it('leaves for the list when the partner took all of it at once, instead of reloading a deleted row', async () => {
-    await renderAndLoad(expenseTx);
-    fireEvent.click(screen.getByRole('button', { name: /Split with partner/ }));
-    mockGetTransactionById.mockClear();
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Send all to partner' }));
-    });
-    expect(mockPush).toHaveBeenCalledWith('/transactions');
-    expect(mockGetTransactionById).not.toHaveBeenCalled();
   });
 
   it('asks to save first when the form has unsaved changes', async () => {

@@ -884,7 +884,8 @@
         "createFailed": "分帳失敗",
         "loadFailed": "無法載入共同帳單",
         "actionFailed": "操作失敗",
-        "shareTooBig": "你的部分必須介於 0 與總額之間。"
+        "shareTooBig": "你的部分必須介於 0 與總額之間。",
+        "zeroShare": "你的份額要大於 0：分帳不會刪掉你自己記的支出。如果全部都不是你的，請改開「不是我的支出」。"
       },
       "paidBack": {
         "done": "已還清",

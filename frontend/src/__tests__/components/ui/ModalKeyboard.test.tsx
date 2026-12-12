@@ -30,6 +30,8 @@ it('pins the sheet above the keyboard and lets go when it closes', () => {
   expect(layers().container.style.height).toBe('450px');
   expect(layers().container.style.top).toBe('20px');
   expect(layers().overlay.style.height).toBe('450px');
+  // The sheet itself fits too, so its title and close button stay on screen.
+  expect((layers().container.firstElementChild as HTMLElement).style.maxHeight).toBe('450px');
 
   act(() => { vv.height = 844; vv.offsetTop = 0; vv.dispatchEvent(new Event('resize')); });
   expect(layers().container.style.height).toBe('');
