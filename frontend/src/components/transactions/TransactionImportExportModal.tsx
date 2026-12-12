@@ -193,7 +193,8 @@ export function TransactionImportExportModal({ transactions, onClose, onImport }
             row.paymentMethod = value || undefined;
             break;
           case 'tags':
-            row.tags = value ? value.split(';').map(t => t.trim()).filter(Boolean) : undefined;
+            // The template separates tags with ";", our own export with ",".
+            row.tags = value ? value.split(value.includes(';') ? ';' : ',').map(t => t.trim()).filter(Boolean) : undefined;
             break;
         }
       });

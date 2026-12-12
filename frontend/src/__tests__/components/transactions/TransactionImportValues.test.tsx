@@ -62,4 +62,12 @@ describe('TransactionImportExportModal imported values', () => {
     );
     expect(rows.map((r: { amount: number }) => r.amount)).toEqual([80]);
   });
+
+  it('splits tags written by the template (;) and by our own export (,)', async () => {
+    const rows = await importFile(
+      [HEADER, '2026-10-01,expense,80,TWD,Food,Lunch,Cash,work;meals', '2026-10-02,expense,90,TWD,Food,Lunch,Cash,"trip,kyoto"'],
+      /Import 2 Transactions/,
+    );
+    expect(rows.map((r: { tags: string[] }) => r.tags)).toEqual([['work', 'meals'], ['trip', 'kyoto']]);
+  });
 });
