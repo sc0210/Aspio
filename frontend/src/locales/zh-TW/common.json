@@ -308,7 +308,8 @@
       },
       "fitPrice": "以這份收入，合理房價約 {{low}}–{{high}}。",
       "fitIncome": "要讓這間房回到 8 倍，家庭年收入需要 {{income}}。",
-      "noIncome": "記錄收入，或填入家人收入後，才能計算房價所得比。"
+      "noIncome": "記錄收入，或填入家人收入後，才能計算房價所得比。",
+      "usePagePrice": "改用頁面房價（{{price}}）"
     }
   },
   "landing": {

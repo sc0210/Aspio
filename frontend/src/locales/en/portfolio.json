@@ -676,7 +676,9 @@
       "fetch": "Fetch Historical Data",
       "syncing": "Fetching price history…",
       "syncingHint": "This may take a moment. The chart will update automatically."
-    }
+    },
+    "expandChart": "Expand chart",
+    "collapseChart": "Collapse chart"
   },
   "types": {
     "all": "All Types",

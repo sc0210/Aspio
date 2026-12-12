@@ -1401,7 +1401,10 @@ export default function TrendPage() {
 
                             {/* Chart-only controls */}
                             {activeView === 'chart' && (
-                                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                {/* Only the benchmarks scroll: inside the scroller the expand
+                                    button sat past a phone's edge, half cut off. */}
+                                <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto scrollbar-hide">
                                     {/* Benchmark selector */}
                                     <div className="flex items-center gap-0.5 bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5 border border-gray-200 dark:border-gray-700 flex-shrink-0">
                                         {PRESET_BENCHMARKS.map((b) => (
@@ -1452,10 +1455,13 @@ export default function TrendPage() {
                                             </button>
                                         )}
                                     </div>
+                                </div>
                                     <button
+                                        type="button"
                                         onClick={() => setIsChartExpanded((p) => !p)}
-                                        className="p-1.5 rounded-lg text-gray-600 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 min-w-[32px] min-h-[32px] flex items-center justify-center"
-                                        aria-label={isChartExpanded ? 'Collapse chart' : 'Expand chart'}
+                                        className="p-1.5 rounded-lg text-gray-600 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 min-w-[40px] min-h-[40px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                                        aria-label={isChartExpanded ? t('portfolio:trend.collapseChart', 'Collapse chart') : t('portfolio:trend.expandChart', 'Expand chart')}
+                                        aria-pressed={isChartExpanded}
                                     >
                                         {isChartExpanded ? (
                                             <ArrowsPointingInIcon className="w-4 h-4" />

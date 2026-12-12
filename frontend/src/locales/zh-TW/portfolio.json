@@ -670,7 +670,9 @@
       "fetch": "抓取歷史價格",
       "syncing": "正在抓取價格歷史…",
       "syncingHint": "可能需要一點時間，完成後圖表會自動更新。"
-    }
+    },
+    "expandChart": "放大圖表",
+    "collapseChart": "縮小圖表"
   },
   "types": {
     "all": "所有類型",

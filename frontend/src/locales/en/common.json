@@ -308,7 +308,8 @@
       },
       "fitPrice": "On this income a reasonable home costs {{low}}–{{high}}.",
       "fitIncome": "To bring this home to 8×, the household needs {{income}} a year.",
-      "noIncome": "Record some income, or type a household income, to see the ratio."
+      "noIncome": "Record some income, or type a household income, to see the ratio.",
+      "usePagePrice": "Use the page price ({{price}})"
     }
   },
   "landing": {
