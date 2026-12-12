@@ -64,7 +64,10 @@ export default function SplitExpenseModal({ transaction, onClose, onSuccess }: S
     const v = parseFloat(myValue) || 0;
     return method === 'percent' ? (total * v) / 100 : v;
   }, [method, total, myValue]);
-  const invalidShare = method !== 'equal' && (myValue === '' || myShare < 0 || myShare > total);
+  // Your share is at least a cent: the server rounds to cents, and a split never
+  // leaves the expense you recorded at 0 (that would delete it).
+  const zeroShare = method !== 'equal' && myValue !== '' && Math.round(myShare * 100) <= 0;
+  const invalidShare = method !== 'equal' && (myValue === '' || zeroShare || myShare < 0 || myShare > total);
   if (!transaction) return null;
 
   const currency = transaction.currency || 'TWD';
@@ -154,8 +157,10 @@ export default function SplitExpenseModal({ transaction, onClose, onSuccess }: S
               </p>
             )}
             {method !== 'equal' && myValue !== '' && invalidShare && (
-              <p className="mt-2 text-xs text-error-700 dark:text-error-400">
-                {t('savings.splits.errors.shareTooBig', 'Your share has to be between 0 and the total.')}
+              <p role="alert" className="mt-2 text-xs text-error-700 dark:text-error-400">
+                {zeroShare
+                  ? t('savings.splits.errors.zeroShare', 'Your share has to be more than 0: splitting never removes an expense you recorded. If none of it is yours, turn on "Not my expense" instead.')
+                  : t('savings.splits.errors.shareTooBig', 'Your share has to be between 0 and the total.')}
               </p>
             )}
           </fieldset>

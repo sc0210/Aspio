@@ -99,6 +99,20 @@ describe('SplitExpenseModal', () => {
       expect.objectContaining({ method: 'fixed', my_amount: 700 })));
   });
 
+  it.each([
+    ['an amount of 0', 'Amount', '0'],
+    ['0%', '%', '0'],
+    ['a percent that rounds to 0 cents', '%', '0.0004'],
+  ])('stops %s before sending, and says why', async (_label, method, value) => {
+    withClient(<SplitExpenseModal transaction={expense()} onClose={jest.fn()} onSuccess={jest.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: method }));
+    fireEvent.change(screen.getByLabelText(/My share/), { target: { value } });
+    expect(screen.getByRole('button', { name: 'Split the bill' })).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/more than 0/);
+    fireEvent.change(screen.getByLabelText(/My share/), { target: { value: '1' } });
+    expect(screen.getByRole('button', { name: 'Split the bill' })).toBeEnabled();
+  });
+
   it('points to Savings when there is no partner yet', async () => {
     api.getPeerConnections.mockResolvedValue({ data: [] });
     withClient(<SplitExpenseModal transaction={expense()} onClose={jest.fn()} onSuccess={jest.fn()} />);
