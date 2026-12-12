@@ -89,6 +89,14 @@ const noNetwork = () => {
     }
 };
 
+// Locale files load lazily, so the first test could get the English fallback from
+// t() and the zh-TW string a moment later from simulated(). Wait for both. Before
+// init has picked a language, loadNamespaces would resolve without loading it.
+beforeAll(async () => {
+    if (!i18n.isInitialized) await new Promise((resolve) => i18n.on('initialized', resolve));
+    await i18n.loadNamespaces(['common', 'goals', 'loans']);
+});
+
 beforeEach(() => {
     jest.clearAllMocks();
 });
