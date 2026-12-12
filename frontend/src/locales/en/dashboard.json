@@ -274,7 +274,22 @@
     "thisMonth": "this month",
     "today": "Today",
     "totalReturn": "total return",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "range": {
+      "month": "This month",
+      "90d": "3 months",
+      "1y": "1 year"
+    },
+    "rangeLabel": {
+      "month": "this month",
+      "90d": "last 3 months",
+      "1y": "last year"
+    },
+    "rangeGroup": "Chart period",
+    "fromStart": "since the start",
+    "chartLabel": "Net worth over time: drag or use the arrow keys to read a day",
+    "milestone": "Next milestone",
+    "milestoneLeft": "{{amount}} to go"
   },
   "onboarding": {
     "steps": {

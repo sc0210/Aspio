@@ -274,7 +274,22 @@
     "thisMonth": "本月",
     "today": "今天",
     "totalReturn": "總報酬",
-    "yesterday": "昨天"
+    "yesterday": "昨天",
+    "range": {
+      "month": "本月",
+      "90d": "3 個月",
+      "1y": "1 年"
+    },
+    "rangeLabel": {
+      "month": "本月",
+      "90d": "近 3 個月",
+      "1y": "近 1 年"
+    },
+    "rangeGroup": "圖表期間",
+    "fromStart": "自期初",
+    "chartLabel": "淨資產走勢：拖曳或用方向鍵查看任一天",
+    "milestone": "下一個里程碑",
+    "milestoneLeft": "還差 {{amount}}"
   },
   "onboarding": {
     "steps": {
