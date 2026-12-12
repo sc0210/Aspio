@@ -178,12 +178,12 @@ export function MobileRebalancing({ allocations, actions, onBack, onTargetUpdate
                                     );
                                 })}
                             </ul>
-                            <p role="status" className={`mt-3 text-sm font-bold tabular-nums ${draftValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                            <p role="status" className={`mt-3 text-sm font-bold tabular-nums ${draftValid ? 'text-success-700 dark:text-success-400' : 'text-amber-700 dark:text-amber-400'}`}>
                                 {draftValid
                                     ? t('mobile.rebalance.total', { total: draftTotal.toFixed(1), defaultValue: 'Total {{total}}%' })
                                     : t('allocation.error.mustTotal100', { total: draftTotal.toFixed(1) })}
                             </p>
-                            {saveError && <p role="alert" className="mt-1 text-sm font-semibold text-rose-600 dark:text-rose-400">{saveError}</p>}
+                            {saveError && <p role="alert" className="mt-1 text-sm font-semibold text-error-600 dark:text-error-400">{saveError}</p>}
                             <div className="mt-3 grid grid-cols-2 gap-2">
                                 <button type="button" onClick={() => setDraft(null)} disabled={saving}
                                     className="min-h-[44px] rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-bold text-gray-700 dark:text-gray-200 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
