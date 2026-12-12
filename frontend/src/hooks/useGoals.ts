@@ -98,14 +98,15 @@ export interface CreateGoalData {
     }>;
 }
 
+/** A field left out keeps its value; null clears it. */
 export interface UpdateGoalData {
     title?: string;
-    description?: string;
+    description?: string | null;
     category?: string;
     priority?: 'high' | 'medium' | 'low';
     status?: 'active' | 'completed' | 'paused' | 'cancelled';
     target_amount?: number;
-    target_date?: string;
+    target_date?: string | null;
 }
 
 /** Reserve (or release) Life Wallet cash for a goal. */
@@ -314,12 +315,12 @@ export function useUpdateGoal() {
             if (isDemo) {
                 const updates: Partial<FinancialGoal> = {};
                 if (data.title !== undefined) updates.title = data.title;
-                if (data.description !== undefined) updates.description = data.description;
+                if (data.description !== undefined) updates.description = data.description ?? undefined;
                 if (data.category !== undefined) updates.category = data.category as FinancialGoal['category'];
                 if (data.priority !== undefined) updates.priority = data.priority;
                 if (data.status !== undefined && data.status !== 'cancelled') updates.status = data.status;
                 if (data.target_amount !== undefined) updates.targetAmount = Number(data.target_amount);
-                if (data.target_date !== undefined) updates.targetDate = new Date(data.target_date);
+                if (data.target_date !== undefined) updates.targetDate = data.target_date ? new Date(data.target_date) : undefined;
                 demo.updateDemoGoal?.(id, updates);
                 return DEMO_WRITE;
             }

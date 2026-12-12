@@ -36,12 +36,13 @@ export function EditLoanModal({ loan, onClose }: Props) {
       id: loan.id,
       data: {
         ...form,
-        lender_name: form.lender_name || undefined,
-        notes: form.notes || undefined,
+        // null, not undefined: JSON drops undefined, so an emptied field kept its old value.
+        lender_name: form.lender_name || null,
+        notes: form.notes || null,
         interest_rate: Number(form.interest_rate),
         minimum_payment: Number(form.minimum_payment),
         payment_due_day: Number(form.payment_due_day),
-        term_months: form.term_months ? Number(form.term_months) : undefined,
+        term_months: form.term_months ? Number(form.term_months) : null,
       },
     });
     onClose();

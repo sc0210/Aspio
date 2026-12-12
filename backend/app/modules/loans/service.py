@@ -42,6 +42,9 @@ from app.utils.datetime_helpers import business_today
 
 logger = logging.getLogger(__name__)
 
+# Optional on the edit form, so an explicit null empties them.
+_CLEARABLE_LOAN_FIELDS = {"lender_name", "term_months", "notes"}
+
 
 # ── Amortisation helpers ──────────────────────────────────────────────────────
 
@@ -286,8 +289,10 @@ class LoanService:
         self, user_id: uuid.UUID, loan_id: uuid.UUID, data: DebtAccountUpdate
     ) -> DebtAccountResponse:
         loan = await self._get_or_error(user_id, loan_id, for_update=True)
-        for field, value in data.model_dump(exclude_none=True).items():
-            setattr(loan, field, value)
+        for field, value in data.model_dump(exclude_unset=True).items():
+            # A null empties an optional field; a required one keeps its value.
+            if value is not None or field in _CLEARABLE_LOAN_FIELDS:
+                setattr(loan, field, value)
         await self.session.commit()
         await self._loans.refresh(loan)
         return _enrich(loan)
@@ -432,7 +437,7 @@ class LoanService:
             txn.interest_portion = data.interest_portion
         if data.payment_date is not None:
             txn.transaction_date = data.payment_date
-        if data.notes is not None:
+        if "notes" in data.model_fields_set:  # null clears the note
             txn.notes = data.notes
 
         new_principal = txn.principal_portion or Decimal("0.00")

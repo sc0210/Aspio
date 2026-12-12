@@ -40,7 +40,7 @@ export function EditPaymentModal({ loanId, payment, onClose }: Props) {
         total_amount: totalAmount,
         principal_portion: principalPortion,
         interest_portion: interestPortion,
-        notes: notes || undefined,
+        notes: notes || null,
       },
     });
     onClose();

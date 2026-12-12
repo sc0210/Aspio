@@ -63,15 +63,16 @@ export interface DebtAccountCreate {
   notes?: string;
 }
 
+/** A field left out keeps its value; null clears it. */
 export interface DebtAccountUpdate {
   name?: string;
-  lender_name?: string;
+  lender_name?: string | null;
   interest_rate?: number;
   minimum_payment?: number;
   payment_due_day?: number;
-  term_months?: number;
+  term_months?: number | null;
   status?: LoanStatus;
-  notes?: string;
+  notes?: string | null;
 }
 
 export interface LoanPaymentCreate {
@@ -109,7 +110,8 @@ export interface LoanPaymentUpdate {
   total_amount?: number;
   principal_portion?: number;
   interest_portion?: number;
-  notes?: string;
+  /** null clears the note. */
+  notes?: string | null;
 }
 
 class LoanService {

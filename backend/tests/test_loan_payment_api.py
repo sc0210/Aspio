@@ -166,3 +166,48 @@ def test_another_users_loan_is_not_found(authenticated_client, other_user):
         client.headers["Authorization"] = own
     assert _payments(client, loan_id) == []
     assert Decimal(str(_loan(client, loan_id)["current_balance"])) == Decimal("1000")
+
+
+def test_editing_a_loan_can_clear_its_optional_fields(authenticated_client):
+    """null clears lender, term and notes; a field left out keeps its value."""
+    client = authenticated_client
+    loan_id = _create_loan(client)
+    filled = {"lender_name": "A bank", "term_months": 24, "notes": "Call in June"}
+    assert client.put(f"{BASE}/{loan_id}", json=filled).status_code == 200
+
+    assert client.put(f"{BASE}/{loan_id}", json={"name": "Renamed"}).status_code == 200
+    loan = _loan(client, loan_id)
+    assert {k: loan[k] for k in filled} == filled
+
+    r = client.put(f"{BASE}/{loan_id}", json=dict.fromkeys(filled))
+    assert r.status_code == 200, r.text
+    loan = _loan(client, loan_id)
+    assert {k: loan[k] for k in filled} == dict.fromkeys(filled)
+    assert loan["name"] == "Renamed"
+
+
+def test_null_for_a_required_loan_field_is_ignored(authenticated_client):
+    client = authenticated_client
+    loan_id = _create_loan(client)
+    r = client.put(f"{BASE}/{loan_id}", json={"name": None, "interest_rate": None, "status": None})
+    assert r.status_code == 200, r.text
+    loan = _loan(client, loan_id)
+    assert loan["name"] == "Car loan"
+    assert Decimal(str(loan["interest_rate"])) == Decimal("2.5")
+    assert loan["status"] == "active"
+
+
+def test_editing_a_payment_can_clear_its_note(authenticated_client):
+    client = authenticated_client
+    loan_id = _create_loan(client)
+    txn_id = _pay(client, loan_id, "100").json()["data"]["transaction_id"]
+    url = f"{BASE}/{loan_id}/payments/{txn_id}"
+
+    assert client.put(url, json={"notes": "Paid late"}).status_code == 200
+    assert client.put(url, json={"payment_date": "2026-02-16"}).status_code == 200
+    assert _payments(client, loan_id)[0]["notes"] == "Paid late"
+
+    r = client.put(url, json={"notes": None})
+    assert r.status_code == 200, r.text
+    assert _payments(client, loan_id)[0]["notes"] is None
+    _assert_invariant(client, loan_id)
