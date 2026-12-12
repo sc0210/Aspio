@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { BiggerScreenHint } from '@/components/dashboard/BiggerScreenHint';
@@ -27,25 +28,58 @@ function driftTone(points: number) {
 }
 
 /** Only what this view reads, so the demo fixtures (no assetName) fit too. */
-type Allocation = Pick<AssetAllocation, 'asset' | 'currentPct' | 'targetPct' | 'currentValue'>;
+type Allocation = Pick<AssetAllocation, 'asset' | 'currentPct' | 'targetPct' | 'currentValue'>
+    & Partial<Pick<AssetAllocation, 'assetName' | 'assetType'>>;
+type TargetUpdate = { asset: string; targetPct: number; assetName?: string; assetType?: string };
 type Action = Pick<RebalancingAction, 'asset' | 'action' | 'amount' | 'shares' | 'currentPrice'>;
 
 interface MobileRebalancingProps {
     allocations: Allocation[];
     actions: Action[];
     onBack: () => void;
+    /** Saves new targets (the whole set); absent in demo mode, which cannot save. */
+    onTargetUpdate?: (updates: TargetUpdate[]) => Promise<void>;
 }
 
 /**
  * Phones get one question answered: is my portfolio where I want it, and if not,
  * what do I trade? A drift bar per asset (current fill, target tick) replaces the
- * donut and the seven-column table; the trades follow. Editing targets, the FX
- * tracker and the What-If simulator stay on the full page.
+ * donut and the seven-column table; the trades follow. Targets are edited in
+ * place (a % field per asset); adding an asset, the FX tracker and the What-If
+ * simulator stay on the full page.
  */
-export function MobileRebalancing({ allocations, actions, onBack }: MobileRebalancingProps) {
+export function MobileRebalancing({ allocations, actions, onBack, onTargetUpdate }: MobileRebalancingProps) {
     const { t } = useTranslation(['dashboard', 'common']);
     const { isValueVisible } = usePrivacy();
     const hide = (s: string) => (isValueVisible ? s : '••••');
+    // Editing: one text field per asset, kept as typed so "12." survives a keystroke.
+    const [draft, setDraft] = useState<Record<string, string> | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const draftPct = (asset: string) => Number(draft?.[asset]) || 0;
+    const draftTotal = draft ? allocations.reduce((s, a) => s + draftPct(a.asset), 0) : 0;
+    const draftValid = !!draft && Math.abs(draftTotal - 100) < 0.01
+        && allocations.every((a) => { const v = Number(draft[a.asset]); return Number.isFinite(v) && v >= 0 && v <= 100; });
+    const startEdit = () => {
+        setDraft(Object.fromEntries(allocations.map((a) => [a.asset, String(Number((a.targetPct || 0).toFixed(1)))])));
+        setSaveError(null);
+    };
+    const save = async () => {
+        if (!draft || !draftValid || !onTargetUpdate) return;
+        setSaving(true);
+        setSaveError(null);
+        try {
+            await onTargetUpdate(allocations.map((a) => ({
+                asset: a.asset, targetPct: draftPct(a.asset),
+                assetName: a.assetName || a.asset, assetType: a.assetType || 'unknown',
+            })));
+            setDraft(null);
+        } catch {
+            setSaveError(t('allocation.error.saveFailed'));
+        } finally {
+            setSaving(false);
+        }
+    };
 
     const cur = (a: Allocation) => a.currentPct || 0;
     const tgt = (a: Allocation) => a.targetPct || 0;
@@ -106,13 +140,62 @@ export function MobileRebalancing({ allocations, actions, onBack }: MobileRebala
 
                 {/* Drift per asset: bar = current share, tick = target */}
                 {allocations.length > 0 && <section className="rounded-3xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm p-5">
-                    <div className="flex items-baseline justify-between">
+                    <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-extrabold text-gray-900 dark:text-white">{t('allocation.title')}</h2>
-                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                            {t('mobile.rebalance.legend', 'Bar = now · Line = target')}
-                        </span>
+                        {draft ? null : onTargetUpdate ? (
+                            <button type="button" onClick={startEdit}
+                                className="min-h-[44px] -my-2 px-3 rounded-xl text-sm font-bold text-primary-700 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                                {t('allocation.editTargets')}
+                            </button>
+                        ) : (
+                            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                                {t('mobile.rebalance.legend', 'Bar = now · Line = target')}
+                            </span>
+                        )}
                     </div>
-                    <ul className="mt-3 space-y-4">
+                    {draft ? (
+                        <form className="mt-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+                            <ul className="space-y-2">
+                                {allocations.map((a) => {
+                                    const [code, name] = splitLabel(a.asset);
+                                    const id = `target-${a.asset}`;
+                                    return (
+                                        <li key={a.asset} className="flex items-center gap-3">
+                                            <label htmlFor={id} className="min-w-0 flex-1">
+                                                <span className="block truncate text-sm font-bold text-gray-900 dark:text-white">{code}</span>
+                                                <span className="block truncate text-xs font-semibold text-gray-500 dark:text-gray-400">
+                                                    {name ? `${name} · ` : ''}{t('mobile.rebalance.now', { pct: cur(a).toFixed(1), defaultValue: 'Now {{pct}}%' })}
+                                                </span>
+                                            </label>
+                                            <div className="relative shrink-0">
+                                                <input id={id} type="text" inputMode="decimal" autoComplete="off"
+                                                    value={draft[a.asset] ?? ''}
+                                                    onChange={(e) => setDraft((d) => d && { ...d, [a.asset]: e.target.value.replace(/[^\d.]/g, '') })}
+                                                    className="w-24 min-h-[44px] rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 pl-3 pr-7 text-right text-base font-bold tabular-nums text-gray-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400" />
+                                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-500 dark:text-gray-400">%</span>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                            <p role="status" className={`mt-3 text-sm font-bold tabular-nums ${draftValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                                {draftValid
+                                    ? t('mobile.rebalance.total', { total: draftTotal.toFixed(1), defaultValue: 'Total {{total}}%' })
+                                    : t('allocation.error.mustTotal100', { total: draftTotal.toFixed(1) })}
+                            </p>
+                            {saveError && <p role="alert" className="mt-1 text-sm font-semibold text-rose-600 dark:text-rose-400">{saveError}</p>}
+                            <div className="mt-3 grid grid-cols-2 gap-2">
+                                <button type="button" onClick={() => setDraft(null)} disabled={saving}
+                                    className="min-h-[44px] rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-bold text-gray-700 dark:text-gray-200 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                                    {t('allocation.cancel')}
+                                </button>
+                                <button type="submit" disabled={!draftValid || saving}
+                                    className="min-h-[44px] rounded-xl bg-primary-600 text-sm font-bold text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                                    {saving ? t('allocation.saving') : t('allocation.save')}
+                                </button>
+                            </div>
+                        </form>
+                    ) : <ul className="mt-3 space-y-4">
                         {sorted.map((a) => {
                             const d = drift(a);
                             const tone = driftTone(Math.abs(d));
@@ -145,7 +228,7 @@ export function MobileRebalancing({ allocations, actions, onBack }: MobileRebala
                                 </li>
                             );
                         })}
-                    </ul>
+                    </ul>}
                 </section>}
 
                 {/* The trades that close the gap: sells first, they fund the buys */}
@@ -187,7 +270,7 @@ export function MobileRebalancing({ allocations, actions, onBack }: MobileRebala
                 )}
 
                 <p className="text-center px-4 pt-1 text-xs font-semibold leading-relaxed text-gray-500 dark:text-gray-400">
-                    {t('mobile.fullRebalancing', 'Edit targets, FX tracker & What-If')}
+                    {t('mobile.fullRebalancing', 'Add assets, FX tracker & What-If')}
                     <br />
                     <span className="text-primary-700 dark:text-primary-400">→ {t('mobile.onLargerScreen', 'on tablet / desktop')}</span>
                 </p>

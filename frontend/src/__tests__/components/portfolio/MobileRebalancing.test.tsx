@@ -1,6 +1,6 @@
 /** The phone rebalancing view: the hero's three states and the size of the trades. */
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MobileRebalancing } from '@/components/portfolio/MobileRebalancing';
 
 const mockVisible = { value: true };
@@ -87,4 +87,52 @@ it('hides the share estimate with the amount: shares x price gives it back', () 
   mockVisible.value = false;
   show({ allocations: [alloc('0050', 60, 50)], actions: [trade] });
   expect(screen.queryByText(/rebalancing\.plan\.shareEstimate/)).not.toBeInTheDocument();
+});
+
+describe('editing targets on a phone', () => {
+  const allocations = [
+    { ...alloc('0050 (Yuanta Taiwan 50)', 60, 50), assetName: 'Yuanta Taiwan 50', assetType: 'etf' },
+    alloc('VT (Global stocks)', 40, 50),
+  ];
+
+  it('saves the whole set once it totals 100%, names and types kept', async () => {
+    const onTargetUpdate = jest.fn().mockResolvedValue(undefined);
+    show({ allocations, onTargetUpdate });
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.editTargets' }));
+    const first = screen.getByLabelText(/0050/);
+    expect(first).toHaveValue('50');
+    fireEvent.change(first, { target: { value: '70' } });
+    // 70 + 50 = 120: not saveable yet, and it says why.
+    expect(screen.getByRole('button', { name: 'allocation.save' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('allocation.error.mustTotal100');
+    fireEvent.change(screen.getByLabelText(/VT/), { target: { value: '30' } });
+    expect(screen.getByRole('status')).toHaveTextContent('Total 100.0%');
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.save' }));
+    await waitFor(() => expect(onTargetUpdate).toHaveBeenCalledWith([
+      { asset: '0050 (Yuanta Taiwan 50)', targetPct: 70, assetName: 'Yuanta Taiwan 50', assetType: 'etf' },
+      { asset: 'VT (Global stocks)', targetPct: 30, assetName: 'VT (Global stocks)', assetType: 'unknown' },
+    ]));
+    // Back to the bars once saved.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'allocation.save' })).toBeNull());
+  });
+
+  it('keeps the edits and says so when saving fails', async () => {
+    const onTargetUpdate = jest.fn().mockRejectedValue(new Error('500'));
+    show({ allocations, onTargetUpdate });
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.editTargets' }));
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('allocation.error.saveFailed');
+    expect(screen.getByLabelText(/0050/)).toBeInTheDocument();
+  });
+
+  it('cancel drops the edits; no edit button without a way to save (demo)', () => {
+    show({ allocations, onTargetUpdate: jest.fn() });
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.editTargets' }));
+    fireEvent.change(screen.getByLabelText(/0050/), { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('button', { name: 'allocation.cancel' }));
+    expect(screen.getAllByText('Target 50.0%')).toHaveLength(2); // both back as they were
+    cleanup();
+    show({ allocations });
+    expect(screen.queryByRole('button', { name: 'allocation.editTargets' })).toBeNull();
+  });
 });

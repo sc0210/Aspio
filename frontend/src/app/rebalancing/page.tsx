@@ -97,25 +97,6 @@ export default function RebalancingPage() {
     );
   }
 
-  if (isMobile) {
-    return (
-      <MobileRebalancing
-        allocations={rebalancingData.allocations}
-        actions={rebalancingData.actions}
-        // Always the parent page, as the phone monthly summary goes to /transactions.
-        // history.length cannot tell an in-app entry from Google or LINE before it,
-        // so router.back() could leave Aspiro.
-        onBack={() => router.push('/portfolio')}
-      />
-    );
-  }
-
-  const tabs = [
-    { id: 'overview', label: t('rebalancing.tab.allocation'), icon: ChartBarIcon },
-    { id: 'plan', label: t('rebalancing.tab.plan'), icon: ShoppingCartIcon },
-    { id: 'simulator', label: t('whatIf.title'), icon: BeakerIcon },
-  ] as const;
-
   const handleTargetUpdate = async (updates: { asset: string; targetPct: number }[]) => {
     try {
       await rebalancingService.updateTargetAllocations(updates);
@@ -126,6 +107,27 @@ export default function RebalancingPage() {
       throw error; // Re-throw to let the component handle the error
     }
   };
+
+  if (isMobile) {
+    return (
+      <MobileRebalancing
+        allocations={rebalancingData.allocations}
+        actions={rebalancingData.actions}
+        // Always the parent page, as the phone monthly summary goes to /transactions.
+        // history.length cannot tell an in-app entry from Google or LINE before it,
+        // so router.back() could leave Aspiro.
+        onBack={() => router.push('/portfolio')}
+        onTargetUpdate={!isDemo ? handleTargetUpdate : undefined}
+      />
+    );
+  }
+
+  const tabs = [
+    { id: 'overview', label: t('rebalancing.tab.allocation'), icon: ChartBarIcon },
+    { id: 'plan', label: t('rebalancing.tab.plan'), icon: ShoppingCartIcon },
+    { id: 'simulator', label: t('whatIf.title'), icon: BeakerIcon },
+  ] as const;
+
 
   return (
     <DashboardLayout>
