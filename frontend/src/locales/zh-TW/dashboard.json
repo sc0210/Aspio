@@ -238,7 +238,7 @@
     "summary": {
       "savedRate": "留下收入的 {{pct}}%"
     },
-    "fullRebalancing": "編輯目標、外匯追蹤與 What-If",
+    "fullRebalancing": "新增資產、外匯追蹤與 What-If",
     "rebalance": {
       "noTargets": "尚未設定目標配置，請在平板或電腦上設定。",
       "offTarget": "{{count}} 項偏離目標",
@@ -247,7 +247,9 @@
       "points": "個百分點",
       "barLabel": "現況 {{current}}%，目標 {{target}}%",
       "target": "目標 {{pct}}%",
-      "trades": "建議交易"
+      "trades": "建議交易",
+      "now": "目前 {{pct}}%",
+      "total": "合計 {{total}}%"
     },
     "bigScreenHint": "想要完整控制？用平板或電腦開啟，明細與編輯體驗更佳。",
     "cashFlow": "本月現金流",

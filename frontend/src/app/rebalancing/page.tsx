@@ -29,6 +29,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { DemoNotice } from '@/components/ui/DemoNotice';
 import { log } from '@/utils/logger';
+import { toast } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 
 export default function RebalancingPage() {
@@ -48,24 +49,27 @@ export default function RebalancingPage() {
 
   // Fetch auth mode rebalancing data
   // `quiet` keeps the page up while only the plan changes (a new contribution).
-  const fetchRebalancingData = useCallback((amount = 0, quiet = false) => {
-    if (!isDemo) {
-      if (!quiet) setIsLoading(true);
-      setError(null);
+  // `keepOnError`: a refresh after a save that worked keeps what is shown if it
+  // fails, rather than replacing the page with an error. A contribution refresh
+  // does not: the old plan would sit under the new amount.
+  const fetchRebalancingData = useCallback((amount = 0, quiet = false, keepOnError = false): Promise<void> => {
+    if (isDemo) return Promise.resolve();
+    if (!quiet) setIsLoading(true);
+    if (!quiet) setError(null);
 
-      rebalancingService
-        .getRebalancingDashboard(amount)
-        .then((data) => {
-          setAuthRebalancingData(data);
-        })
-        .catch((err) => {
-          log.error('Failed to fetch rebalancing data:', err);
-          setError(t('rebalancing.page.loadFailed'));
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
-    }
+    return rebalancingService
+      .getRebalancingDashboard(amount)
+      .then((data) => {
+        setAuthRebalancingData(data);
+      })
+      .catch((err) => {
+        log.error('Failed to fetch rebalancing data:', err);
+        if (keepOnError) toast.error(t('rebalancing.page.loadFailed'));
+        else setError(t('rebalancing.page.loadFailed'));
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   }, [isDemo, t]);
 
   useEffect(() => {
@@ -100,6 +104,19 @@ export default function RebalancingPage() {
     );
   }
 
+  const handleTargetUpdate = async (updates: { asset: string; targetPct: number }[]) => {
+    try {
+      await rebalancingService.updateTargetAllocations(updates);
+      // The home page's waiting-on-you card reads the drift from these targets.
+      void queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.TODAY_STATUS] });
+      // Refresh before the editor closes, so it reopens on the new targets.
+      await fetchRebalancingData(contribution, true, true);
+    } catch (error) {
+      log.error('Failed to update target allocations:', error);
+      throw error; // Re-throw to let the component handle the error
+    }
+  };
+
   if (isMobile) {
     return (
       <MobileRebalancing
@@ -109,6 +126,7 @@ export default function RebalancingPage() {
         // history.length cannot tell an in-app entry from Google or LINE before it,
         // so router.back() could leave Aspiro.
         onBack={() => router.push('/portfolio')}
+        onTargetUpdate={!isDemo ? handleTargetUpdate : undefined}
       />
     );
   }
@@ -119,18 +137,6 @@ export default function RebalancingPage() {
     { id: 'simulator', label: t('whatIf.title'), icon: BeakerIcon },
   ] as const;
 
-  const handleTargetUpdate = async (updates: { asset: string; targetPct: number }[]) => {
-    try {
-      await rebalancingService.updateTargetAllocations(updates);
-      // The home page's waiting-on-you card reads the drift from these targets.
-      void queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.TODAY_STATUS] });
-      // Refresh data after successful update
-      fetchRebalancingData(contribution, true);
-    } catch (error) {
-      log.error('Failed to update target allocations:', error);
-      throw error; // Re-throw to let the component handle the error
-    }
-  };
 
   return (
     <DashboardLayout>

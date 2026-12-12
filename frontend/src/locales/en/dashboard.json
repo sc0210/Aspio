@@ -238,7 +238,7 @@
     "summary": {
       "savedRate": "Kept {{pct}}% of income"
     },
-    "fullRebalancing": "Edit targets, FX tracker & What-If",
+    "fullRebalancing": "Add assets, FX tracker & What-If",
     "rebalance": {
       "noTargets": "No target allocation yet. Set your targets on a tablet or desktop.",
       "offTarget": "{{count}} off target",
@@ -247,7 +247,9 @@
       "points": "pp",
       "barLabel": "Now {{current}}%, target {{target}}%",
       "target": "Target {{pct}}%",
-      "trades": "Suggested trades"
+      "trades": "Suggested trades",
+      "now": "Now {{pct}}%",
+      "total": "Total {{total}}%"
     },
     "bigScreenHint": "Want full control? Open Aspiro on a tablet or desktop for detailed tables & editing.",
     "cashFlow": "Cash flow this month",
