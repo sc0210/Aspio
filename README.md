@@ -6,7 +6,7 @@
 Daily spending, investments, savings goals and net worth in one place, with a LINE bot for
 recording expenses and splitting group bills from chat.
 
-[![CI](https://github.com/sc0210/Aspio/actions/workflows/ci.yml/badge.svg)](https://github.com/sc0210/Aspio/actions/workflows/ci.yml)
+[![CI](https://github.com/sc0210/Aspiro/actions/workflows/ci.yml/badge.svg)](https://github.com/sc0210/Aspiro/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![FastAPI](https://img.shields.io/badge/FastAPI-async-009688?logo=fastapi&logoColor=white)
@@ -59,7 +59,7 @@ reached from outside without opening a router port: publicly through a Cloudflar
 privately from your own devices through Tailscale (public too with Funnel).
 
 ```bash
-git clone https://github.com/sc0210/Aspio.git /opt/aspiro && cd /opt/aspiro
+git clone https://github.com/sc0210/Aspiro.git /opt/aspiro && cd /opt/aspiro
 scripts/aspiro setup            # asks for your hostname, Google OAuth client and tunnel/Tailscale key
 scripts/aspiro update --init    # first install: builds, initialises the database, starts
 scripts/aspiro status
@@ -141,7 +141,7 @@ Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers 
 CI runs, and how to send a change; for anything bigger than a fix, open an issue first.
 
 Report security problems privately through
-[GitHub's advisory form](https://github.com/sc0210/Aspio/security/advisories/new), not in an
+[GitHub's advisory form](https://github.com/sc0210/Aspiro/security/advisories/new), not in an
 issue. See [SECURITY.md](SECURITY.md).
 
 ## License

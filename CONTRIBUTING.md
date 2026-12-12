@@ -5,10 +5,10 @@ issue first so we can agree on the approach before you write it.
 
 ## Reporting
 
-- **Bugs and ideas:** [open an issue](https://github.com/sc0210/Aspio/issues). For a bug, include
+- **Bugs and ideas:** [open an issue](https://github.com/sc0210/Aspiro/issues). For a bug, include
   steps to reproduce, what you expected, and what happened. Say whether it happens in demo mode.
 - **Security problems:** don't open a public issue. Use
-  [private vulnerability reporting](https://github.com/sc0210/Aspio/security/advisories/new).
+  [private vulnerability reporting](https://github.com/sc0210/Aspiro/security/advisories/new).
 
 ## Set up
 
