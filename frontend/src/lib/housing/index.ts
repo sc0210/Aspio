@@ -9,3 +9,4 @@ export * from './affordability';
 export * from './timeline';
 export * from './carImpact';
 export * from './principles';
+export * from './priceToIncome';

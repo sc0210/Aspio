@@ -292,7 +292,24 @@
       "year": "Year",
       "yearShort": "Y"
     },
-    "unitWan": "×10K"
+    "unitWan": "×10K",
+    "pir": {
+      "title": "Price-to-income ratio",
+      "intro": "How many years of your whole household income the home costs. 5–8× is reasonable; past that it becomes a pressure.",
+      "price": "House price",
+      "otherIncome": "Partner / family's yearly income",
+      "household": "Household income {{total}} a year (yours {{own}}, {{months}}-month average)",
+      "times": "×",
+      "band": {
+        "easy": "Comfortable",
+        "reasonable": "Reasonable",
+        "strained": "A strain",
+        "unreachable": "Out of reach"
+      },
+      "fitPrice": "On this income a reasonable home costs {{low}}–{{high}}.",
+      "fitIncome": "To bring this home to 8×, the household needs {{income}} a year.",
+      "noIncome": "Record some income, or type a household income, to see the ratio."
+    }
   },
   "landing": {
     "asianMarket": {

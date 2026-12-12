@@ -292,7 +292,24 @@
       "year": "第",
       "yearShort": "年"
     },
-    "unitWan": "萬"
+    "unitWan": "萬",
+    "pir": {
+      "title": "房價所得比",
+      "intro": "這間房要花掉全家幾年的總收入。5–8 倍算合理，再高就會成為壓力。",
+      "price": "房價",
+      "otherIncome": "另一半／家人年收入",
+      "household": "家庭年收入 {{total}}（你的 {{own}}，近 {{months}} 個月平均）",
+      "times": "倍",
+      "band": {
+        "easy": "輕鬆",
+        "reasonable": "合理",
+        "strained": "吃力",
+        "unreachable": "遙不可及"
+      },
+      "fitPrice": "以這份收入，合理房價約 {{low}}–{{high}}。",
+      "fitIncome": "要讓這間房回到 8 倍，家庭年收入需要 {{income}}。",
+      "noIncome": "記錄收入，或填入家人收入後，才能計算房價所得比。"
+    }
   },
   "landing": {
     "asianMarket": {

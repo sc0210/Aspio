@@ -8,6 +8,7 @@ import { BiggerScreenHint } from '@/components/dashboard/BiggerScreenHint';
 import { AffordabilityPanel } from '@/components/housing/AffordabilityPanel';
 import { ReadinessScorecard } from '@/components/housing/ReadinessScorecard';
 import { useHousingModel, INITIAL_DERIVED } from '@/components/housing/useHousingModel';
+import { PriceToIncomePanel } from '@/components/housing/PriceToIncomePanel';
 import { PageHeader } from '@/components/layout/PageHeader';
 
 /**
@@ -34,6 +35,7 @@ export function MobileHousing() {
                 ) : (
                     <>
                         <AffordabilityPanel inputs={affordability} cashFlowBasisMonths={cashFlowBasisMonths} />
+                        <PriceToIncomePanel housePrice={startingDerived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths} />
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={startingDerived.upfrontCash}
