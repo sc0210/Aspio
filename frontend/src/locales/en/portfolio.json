@@ -665,7 +665,18 @@
       "noMarketPnl": "no market P&L",
       "cash": "cash"
     },
-    "benchmarkNone": "None"
+    "benchmarkNone": "None",
+    "view": {
+      "chart": "Chart",
+      "calendar": "Calendar"
+    },
+    "noHistory": {
+      "title": "No historical price data found",
+      "hint": "Fetch historical prices to see your portfolio trend.",
+      "fetch": "Fetch Historical Data",
+      "syncing": "Fetching price history…",
+      "syncingHint": "This may take a moment. The chart will update automatically."
+    }
   },
   "types": {
     "all": "All Types",

@@ -659,7 +659,18 @@
       "noMarketPnl": "無市場損益",
       "cash": "現金"
     },
-    "benchmarkNone": "無"
+    "benchmarkNone": "無",
+    "view": {
+      "chart": "走勢圖",
+      "calendar": "月曆"
+    },
+    "noHistory": {
+      "title": "還沒有歷史價格資料",
+      "hint": "抓取歷史價格後即可看到投資組合走勢。",
+      "fetch": "抓取歷史價格",
+      "syncing": "正在抓取價格歷史…",
+      "syncingHint": "可能需要一點時間，完成後圖表會自動更新。"
+    }
   },
   "types": {
     "all": "所有類型",

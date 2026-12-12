@@ -125,7 +125,7 @@ function Fold({
                 type="button"
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
-                className="w-full flex items-center justify-between gap-2 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
             >
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
                     {icon}

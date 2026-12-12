@@ -1157,7 +1157,7 @@ export default function TrendPage() {
                                 <button
                                     onClick={handleRefreshPrices}
                                     disabled={isRefreshing}
-                                    className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[36px]"
+                                    className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] min-w-[44px] justify-center sm:min-h-[36px] sm:min-w-0"
                                     title="Refresh prices and update trend data"
                                     aria-label={isRefreshing ? 'Updating prices' : 'Refresh prices'}
                                 >
@@ -1166,7 +1166,7 @@ export default function TrendPage() {
                             )}
                             <button
                                 onClick={handleExport}
-                                className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 transition-colors min-h-[36px]"
+                                className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 transition-colors min-h-[44px] min-w-[44px] justify-center sm:min-h-[36px] sm:min-w-0"
                                 title="Export holdings table to CSV"
                                 aria-label="Export to CSV"
                             >
@@ -1184,7 +1184,7 @@ export default function TrendPage() {
                                     key={d}
                                     onClick={() => startPeriodTransition(() => setPreset(d))}
                                     className={cn(
-                                        'px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all min-w-[34px] whitespace-nowrap',
+                                        'min-h-[40px] sm:min-h-0 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all min-w-[40px] sm:min-w-[34px] whitespace-nowrap',
                                         preset === d
                                             ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow'
                                             : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white',
@@ -1201,7 +1201,7 @@ export default function TrendPage() {
                                     key={p}
                                     onClick={() => startPeriodTransition(() => setPreset(p))}
                                     className={cn(
-                                        'px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all uppercase min-w-[34px] whitespace-nowrap',
+                                        'min-h-[40px] sm:min-h-0 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all uppercase min-w-[40px] sm:min-w-[34px] whitespace-nowrap',
                                         preset === p
                                             ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow'
                                             : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white',
@@ -1368,9 +1368,12 @@ export default function TrendPage() {
                             {/* View toggle */}
                             <div className="flex items-center gap-0.5 bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5 border border-gray-200 dark:border-gray-700 flex-shrink-0">
                                 <button
+                                    type="button"
+                                    aria-label={t('portfolio:trend.view.chart', 'Chart')}
+                                    aria-pressed={activeView === 'chart'}
                                     onClick={() => setActiveView('chart')}
                                     className={cn(
-                                        'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all',
+                                        'flex items-center justify-center gap-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all',
                                         activeView === 'chart'
                                             ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
                                             : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white',
@@ -1380,9 +1383,12 @@ export default function TrendPage() {
                                     <span className="hidden sm:inline">Chart</span>
                                 </button>
                                 <button
+                                    type="button"
+                                    aria-label={t('portfolio:trend.view.calendar', 'Calendar')}
+                                    aria-pressed={activeView === 'calendar'}
                                     onClick={() => setActiveView('calendar')}
                                     className={cn(
-                                        'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all',
+                                        'flex items-center justify-center gap-1.5 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all',
                                         activeView === 'calendar'
                                             ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
                                             : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white',
@@ -1403,7 +1409,7 @@ export default function TrendPage() {
                                                 key={b ?? 'none'}
                                                 onClick={() => { setSelectedBenchmark(b); setCustomBenchmarkInput(''); }}
                                                 className={cn(
-                                                    'min-h-[32px] px-2.5 py-1.5 text-xs sm:min-h-0 sm:px-2 sm:py-1 sm:text-[11px] font-semibold rounded-md transition-all whitespace-nowrap',
+                                                    'min-h-[40px] px-2.5 py-1.5 text-xs sm:min-h-0 sm:px-2 sm:py-1 sm:text-[11px] font-semibold rounded-md transition-all whitespace-nowrap',
                                                     selectedBenchmark === b && !isCustomBenchmark
                                                         ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
                                                         : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white',
@@ -1529,20 +1535,21 @@ export default function TrendPage() {
                                             ) : hasNoHistoricalData ? (
                                                 <>
                                                     <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                                        {isSyncingHistory ? 'Fetching price history…' : 'No historical price data found'}
+                                                        {isSyncingHistory ? t('portfolio:trend.noHistory.syncing', 'Fetching price history…') : t('portfolio:trend.noHistory.title', 'No historical price data found')}
                                                     </p>
                                                     <p className="text-xs text-gray-500 dark:text-gray-400">
                                                         {isSyncingHistory
-                                                            ? 'This may take a moment. The chart will update automatically.'
-                                                            : 'Fetch historical prices to see your portfolio trend.'}
+                                                            ? t('portfolio:trend.noHistory.syncingHint', 'This may take a moment. The chart will update automatically.')
+                                                            : t('portfolio:trend.noHistory.hint', 'Fetch historical prices to see your portfolio trend.')}
                                                     </p>
                                                     {!isSyncingHistory && (
                                                         <button
+                                                            type="button"
                                                             onClick={handleSyncHistorical}
-                                                            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+                                                            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
                                                         >
                                                             <ArrowPathIcon className="w-4 h-4" />
-                                                            Fetch Historical Data
+                                                            {t('portfolio:trend.noHistory.fetch', 'Fetch Historical Data')}
                                                         </button>
                                                     )}
                                                     {isSyncingHistory && (
