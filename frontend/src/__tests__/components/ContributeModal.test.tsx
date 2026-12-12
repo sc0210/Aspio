@@ -25,6 +25,7 @@ jest.mock('@/contexts/PrivacyContext', () => ({
 
 jest.mock('@/utils/formatters', () => ({
   formatCurrency: (amount: number, currency: string) => `${currency} ${amount}`,
+  formatCashAmount: (amount: number, currency: string) => `${currency} ${amount}`,
   localDateString: () => '2026-05-23',
 }));
 

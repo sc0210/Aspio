@@ -5,6 +5,7 @@ import { useUpdateGoal, UpdateGoalData, Goal } from '@/hooks/useGoals';
 import { useTranslation } from 'react-i18next';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 
 // Format a number to a comma-separated string, e.g. 1000000 → "1,000,000"
 const fmtAmt = (n: number): string =>
@@ -135,8 +136,17 @@ export function EditGoalModal({ isOpen, onClose, goal }: EditGoalModalProps) {
           onClose={onClose}
           size="lg"
           title={t('goals:edit')}
+          closeOnOverlay={false}
+          footer={
+              <div className="flex gap-3 justify-end">
+                  <Button variant="ghost" onClick={onClose}>{t('common:common.cancel')}</Button>
+                  <Button type="submit" form="edit-goal-form" isLoading={updateGoal.isPending} disabled={updateGoal.isPending}>
+                      {updateGoal.isPending ? t('goals:saving') : t('goals:saveChanges')}
+                  </Button>
+              </div>
+          }
         >
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form id="edit-goal-form" onSubmit={handleSubmit} className="space-y-5">
               {/* Title */}
               <div>
                   <label htmlFor="edit-goal-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -293,23 +303,6 @@ export function EditGoalModal({ isOpen, onClose, goal }: EditGoalModalProps) {
                   </div>
               </div>
 
-              {/* Actions */}
-              <div className="flex gap-3 justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <button
-                      type="button"
-                      onClick={onClose}
-                      className="px-4 py-2.5 min-h-[44px] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors font-medium"
-                  >
-                      {t('common:common.cancel')}
-                  </button>
-                  <button
-                      type="submit"
-                      disabled={updateGoal.isPending}
-                      className="px-6 py-2.5 min-h-[44px] bg-primary-700 hover:bg-primary-800 text-white rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                      {updateGoal.isPending ? t('goals:saving') : t('goals:saveChanges')}
-                  </button>
-              </div>
           </form>
         </Modal>
     );

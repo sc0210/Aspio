@@ -35,7 +35,7 @@ import { PlusIcon } from '@heroicons/react/24/outline';
 import { useAppMode } from '@/hooks/useAppMode';
 import { useAssetTrackingPreferences } from '@/hooks/useAssetTrackingPreferences';
 import { Trans, useTranslation } from 'react-i18next';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCashAmount } from '@/utils/formatters';
 import { portfolioCreditedGoal } from '@/utils/goalMatchers';
 import GoalsLoading from './loading';
 import { Card } from '@/components/ui/Card';
@@ -339,7 +339,7 @@ function DesktopGoalsPage() {
                                             <Trans
                                                 i18nKey={retirementGoal.targetDate ? 'goals:tracker.targetBy' : 'goals:tracker.target'}
                                                 values={{
-                                                    amount: formatCurrency(retirementGoal.targetAmount, retirementGoal.currency, { precision: 0 }),
+                                                    amount: formatCashAmount(Math.round(retirementGoal.targetAmount), retirementGoal.currency),
                                                     year: retirementGoal.targetDate ? new Date(retirementGoal.targetDate).getFullYear() : '',
                                                 }}
                                                 components={{ b: <span className="font-semibold text-gray-900 dark:text-white" /> }}
@@ -369,8 +369,8 @@ function DesktopGoalsPage() {
                                                 />
                                             </div>
                                             <div className="flex justify-between text-xs text-gray-500">
-                                                <span>{formatCurrency(retirementEffectiveCurrent, retirementGoal.currency, { precision: 0 })}</span>
-                                                <span>{formatCurrency(retirementGoal.targetAmount, retirementGoal.currency, { precision: 0 })}</span>
+                                                <span>{formatCashAmount(Math.round(retirementEffectiveCurrent), retirementGoal.currency)}</span>
+                                                <span>{formatCashAmount(Math.round(retirementGoal.targetAmount), retirementGoal.currency)}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -487,7 +487,7 @@ function DesktopGoalsPage() {
                             <div className="p-4">
                                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{t('goals:insights.monthly.title')}</p>
                                 <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                                    {formatCurrency(monthlyRequiredContribution, retirementGoal?.currency || allActiveGoals[0]?.currency || 'TWD', { precision: 0 })}
+                                    {formatCashAmount(Math.round(monthlyRequiredContribution), retirementGoal?.currency || allActiveGoals[0]?.currency || 'TWD')}
                                 </p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('goals:insights.monthly.desc')}</p>
                             </div>

@@ -3,11 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { useCreateGoal, useLifeCash, CreateGoalData } from '@/hooks/useGoals';
 import { usePrivacy } from '@/contexts/PrivacyContext';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCashAmount } from '@/utils/formatters';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 
 // Format a number to a comma-separated string, e.g. 1000000 → "1,000,000"
 const fmtAmt = (n: number): string =>
@@ -135,8 +136,23 @@ export function CreateGoalModal({ isOpen, onClose, defaults, returnToPortfolio }
           onClose={onClose}
           size="lg"
           title={t('goals:createNew')}
+          closeOnOverlay={false}
+          footer={
+              <div className="flex gap-3 justify-end">
+                  <Button variant="ghost" onClick={onClose}>{t('common:common.cancel')}</Button>
+                  <Button
+                      type="submit"
+                      form="create-goal-form"
+                      isLoading={createGoal.isPending}
+                      disabled={createGoal.isPending || overAvailable}
+                      aria-disabled={createGoal.isPending || overAvailable}
+                  >
+                      {createGoal.isPending ? t('common:common.loading') : t('goals:create')}
+                  </Button>
+              </div>
+          }
         >
-          <form onSubmit={handleSubmit} className="space-y-5" aria-label={t('goals:createNew')}>
+          <form id="create-goal-form" onSubmit={handleSubmit} className="space-y-5" aria-label={t('goals:createNew')}>
               {/* Title */}
               <div>
                   <label htmlFor="goal-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -264,11 +280,11 @@ export function CreateGoalModal({ isOpen, onClose, defaults, returnToPortfolio }
                       {lifeCash && (
                           <p
                               role={overAvailable ? 'alert' : undefined}
-                              className={`mt-1.5 text-xs ${overAvailable ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}
+                              className={`mt-1.5 text-xs ${overAvailable ? 'text-error-700 dark:text-error-400' : 'text-gray-500 dark:text-gray-400'}`}
                           >
                               {overAvailable
-                                  ? t('goals:reserve.overAvailable', { amount: isValueVisible ? formatCurrency(Math.max(0, lifeCash.available), 'TWD') : '•••••' })
-                                  : t('goals:reserve.initialHint', { amount: isValueVisible ? formatCurrency(lifeCash.available, 'TWD') : '•••••' })}
+                                  ? t('goals:reserve.overAvailable', { amount: isValueVisible ? formatCashAmount(Math.max(0, lifeCash.available), 'TWD') : '•••••' })
+                                  : t('goals:reserve.initialHint', { amount: isValueVisible ? formatCashAmount(lifeCash.available, 'TWD') : '•••••' })}
                           </p>
                       )}
                   </div>
@@ -291,24 +307,6 @@ export function CreateGoalModal({ isOpen, onClose, defaults, returnToPortfolio }
                   </div>
               </div>
 
-              {/* Actions */}
-              <div className="flex gap-3 justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <button
-                      type="button"
-                      onClick={onClose}
-                      className="px-4 py-2.5 min-h-[44px] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
-                  >
-                      {t('common:common.cancel')}
-                  </button>
-                  <button
-                      type="submit"
-                      disabled={createGoal.isPending || overAvailable}
-                      aria-disabled={createGoal.isPending || overAvailable}
-                      className="px-6 py-2.5 min-h-[44px] bg-primary-700 hover:bg-primary-800 text-white rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
-                  >
-                      {createGoal.isPending ? t('common:common.loading') : t('goals:create')}
-                  </button>
-              </div>
           </form>
         </Modal>
     );

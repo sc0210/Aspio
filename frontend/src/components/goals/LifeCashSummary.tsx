@@ -38,7 +38,7 @@ export function LifeCashSummary({ compact = false }: { compact?: boolean }) {
                   'tabular-nums truncate',
                   compact ? 'text-sm' : 'text-lg',
                   strong ? 'font-bold' : 'font-semibold',
-                  strong && negative ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white',
+                  strong && negative ? 'text-error-700 dark:text-error-400' : 'text-gray-900 dark:text-white',
                 )}
               >
                 {value}
