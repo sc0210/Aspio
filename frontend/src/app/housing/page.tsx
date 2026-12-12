@@ -48,7 +48,8 @@ function DesktopHousingPage() {
                             cashFlowBasisMonths={cashFlowBasisMonths}
                             termsOwnedBySimulator
                         />
-                        <PriceToIncomePanel housePrice={derived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths} />
+                        <PriceToIncomePanel housePrice={derived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths}
+                            terms={derived.terms} monthlyExpenses={seed.monthlyExpenses} saved={seed.liquidFunds} />
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={derived.upfrontCash}

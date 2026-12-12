@@ -35,7 +35,8 @@ export function MobileHousing() {
                 ) : (
                     <>
                         <AffordabilityPanel inputs={affordability} cashFlowBasisMonths={cashFlowBasisMonths} />
-                        <PriceToIncomePanel housePrice={startingDerived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths} />
+                        <PriceToIncomePanel housePrice={startingDerived.housePrice} monthlyIncome={seed.monthlyIncome} cashFlowBasisMonths={cashFlowBasisMonths}
+                            terms={startingDerived.terms} monthlyExpenses={seed.monthlyExpenses} saved={seed.liquidFunds} />
                         <ReadinessScorecard
                             seed={seed}
                             cashNeededAtPurchase={startingDerived.upfrontCash}
